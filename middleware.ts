@@ -1,5 +1,7 @@
 import { next } from '@vercel/functions/middleware';
-import { paginaEspera } from './server/espera/pagina';
+import { paginaEspera, type CuentaConfig } from './server/espera/pagina';
+import { LEGAL_PATHS, paginaLegal } from './server/espera/legal';
+import type { LegalDoc } from './client/lib/legal-texts';
 
 // The waiting room (v1.1.33). While it is on, makwin.art is closed: every address answers
 // with the countdown page and its early-access password box, and nothing else of the site
@@ -152,6 +154,15 @@ async function enter(req: Request): Promise<Response> {
   });
 }
 
+/** The public address and public key of the accounts service, for the waiting room's sign-up box. */
+function cuenta(): CuentaConfig | null {
+  const e = env();
+  const url = (e.VITE_SUPABASE_URL || e.SUPABASE_URL || '').trim().replace(/\/$/, '');
+  const key = (e.VITE_SUPABASE_ANON_KEY || e.SUPABASE_ANON_KEY || '').trim();
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) || !/^[A-Za-z0-9._-]{20,}$/.test(key)) return null;
+  return { url, key };
+}
+
 /** Vercel's nightly schedule calls the backup with CRON_SECRET; it has no browser and no pass. */
 function fromSchedule(req: Request, url: URL): boolean {
   const secret = env().CRON_SECRET;
@@ -168,7 +179,20 @@ export default async function middleware(req: Request): Promise<Response> {
   }
   if ((req.method === 'GET' || req.method === 'HEAD') && OPEN_FILES.has(path)) return next();
   if (fromSchedule(req, url)) return next();
+  // Supabase sends the account emails (confirm, new password) through this one address, with
+  // no browser and no pass. It checks Supabase's signature itself and only sends emails.
+  if (req.method === 'POST' && path === '/api/auth-email') return next();
   if (await validPass(cookieFrom(req, COOKIE), env().GATE_SECRET)) return next();
+
+  // Accounts can be made in the waiting room, so the terms and privacy policy must be readable.
+  if ((req.method === 'GET' || req.method === 'HEAD') && LEGAL_PATHS.has(path)) {
+    const e = env();
+    const owner = { name: (e.VITE_LEGAL_NAME || '').trim(), taxId: (e.VITE_LEGAL_TAX_ID || '').trim(), address: (e.VITE_LEGAL_ADDRESS || '').trim(), email: 'help@makwin.art' };
+    return new Response(req.method === 'HEAD' ? null : paginaLegal(path.slice(1) as LegalDoc, owner), {
+      status: 200,
+      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, private', 'X-Robots-Tag': 'noindex' },
+    });
+  }
 
   // No pass: the site's code, files and API stay shut.
   if (path.startsWith('/api/')) return json(401, { error: 'La web está cerrada hasta el lanzamiento.', code: 'espera' });
@@ -177,7 +201,7 @@ export default async function middleware(req: Request): Promise<Response> {
   const wantsPage = (req.method === 'GET' || req.method === 'HEAD') && (!isFile || lastPart.endsWith('.html'));
   if (!wantsPage) return new Response('La web está cerrada hasta el lanzamiento.', { status: 401, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
 
-  return new Response(req.method === 'HEAD' ? null : paginaEspera(LANZAMIENTO), {
+  return new Response(req.method === 'HEAD' ? null : paginaEspera(LANZAMIENTO, cuenta()), {
     status: 200,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',

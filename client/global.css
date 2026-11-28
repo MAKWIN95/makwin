@@ -2435,8 +2435,14 @@ html:not(.dark) .star {
   animation: create-tile-in 0.55s cubic-bezier(0.32, 0.72, 0, 1) backwards;
   animation-delay: calc(0.06s + var(--i, 0) * 0.05s);
 }
-.create-tile:hover { background: hsl(var(--foreground) / 0.07); border-color: hsl(var(--foreground) / 0.18); }
-.create-tile:active { transform: scale(0.97); }
+/* Hover and the little squeeze only with a mouse. On a phone the first tap used to set the
+   sticky hover (iOS then wanted a second tap), and the tile was mid-squeeze when iOS grew its
+   photo/file menu out of it, so the menu started as a circle. A touch only lights the tile. */
+@media (hover: hover) and (pointer: fine) {
+  .create-tile:hover { background: hsl(var(--foreground) / 0.07); border-color: hsl(var(--foreground) / 0.18); }
+  .create-tile:active { transform: scale(0.97); }
+}
+.create-tile:active { background: hsl(var(--foreground) / 0.09); border-color: hsl(var(--foreground) / 0.2); }
 .create-tile svg { width: 26px; height: 26px; }
 .create-tile-title { font-size: 15px; font-weight: 600; }
 .create-tile-sub { font-size: 13px; color: hsl(var(--muted-foreground)); }
@@ -2467,10 +2473,12 @@ html:not(.dark) .star {
 .create-tile-art > span:nth-child(1) { transform: rotate(-9deg) translateX(-6px); opacity: 0.55; }
 .create-tile-art > span:nth-child(2) { transform: rotate(7deg) translateX(6px); opacity: 0.8; }
 .create-tile-art > span:nth-child(3) { display: flex; align-items: center; justify-content: center; }
-.create-tile--main:hover .create-tile-art > span:nth-child(1),
-.create-tile--main:active .create-tile-art > span:nth-child(1) { transform: rotate(-15deg) translateX(-12px); }
-.create-tile--main:hover .create-tile-art > span:nth-child(2),
-.create-tile--main:active .create-tile-art > span:nth-child(2) { transform: rotate(13deg) translateX(12px); }
+@media (hover: hover) and (pointer: fine) {
+  .create-tile--main:hover .create-tile-art > span:nth-child(1),
+  .create-tile--main:active .create-tile-art > span:nth-child(1) { transform: rotate(-15deg) translateX(-12px); }
+  .create-tile--main:hover .create-tile-art > span:nth-child(2),
+  .create-tile--main:active .create-tile-art > span:nth-child(2) { transform: rotate(13deg) translateX(12px); }
+}
 
 .create-row { display: flex; gap: 12px; }
 .create-row > .create-tile { flex: 1; }

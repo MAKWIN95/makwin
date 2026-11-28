@@ -4,6 +4,7 @@ import { House, Heart, SquarePlus, Bell, User } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useI18n } from '@/lib/i18n';
 import { useUnreadNotifications } from '@/lib/notifications';
+import { prefetchOwnProfile } from '@/lib/profile-cache';
 
 // The phone's tab bar (v1.1.36, v1.1.37): a floating pill of liquid glass at the bottom, like the
 // iPhone apps, with "Subir obra" in the middle. A drop of glass sits under the page you are on and
@@ -34,6 +35,12 @@ export default function TabBar() {
   const unread = useUnreadNotifications(user?.id, path);
   const signedIn = Boolean(user) || loading;
   const mine = profile?.username ? `/u/${profile.username}` : null;
+
+  // Your profile is fetched ahead in a free moment, so the "Mi perfil" tab opens at once.
+  useEffect(() => {
+    if (!user?.id || !profile?.username || profile.id !== user.id) return;
+    return prefetchOwnProfile(profile.username, user.id);
+  }, [user?.id, profile?.username, profile?.id]);
 
   const away = AWAY.some((p) => path === p || path.startsWith(p.endsWith('/') ? p : `${p}/`)) || path.startsWith('/p/');
 

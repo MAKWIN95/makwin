@@ -1,3 +1,5 @@
+import { LEGAL_UPDATED } from './legal-texts';
+
 // Who runs MAKWIN, as Spanish law requires it to be shown (LSSI art. 10 and GDPR art. 13).
 // The owner types name, tax id and address straight into Vercel (VITE_LEGAL_NAME,
 // VITE_LEGAL_TAX_ID, VITE_LEGAL_ADDRESS), so they never pass through a chat or the code.
@@ -13,5 +15,5 @@ export const LEGAL_OWNER = {
   /** Address people write to for privacy, legal and content matters. */
   email: 'help@makwin.art',
   /** Day the texts were last changed, shown at the top of each page. */
-  updated: '2026-11-20',
+  updated: LEGAL_UPDATED,
 };

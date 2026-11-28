@@ -165,3 +165,123 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---------- Your account, made now (v1.1.40) ---------- */
+.account { width: 100%; max-width: 420px; opacity: 0; transform: translateY(14px); animation: arrive 0.9s var(--ease) 0.4s forwards; }
+.account h2 { margin: 0 0 8px; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+.acc-out, .acc-in { transition: opacity 0.26s var(--ease), transform 0.26s var(--ease); }
+.acc-leaving { opacity: 0; transform: translateY(-6px); }
+.acc-coming { opacity: 0; transform: translateY(8px); transition: none; }
+
+/* The switch: a pill slides under the side you pick. */
+.acc-switch { position: relative; display: flex; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--field); transition: background-color 0.4s var(--ease); }
+.acc-switch button {
+  position: relative; z-index: 1; flex: 1; height: 40px; border: 0; border-radius: 10px; background: transparent;
+  color: var(--soft); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: color 0.3s var(--ease);
+}
+.acc-switch button[aria-selected="true"] { color: var(--bg); }
+.acc-pill {
+  position: absolute; top: 4px; left: 0; height: 40px; width: 0; border-radius: 10px; background: var(--ink);
+  opacity: 0; transition: transform 0.45s var(--ease), width 0.45s var(--ease), opacity 0.3s var(--ease), background-color 0.4s var(--ease);
+}
+.acc-pill.on { opacity: 1; }
+.acc-pill.instant { transition: opacity 0.3s var(--ease); }
+
+/* The form unfolds under the switch the first time you pick a side. */
+.acc-fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.5s var(--ease), opacity 0.4s var(--ease); }
+.acc-fold.open { grid-template-rows: 1fr; opacity: 1; }
+.acc-fold-in { min-height: 0; overflow: hidden; }
+.acc-form { display: flex; flex-direction: column; gap: 10px; padding: 14px 0 2px; text-align: left; }
+.acc-form.wrong { animation: shake 0.5s var(--ease); }
+
+/* Name, username and the legal line fold away when you only sign in. */
+.acc-only-new { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.45s var(--ease), opacity 0.35s var(--ease), margin-top 0.45s var(--ease); }
+.acc-only-in { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 10px; }
+.acc-form.is-login .acc-only-new { grid-template-rows: 0fr; opacity: 0; margin-top: -10px; }
+
+.acc-form input {
+  width: 100%; height: 48px; padding: 0 16px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--field); color: var(--ink); font: inherit; font-size: 16px; outline: none;
+  transition: border-color 0.3s var(--ease), box-shadow 0.3s var(--ease), background-color 0.4s var(--ease);
+}
+.acc-form input:focus { border-color: var(--ink); box-shadow: 0 0 0 3px var(--line); }
+.acc-user, .acc-secret { position: relative; }
+.acc-user > span { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--soft); font-size: 16px; pointer-events: none; }
+.acc-user input { padding-left: 34px; }
+.acc-secret input { padding-right: 84px; }
+.acc-see {
+  position: absolute; right: 6px; top: 6px; height: 36px; padding: 0 12px; border: 0; border-radius: 9px;
+  background: transparent; color: var(--soft); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  transition: color 0.25s var(--ease), background-color 0.25s var(--ease);
+}
+.acc-see:active { background: var(--line); }
+.acc-note {
+  margin: -10px 2px 0; min-height: 0; max-height: 0; font-size: 13px; color: var(--soft); opacity: 0;
+  transition: opacity 0.3s var(--ease), max-height 0.35s var(--ease), margin-top 0.35s var(--ease), color 0.3s var(--ease);
+}
+.acc-note.show { opacity: 1; max-height: 40px; margin-top: -4px; }
+.acc-note.bad { color: var(--error); }
+.acc-legal { margin: 2px 2px 0; font-size: 13px; line-height: 1.5; color: var(--soft); }
+.acc-legal a, .legal-links a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); transition: text-decoration-color 0.3s var(--ease); }
+.acc-legal a:hover, .legal-links a:hover { text-decoration-color: var(--ink); }
+.acc-go {
+  height: 48px; margin-top: 4px; border: 0; border-radius: 12px; background: var(--ink); color: var(--bg);
+  font: inherit; font-weight: 600; font-size: 16px; cursor: pointer;
+  transition: transform 0.25s var(--ease), opacity 0.3s var(--ease), background-color 0.4s var(--ease);
+}
+.acc-go:active { transform: scale(0.98); }
+.acc-go[disabled] { opacity: 0.55; cursor: default; }
+.acc-msg {
+  min-height: 0; margin: 12px 0 0; font-size: 14px; line-height: 1.5; color: var(--soft);
+  opacity: 0; transform: translateY(-4px);
+  transition: opacity 0.35s var(--ease), transform 0.35s var(--ease), color 0.3s var(--ease);
+}
+.acc-msg.show { opacity: 1; transform: none; }
+.acc-msg.bad { color: var(--error); }
+.acc-msg.good { color: var(--ink); }
+
+/* Signed in: your face, your name, and the way out. */
+.acc-in { display: flex; align-items: center; gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--field); text-align: left; }
+.acc-in[hidden] { display: none; }
+.acc-avatar {
+  flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center;
+  background: var(--line); font-weight: 800; font-size: 18px;
+}
+.acc-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.acc-who { flex: 1; min-width: 0; }
+.acc-hello { margin: 0 0 2px; font-size: 15px; overflow-wrap: anywhere; }
+.acc-in .hint { margin: 0; font-size: 13px; }
+.acc-leave {
+  flex: none; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: transparent;
+  color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color 0.25s var(--ease);
+}
+.acc-leave:active { background: var(--line); }
+@media (max-width: 380px) { .acc-in { flex-wrap: wrap; } .acc-leave { width: 100%; } }
+
+/* Where Cloudflare's tick box shows up, if it ever asks for one. */
+.acc-captcha {
+  position: fixed; left: 50%; bottom: 24px; z-index: 50; transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+  transition: opacity 0.24s var(--ease), transform 0.24s var(--ease);
+}
+.acc-captcha.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+
+/* The legal pages, readable while the site is closed. */
+.legal-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin-top: -24px; font-size: 13px; opacity: 0; animation: arrive 0.9s var(--ease) 0.5s forwards; }
+.legal { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; font-size: 15px; line-height: 1.65; color: var(--soft); animation: arrive 0.6s var(--ease) both; }
+.legal h1 { margin: 18px 0 4px; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; color: var(--ink); }
+.legal h2 { margin: 36px 0 10px; font-size: 18px; font-weight: 600; color: var(--ink); }
+.legal p { margin: 0 0 14px; }
+.legal ul { margin: 0 0 14px; padding-left: 20px; }
+.legal li { margin-bottom: 6px; }
+.legal a { color: var(--ink); text-underline-offset: 3px; }
+.legal-date { font-size: 13px; }
+.legal-intro { color: var(--ink); }
+.legal-back { display: inline-block; font-size: 14px; text-decoration: none; }
+.legal-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.legal-nav a { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; text-decoration: none; color: var(--soft); transition: color 0.3s var(--ease), border-color 0.3s var(--ease); }
+.legal-nav a[aria-current="page"] { color: var(--ink); border-color: var(--ink); }
+.legal-table { overflow-x: auto; margin: 0 0 14px; border: 1px solid var(--line); border-radius: 12px; }
+.legal table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.legal th, .legal td { padding: 8px 12px; text-align: left; border-top: 1px solid var(--line); }
+.legal thead th { border-top: 0; color: var(--ink); font-weight: 600; }

@@ -18,6 +18,9 @@ export interface LegalText {
 
 export const LEGAL_DOCS: LegalDoc[] = ['condiciones', 'privacidad', 'cookies', 'aviso-legal'];
 
+/** Day the texts were last changed, shown at the top of each page. */
+export const LEGAL_UPDATED = '2026-11-20';
+
 const OWNER_ES: LegalBlock = {
   ul: ['Titular: {name}', 'NIF: {taxId}', 'Domicilio: {address}', 'Correo electrónico: {email}', 'Sitio web: makwin.art'],
 };

@@ -20,6 +20,7 @@ import { Briefcase, Camera, Check, X, ExternalLink, Loader2, Pencil, Plus, Bookm
 import { loadPortfolio } from '@/lib/portfolio';
 import { CACHE_FOR_A_YEAR } from '@/lib/small-photo';
 import AvatarCropModal from '@/components/AvatarCropModal';
+import { cachedProfile, fetchProfile, rememberProfile, type ProfileSnapshot } from '@/lib/profile-cache';
 
 const TAKEN_DOWN = 'retiradas';
 const KINDS: [string, TranslationKey][] = [
@@ -60,15 +61,17 @@ export default function UserProfile() {
   const navigate = useNavigate();
   const es = language === 'es';
 
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [works, setWorks] = useState<Work[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Seen before (or fetched ahead in the background): on screen from the very first frame.
+  const [kept] = useState(() => cachedProfile(username, user?.id));
+  const [profile, setProfile] = useState<Profile | null>(kept?.profile ?? null);
+  const [works, setWorks] = useState<Work[]>(kept?.works ?? []);
+  const [loading, setLoading] = useState(!kept);
   usePageTitle(profile?.username ? (profile.display_name ? `${profile.display_name} (@${profile.username})` : `@${profile.username}`) : null);
   // In the address, so coming back from a work finds the same view.
   const [searchParams, setSearchParams] = useSearchParams();
   const wanted = searchParams.get('ver') ?? '';
-  const [followerCount, setFollowerCount] = useState(0);
-  const [followingCount, setFollowingCount] = useState(0);
+  const [followerCount, setFollowerCount] = useState(kept?.followers ?? 0);
+  const [followingCount, setFollowingCount] = useState(kept?.following ?? 0);
   const [editing, setEditing] = useState(false);
   const [editForm, setEditForm] = useState({ username: '', display_name: '', bio: '', website: '', instagram_url: '', tiktok_url: '' });
   const [editError, setEditError] = useState('');
@@ -145,73 +148,52 @@ export default function UserProfile() {
 
   // Who is looking is only known a moment after loading, so this runs twice: the
   // first answer must not replace the second, or your own held works would vanish.
+  // Whatever is already on screen (or kept from the last visit) stays while it refreshes.
   const latestLoad = useRef(0);
-  const loadProfile = async (silent = false) => {
-    const load = ++latestLoad.current;
-    if (!silent) setLoading(true);
-
-    const { data: profileData } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('username', username!)
-      .single();
-
-    if (load !== latestLoad.current) return;
-    if (!profileData) { setProfile(null); setLoading(false); return; }
-    setProfile(profileData as Profile);
-    setEditForm({ 
-      username: profileData.username ?? '', 
-      display_name: profileData.display_name ?? '', 
-      bio: profileData.bio ?? '', 
-      website: profileData.website ?? '',
-      instagram_url: profileData.instagram_url ?? '',
-      tiktok_url: profileData.tiktok_url ?? ''
+  const shownFor = useRef<string | null>(null);
+  const showSnapshot = (snap: ProfileSnapshot) => {
+    setProfile(snap.profile);
+    setEditForm({
+      username: snap.profile.username ?? '',
+      display_name: snap.profile.display_name ?? '',
+      bio: snap.profile.bio ?? '',
+      website: snap.profile.website ?? '',
+      instagram_url: snap.profile.instagram_url ?? '',
+      tiktok_url: snap.profile.tiktok_url ?? ''
     });
-
-    // Works - fetch published works only
-    const { data: worksData } = await supabase
-      .from('works')
-      .select('*')
-      .eq('user_id', profileData.id)
-      // Your own works can be seen and changed while they wait for review.
-      .in('status', user?.id === profileData.id ? ['published', 'removed_policy'] : ['published'])
-      .order('created_at', { ascending: false });
-    if (load !== latestLoad.current) return;
-    
-    // Map profile data to each work
-    const worksWithProfile = (worksData ?? []).map(work => ({
-      ...work,
-      profiles: {
-        id: profileData.id,
-        username: profileData.username,
-        display_name: profileData.display_name,
-        avatar_url: profileData.avatar_url,
-        bio: profileData.bio,
-        website: profileData.website,
-        instagram_url: profileData.instagram_url,
-        tiktok_url: profileData.tiktok_url,
-        is_verified: profileData.is_verified,
-        is_banned: profileData.is_banned,
-        language_preference: profileData.language_preference,
-        created_at: profileData.created_at,
-        last_name_change: profileData.last_name_change,
-        last_username_change: profileData.last_username_change,
-      }
-    }));
-    
-    setWorks((worksWithProfile ?? []) as Work[]);
-
-    // Follow counts
-    const [{ count: fwrCount }, { count: fwgCount }] = await Promise.all([
-      supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', profileData.id),
-      supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', profileData.id),
-    ]);
-    if (load !== latestLoad.current) return;
-    setFollowerCount(fwrCount ?? 0);
-    setFollowingCount(fwgCount ?? 0);
-
+    setWorks(snap.works);
+    setFollowerCount(snap.followers);
+    setFollowingCount(snap.following);
     setLoading(false);
   };
+  const loadProfile = async (silent = false) => {
+    if (!username) return;
+    const load = ++latestLoad.current;
+    const kept = cachedProfile(username, user?.id);
+    const alreadyShown = shownFor.current === username;
+    if (kept) showSnapshot(kept);
+    else if (!silent && !alreadyShown) setLoading(true);
+    shownFor.current = username;
+
+    const own = myProfile && user && myProfile.id === user.id && myProfile.username === username ? user.id : null;
+    let snap: ProfileSnapshot | null = null;
+    try {
+      snap = await fetchProfile(username, user?.id, own);
+    } catch (error) {
+      console.error('[UserProfile] Could not load:', error);
+      if (load === latestLoad.current && !kept && !alreadyShown) setLoading(false);
+      return;
+    }
+    if (load !== latestLoad.current) return;
+    if (!snap) { setProfile(null); setLoading(false); return; }
+    showSnapshot(snap);
+  };
+
+  // What is on screen is kept for the next visit, follows and edits included.
+  useEffect(() => {
+    if (!username || !profile || profile.username !== username) return;
+    rememberProfile(username, user?.id, { profile, works, followers: followerCount, following: followingCount });
+  }, [profile, works, followerCount, followingCount]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleFollow = async () => {
     if (!user || !profile) { navigate('/login'); return; }

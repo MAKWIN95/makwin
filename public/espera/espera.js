@@ -170,4 +170,397 @@
       .catch(function () { wrong('No hay conexión. Prueba otra vez.'); })
       .then(function () { busy = false; button.disabled = false; });
   });
+
+  /* ---------- your account, made now (v1.1.40) ---------- */
+  // Make an account or sign in while the site is closed. The session is kept exactly where
+  // the site keeps it, so whoever finds the password walks in already signed in.
+  var SB_URL = room.getAttribute('data-sb-url');
+  var SB_KEY = room.getAttribute('data-sb-key');
+  var acc = room.querySelector('.account');
+  if (acc && SB_URL && SB_KEY) setupAccount();
+
+  function setupAccount() {
+    var STORE = 'sb-token'; // the same place the site keeps its session
+    var DEFAULT_AVATAR = 'https://ui-avatars.com/api/?name=MAKWIN&background=0F172A&color=F8FAFC&rounded=true&size=240';
+    var TURNSTILE_KEY = '0x4AAAAAAGAPknSn2C0u2yCr';
+    var out = acc.querySelector('.acc-out');
+    var inside = acc.querySelector('.acc-in');
+    var tabs = acc.querySelectorAll('[data-mode]');
+    var pill = acc.querySelector('.acc-pill');
+    var fold = acc.querySelector('.acc-fold');
+    var aform = acc.querySelector('.acc-form');
+    var nombre = acc.querySelector('#acc-nombre');
+    var usuario = acc.querySelector('#acc-usuario');
+    var correo = acc.querySelector('#acc-correo');
+    var clave = acc.querySelector('#acc-clave');
+    var see = acc.querySelector('.acc-see');
+    var go = acc.querySelector('.acc-go');
+    var goTxt = go.querySelector('.txt');
+    var note = acc.querySelector('.acc-note');
+    var amsg = acc.querySelector('.acc-msg');
+    var hello = acc.querySelector('.acc-hello');
+    var avatar = acc.querySelector('.acc-avatar');
+    var leave = acc.querySelector('.acc-leave');
+    var mode = null;
+    var working = false;
+
+    function call(method, path, body, token) {
+      var headers = { apikey: SB_KEY, Authorization: 'Bearer ' + (token || SB_KEY) };
+      if (body) headers['Content-Type'] = 'application/json';
+      return fetch(SB_URL + path, { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined })
+        .then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (b) { return { ok: res.ok, status: res.status, body: b || {} }; });
+        });
+    }
+
+    function readSession() {
+      try {
+        var s = JSON.parse(localStorage.getItem(STORE) || 'null');
+        return s && s.access_token && s.refresh_token && s.user && s.user.id ? s : null;
+      } catch (e) { return null; }
+    }
+    function saveSession(b, user) {
+      var now = Math.floor(Date.now() / 1000);
+      var s = {
+        access_token: b.access_token,
+        token_type: b.token_type || 'bearer',
+        expires_in: Number(b.expires_in) || 3600,
+        expires_at: Number(b.expires_at) || now + (Number(b.expires_in) || 3600),
+        refresh_token: b.refresh_token,
+        user: user || b.user,
+      };
+      try { localStorage.setItem(STORE, JSON.stringify(s)); return true; } catch (e) { return false; }
+    }
+
+    /* Cloudflare's check that a person, not a bot, is asking (the same as on the site). */
+    var turnstileLoading = null;
+    function loadTurnstile() {
+      if (window.turnstile) return Promise.resolve(window.turnstile);
+      if (turnstileLoading) return turnstileLoading;
+      turnstileLoading = new Promise(function (resolve) {
+        var sc = document.createElement('script');
+        sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        sc.async = true;
+        sc.onload = function () { resolve(window.turnstile || null); };
+        sc.onerror = function () { turnstileLoading = null; resolve(null); };
+        document.head.appendChild(sc);
+      });
+      return turnstileLoading;
+    }
+    function captcha() {
+      return loadTurnstile().then(function (ts) {
+        if (!ts) return undefined;
+        var el = document.createElement('div');
+        el.className = 'acc-captcha';
+        document.body.appendChild(el);
+        return new Promise(function (resolve) {
+          var id = '';
+          var done = false;
+          function finish(token) {
+            if (done) return;
+            done = true;
+            el.classList.remove('show');
+            setTimeout(function () { try { if (id) ts.remove(id); } catch (e) { /* gone */ } el.remove(); }, 260);
+            resolve(token);
+          }
+          var timer = setTimeout(function () { finish(undefined); }, 120000);
+          try {
+            id = ts.render(el, {
+              sitekey: TURNSTILE_KEY,
+              appearance: 'interaction-only',
+              language: 'es',
+              theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+              'before-interactive-callback': function () { el.classList.add('show'); },
+              'after-interactive-callback': function () { el.classList.remove('show'); },
+              callback: function (t) { clearTimeout(timer); finish(t); },
+              'error-callback': function () { clearTimeout(timer); finish(undefined); },
+              'expired-callback': function () { clearTimeout(timer); finish(undefined); },
+            });
+          } catch (e) { clearTimeout(timer); finish(undefined); }
+        });
+      });
+    }
+
+    function errorText(b) {
+      var raw = String((b && (b.error_code || '')) + ' ' + (b && (b.msg || b.error_description || b.message || b.error || ''))).toLowerCase();
+      if (raw.indexOf('invalid_credentials') !== -1 || raw.indexOf('invalid login') !== -1) return 'El correo o la contraseña no son correctos.';
+      if (raw.indexOf('email_not_confirmed') !== -1 || raw.indexOf('not confirmed') !== -1) return 'Antes confirma tu correo: abre el enlace que te enviamos al crear la cuenta.';
+      if (raw.indexOf('profiles_username') !== -1 || raw.indexOf('database error saving new user') !== -1) return 'Ese nombre de usuario ya está en uso.';
+      if (raw.indexOf('already registered') !== -1 || raw.indexOf('already exists') !== -1 || raw.indexOf('user_already_exists') !== -1) return 'Este correo ya tiene una cuenta. Inicia sesión.';
+      if (raw.indexOf('captcha') !== -1) return 'No hemos podido comprobar que eres una persona. Recarga la página y prueba otra vez.';
+      if (raw.indexOf('rate limit') !== -1 || raw.indexOf('too many') !== -1 || raw.indexOf('security purposes') !== -1 || raw.indexOf('over_') !== -1) return 'Demasiados intentos. Espera unos minutos y vuelve a probar.';
+      if (raw.indexOf('weak_password') !== -1 || raw.indexOf('password') !== -1) return 'La contraseña no vale. Usa al menos 8 caracteres, sin espacios.';
+      if (raw.indexOf('email') !== -1) return 'Revisa la dirección de correo.';
+      return 'Algo ha fallado. Prueba otra vez.';
+    }
+
+    function tell(text, kind) {
+      amsg.classList.remove('show');
+      setTimeout(function () {
+        amsg.textContent = text;
+        amsg.classList.toggle('bad', kind === 'bad');
+        amsg.classList.toggle('good', kind === 'good');
+        if (text) amsg.classList.add('show');
+      }, text && amsg.textContent ? 180 : 0);
+    }
+    function shake() {
+      aform.classList.remove('wrong');
+      void aform.offsetWidth;
+      aform.classList.add('wrong');
+    }
+    function fail(text, field) {
+      shake();
+      tell(text, 'bad');
+      if (field) field.focus();
+    }
+
+    /* ----- the switch: Crear cuenta / Iniciar sesión ----- */
+    function placePill(animate) {
+      var on = acc.querySelector('[data-mode][aria-selected="true"]');
+      if (!on) { pill.classList.remove('on'); return; }
+      if (!animate) pill.classList.add('instant');
+      pill.style.width = on.offsetWidth + 'px';
+      pill.style.transform = 'translateX(' + on.offsetLeft + 'px)';
+      pill.classList.add('on');
+      if (!animate) { void pill.offsetWidth; pill.classList.remove('instant'); }
+    }
+    function setMode(next) {
+      var opening = !mode;
+      mode = next;
+      for (var i = 0; i < tabs.length; i++) tabs[i].setAttribute('aria-selected', String(tabs[i].getAttribute('data-mode') === next));
+      placePill(!opening);
+      aform.classList.toggle('is-login', next === 'entrar');
+      goTxt.textContent = next === 'entrar' ? 'Iniciar sesión' : 'Crear cuenta';
+      clave.setAttribute('autocomplete', next === 'entrar' ? 'current-password' : 'new-password');
+      fold.classList.add('open');
+      tell('');
+      if (opening) setTimeout(function () { (next === 'entrar' ? correo : nombre).focus({ preventScroll: true }); }, 380);
+    }
+    for (var t = 0; t < tabs.length; t++) {
+      tabs[t].addEventListener('click', function (e) { if (!working) setMode(e.currentTarget.getAttribute('data-mode')); });
+    }
+    window.addEventListener('resize', function () { placePill(false); });
+
+    see.addEventListener('click', function () {
+      var showing = clave.type === 'text';
+      clave.type = showing ? 'password' : 'text';
+      see.textContent = showing ? 'Ver' : 'Ocultar';
+      see.setAttribute('aria-pressed', String(!showing));
+    });
+
+    /* ----- the username: small letters only, and whether it is free ----- */
+    var USER_RE = /^[a-z0-9](?:[a-z0-9_.]*[a-z0-9])?$/;
+    var checkTimer = 0;
+    var lastChecked = '';
+    function noteSay(text, kind) {
+      note.textContent = text;
+      note.classList.toggle('bad', kind === 'bad');
+      note.classList.toggle('show', !!text);
+    }
+    function userProblem(u) {
+      if (u.length < 3 || u.length > 24) return 'Entre 3 y 24 caracteres.';
+      if (!USER_RE.test(u)) return 'Solo letras, números, puntos y guion bajo. Sin punto al principio ni al final.';
+      return '';
+    }
+    function isTaken(u) {
+      return call('GET', '/rest/v1/profiles?select=id&username=eq.' + encodeURIComponent(u) + '&limit=1')
+        .then(function (r) { return r.ok && Array.isArray(r.body) && r.body.length > 0; })
+        .catch(function () { return false; });
+    }
+    usuario.addEventListener('input', function () {
+      var clean = usuario.value.toLowerCase().replace(/\s+/g, '').replace(/^@+/, '');
+      if (clean !== usuario.value) usuario.value = clean;
+      clearTimeout(checkTimer);
+      if (!clean) { noteSay(''); return; }
+      var problem = userProblem(clean);
+      if (problem) { checkTimer = setTimeout(function () { noteSay(problem, 'bad'); }, 500); return; }
+      checkTimer = setTimeout(function () {
+        lastChecked = clean;
+        isTaken(clean).then(function (taken) {
+          if (usuario.value !== lastChecked) return;
+          noteSay(taken ? 'Ese nombre ya está en uso.' : '@' + clean + ' está libre.', taken ? 'bad' : '');
+        });
+      }, 450);
+    });
+
+    /* ----- signed in / signed out ----- */
+    function swap(showIn) {
+      var from = showIn ? out : inside;
+      var to = showIn ? inside : out;
+      if (!from.hidden) {
+        from.classList.add('acc-leaving');
+        setTimeout(function () {
+          from.hidden = true;
+          from.classList.remove('acc-leaving');
+          to.hidden = false;
+          to.classList.add('acc-coming');
+          void to.offsetWidth;
+          to.classList.remove('acc-coming');
+          if (!showIn) placePill(false);
+        }, 260);
+      } else {
+        to.hidden = false;
+      }
+    }
+    function showSignedIn(user, animate) {
+      var meta = (user && user.user_metadata) || {};
+      function paint(name, username, picture) {
+        hello.replaceChildren();
+        hello.appendChild(document.createTextNode('Has iniciado sesión como '));
+        var b = document.createElement('strong');
+        b.textContent = username ? '@' + username : (name || (user && user.email) || 'tu cuenta');
+        hello.appendChild(b);
+        avatar.replaceChildren();
+        if (picture && /^https:\/\//.test(picture)) {
+          var img = document.createElement('img');
+          img.src = picture;
+          img.alt = '';
+          img.referrerPolicy = 'no-referrer';
+          avatar.appendChild(img);
+        } else {
+          avatar.textContent = String(name || username || 'M').charAt(0).toUpperCase();
+        }
+      }
+      paint(meta.display_name || meta.full_name, /^user_[0-9a-f]{32}$/.test(meta.username || '') ? '' : meta.username, meta.avatar_url);
+      // The profile has the final word (name changed later, Google accounts, a new photo).
+      if (user && user.id) {
+        call('GET', '/rest/v1/profiles?select=username,display_name,avatar_url&id=eq.' + encodeURIComponent(user.id) + '&limit=1')
+          .then(function (r) {
+            var p = r.ok && Array.isArray(r.body) ? r.body[0] : null;
+            if (p) paint(p.display_name, /^user_[0-9a-f]{32}$/.test(p.username || '') ? '' : p.username, p.avatar_url);
+          })
+          .catch(function () { /* the name from the account is enough */ });
+      }
+      if (animate) swap(true);
+      else { out.hidden = true; inside.hidden = false; }
+    }
+
+    leave.addEventListener('click', function () {
+      var s = readSession();
+      try { localStorage.removeItem(STORE); } catch (e) { /* nothing kept */ }
+      if (s) call('POST', '/auth/v1/logout?scope=local', null, s.access_token).catch(function () {});
+      mode = null;
+      for (var i = 0; i < tabs.length; i++) tabs[i].setAttribute('aria-selected', 'false');
+      pill.classList.remove('on');
+      fold.classList.remove('open');
+      aform.reset();
+      noteSay('');
+      tell('');
+      swap(false);
+    });
+
+    /* ----- sending the form ----- */
+    function signIn(email, password) {
+      return captcha().then(function (token) {
+        return call('POST', '/auth/v1/token?grant_type=password', { email: email, password: password, gotrue_meta_security: { captcha_token: token } });
+      }).then(function (r) {
+        if (!r.ok || !r.body.access_token) { fail(errorText(r.body), clave); return; }
+        if (!saveSession(r.body)) { fail('Tu navegador no deja guardar la sesión (¿modo privado?).'); return; }
+        if (counted) track('inicio-sesion-espera');
+        tell('');
+        showSignedIn(r.body.user, true);
+      });
+    }
+
+    function signUp(name, username, email, password) {
+      return isTaken(username).then(function (taken) {
+        if (taken) { noteSay('Ese nombre ya está en uso.', 'bad'); fail('Ese nombre de usuario ya está en uso.', usuario); return; }
+        return captcha().then(function (token) {
+          return call('POST', '/auth/v1/signup?redirect_to=' + encodeURIComponent(location.origin + '/login'), {
+            email: email,
+            password: password,
+            data: { username: username, display_name: name, language_preference: 'es', avatar_url: DEFAULT_AVATAR },
+            gotrue_meta_security: { captcha_token: token },
+          });
+        }).then(function (r) {
+          if (!r.ok) { fail(errorText(r.body)); return; }
+          var card = null;
+          try { card = sessionStorage.getItem('makwin-tarjeta'); } catch (e) { card = null; }
+          // An email that already has an account comes back with no ways to sign in.
+          var user = r.body.user || r.body;
+          if (!r.body.access_token && user && Array.isArray(user.identities) && user.identities.length === 0) {
+            setMode('entrar');
+            fail('Este correo ya tiene una cuenta. Inicia sesión.', clave);
+            return;
+          }
+          if (counted) track('registro', card ? { metodo: 'email-espera', tarjeta: card } : { metodo: 'email-espera' });
+          if (r.body.access_token && saveSession(r.body)) { showSignedIn(r.body.user, true); return; }
+          fold.classList.remove('open');
+          for (var i = 0; i < tabs.length; i++) tabs[i].setAttribute('aria-selected', 'false');
+          pill.classList.remove('on');
+          mode = null;
+          aform.reset();
+          noteSay('');
+          tell('Te hemos enviado un correo a ' + email + '. Abre el enlace para confirmar tu cuenta y quedará la sesión iniciada aquí.', 'good');
+        });
+      });
+    }
+
+    aform.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (working || !mode) return;
+      var email = (correo.value || '').trim();
+      var password = clave.value || '';
+      var job;
+      if (mode === 'registro') {
+        var name = (nombre.value || '').replace(/\s+/g, ' ').trim();
+        var username = (usuario.value || '').trim().toLowerCase();
+        if (!name) return fail('Escribe tu nombre.', nombre);
+        var problem = userProblem(username);
+        if (problem) return fail(username ? problem : 'Elige un nombre de usuario.', usuario);
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Revisa la dirección de correo.', correo);
+        if (password.length < 8) return fail('La contraseña debe tener al menos 8 caracteres.', clave);
+        if (/\s/.test(password)) return fail('La contraseña no puede tener espacios.', clave);
+        tell('Creando tu cuenta…');
+        job = signUp(name, username, email, password);
+      } else {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Revisa la dirección de correo.', correo);
+        if (!password) return fail('Escribe la contraseña de tu cuenta.', clave);
+        tell('Entrando…');
+        job = signIn(email, password);
+      }
+      working = true;
+      go.disabled = true;
+      job.catch(function () { fail('No hay conexión. Prueba otra vez.'); })
+        .then(function () { working = false; go.disabled = false; });
+    });
+
+    /* ----- coming back from the confirmation email (…/login#access_token=…) ----- */
+    function fromEmail() {
+      var hash = location.hash.replace(/^#/, '');
+      if (!hash) return false;
+      var q = new URLSearchParams(hash);
+      var tidy = function () {
+        try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* keep it */ }
+      };
+      if (q.get('error') || q.get('error_code')) {
+        tidy();
+        var expired = /expired|otp/i.test((q.get('error_code') || '') + ' ' + (q.get('error_description') || ''));
+        tell(expired ? 'Ese enlace ya no vale. Inicia sesión, o crea la cuenta otra vez si no llegaste a confirmarla.' : 'No hemos podido confirmar la cuenta con ese enlace.', 'bad');
+        return false;
+      }
+      // A new-password link is left for the site itself, once inside.
+      if (!q.get('access_token') || !q.get('refresh_token') || q.get('type') === 'recovery') return false;
+      var b = {
+        access_token: q.get('access_token'),
+        refresh_token: q.get('refresh_token'),
+        expires_in: q.get('expires_in'),
+        expires_at: q.get('expires_at'),
+        token_type: q.get('token_type'),
+      };
+      tidy();
+      tell('Confirmando tu cuenta…');
+      call('GET', '/auth/v1/user', null, b.access_token).then(function (r) {
+        if (!r.ok || !r.body || !r.body.id || !saveSession(b, r.body)) { tell('No hemos podido confirmar la cuenta. Inicia sesión.', 'bad'); return; }
+        tell('Cuenta confirmada. Ya está la sesión iniciada.', 'good');
+        showSignedIn(r.body, true);
+      }).catch(function () { tell('No hay conexión. Inicia sesión cuando puedas.', 'bad'); });
+      return true;
+    }
+
+    var confirming = fromEmail();
+    var kept = readSession();
+    if (kept && !confirming) showSignedIn(kept.user, false);
+    acc.hidden = false;
+  }
 })();

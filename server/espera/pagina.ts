@@ -7,7 +7,63 @@ const BOLT =
 
 const DESCRIPTION = 'MAKWIN, la red social para artistas, abre muy pronto. Todo tu arte, en un enlace.';
 
-export function paginaEspera(launchIso: string): string {
+/** Public address and public key of the accounts service (the site's code carries the same). */
+export type CuentaConfig = { url: string; key: string };
+
+const attr = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+// Make an account now, enter with it later (v1.1.40): whoever finds the password walks in
+// already signed in. Hidden until the script is ready, and left out without the service.
+function cuentaHtml(): string {
+  return `
+  <section class="account" hidden>
+    <div class="acc-out">
+      <h2>Tu cuenta, ya</h2>
+      <p class="hint">Créala ahora. Cuando encuentres la contraseña, entrarás directamente con ella.</p>
+      <div class="acc-switch" role="tablist" aria-label="Cuenta">
+        <span class="acc-pill" aria-hidden="true"></span>
+        <button type="button" role="tab" data-mode="registro" aria-selected="false">Crear cuenta</button>
+        <button type="button" role="tab" data-mode="entrar" aria-selected="false">Iniciar sesión</button>
+      </div>
+      <div class="acc-fold">
+        <div class="acc-fold-in">
+          <form class="acc-form" novalidate>
+            <div class="acc-only-new"><div class="acc-only-in">
+              <label class="sr" for="acc-nombre">Tu nombre</label>
+              <input id="acc-nombre" name="nombre" type="text" autocomplete="name" placeholder="Tu nombre" maxlength="60" />
+              <div class="acc-user">
+                <span aria-hidden="true">@</span>
+                <label class="sr" for="acc-usuario">Nombre de usuario</label>
+                <input id="acc-usuario" name="usuario" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="usuario" maxlength="24" />
+              </div>
+              <p class="acc-note" aria-live="polite"></p>
+            </div></div>
+            <label class="sr" for="acc-correo">Correo</label>
+            <input id="acc-correo" name="correo" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Correo" maxlength="200" />
+            <div class="acc-secret">
+              <label class="sr" for="acc-clave">Contraseña de tu cuenta</label>
+              <input id="acc-clave" name="clave-cuenta" type="password" autocomplete="new-password" placeholder="Contraseña de tu cuenta" maxlength="200" />
+              <button type="button" class="acc-see" aria-pressed="false">Ver</button>
+            </div>
+            <div class="acc-only-new"><div class="acc-only-in"><p class="acc-legal">Al crear tu cuenta confirmas que tienes al menos 14 años y aceptas las <a href="/condiciones" target="_blank" rel="noopener">Condiciones de uso</a> y la <a href="/privacidad" target="_blank" rel="noopener">Política de privacidad</a>.</p></div></div>
+            <button type="submit" class="acc-go"><span class="txt">Crear cuenta</span></button>
+          </form>
+        </div>
+      </div>
+      <p class="acc-msg" role="status" aria-live="polite"></p>
+    </div>
+    <div class="acc-in" hidden>
+      <span class="acc-avatar" aria-hidden="true"></span>
+      <div class="acc-who">
+        <p class="acc-hello"></p>
+        <p class="hint">Cuando encuentres la contraseña, entrarás directamente con tu cuenta.</p>
+      </div>
+      <button type="button" class="acc-leave">Cerrar sesión</button>
+    </div>
+  </section>`;
+}
+
+export function paginaEspera(launchIso: string, cuenta: CuentaConfig | null = null): string {
   const unit = (name: string, label: string) =>
     `<div class="unit"><div class="digits" data-u="${name}"><span class="d">00</span></div><div class="label">${label}</div></div>`;
   return `<!doctype html>
@@ -40,7 +96,7 @@ export function paginaEspera(launchIso: string): string {
 <script src="/theme-boot.js"></script>
 </head>
 <body>
-<main class="room" data-launch="${launchIso}">
+<main class="room" data-launch="${launchIso}"${cuenta ? ` data-sb-url="${attr(cuenta.url)}" data-sb-key="${attr(cuenta.key)}"` : ''}>
   <header class="brand">${BOLT}<span class="name">makwin</span></header>
 
   <section class="count" aria-live="off">
@@ -63,6 +119,8 @@ export function paginaEspera(launchIso: string): string {
     <p class="msg" role="status" aria-live="polite"></p>
     <a class="tiktok" href="https://www.tiktok.com/@makwin.art" target="_blank" rel="noopener">Ver los vídeos en TikTok · @makwin.art</a>
   </section>
+${cuenta ? cuentaHtml() : ''}
+  <footer class="legal-links"><a href="/condiciones">Condiciones</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a><a href="/aviso-legal">Aviso legal</a></footer>
 </main>
 <script src="/espera/espera.js" defer></script>
 </body>

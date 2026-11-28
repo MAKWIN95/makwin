@@ -87,8 +87,23 @@ Mientras `ESPERA_ACTIVA` sea `true` en `middleware.ts`, makwin.art está cerrada
   - solo los archivos exactos de `OPEN_FILES` (iconos, imagen para compartir, `theme-boot.js` y `/espera/*`);
   - la copia nocturna (`/api/reports` con `CRON_SECRET`).
 - **Contador:** `LANZAMIENTO` en `middleware.ts`. Solo se enseña; la web sigue cerrada hasta poner `ESPERA_ACTIVA = false`.
-- **Tarjetas QR** (`?t=c1`, `?t=c2`): la página de espera cuenta la visita en Umami y la guarda para el registro de esa visita.
+- **Correos de cuenta:** `POST /api/auth-email` pasa sin pase (desde v1.1.40). Es el gancho de Supabase que manda los correos de confirmar cuenta y de nueva contraseña; comprueba la firma de Supabase él mismo. Antes la espera lo bloqueaba y esos correos no salían.
+- **Cuenta desde la espera** (desde v1.1.40): debajo de la contraseña hay un recuadro «Tu cuenta, ya» con «Crear cuenta / Iniciar sesión».
+  - Lo hace `public/espera/espera.js` contra Supabase directamente, con Turnstile (la misma clave que la web).
+  - La sesión se guarda en `localStorage['sb-token']`, en el mismo formato que supabase-js. Al poner la contraseña de acceso, la web abre ya con la sesión iniciada.
+  - El registro pasa nombre, usuario, idioma y avatar por defecto en los metadatos. `handle_new_user` crea el perfil completo.
+  - El enlace del correo de confirmación vuelve a `/login#access_token=…`. La página de espera guarda esa sesión y limpia la dirección. Los enlaces de nueva contraseña (`type=recovery`) se dejan para la web.
+  - La dirección y la clave pública de Supabase llegan a la página como atributos `data-sb-url` y `data-sb-key`, sacados de `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en el middleware. Si faltan o tienen forma rara, el recuadro no sale.
+  - No hay «entrar con Google» ni «olvidé mi contraseña» en la espera: se usan dentro de la web.
+- **Textos legales sin pase:** `/condiciones`, `/privacidad`, `/cookies` y `/aviso-legal` se sirven como HTML estático (`server/espera/legal.ts`), con los mismos textos de `client/lib/legal-texts.ts`. Son necesarios porque crear cuenta exige aceptarlos. Con pase se ve la página normal de la web.
+- **Tarjetas QR** (`?t=c1`, `?t=c2`): la página de espera cuenta la visita en Umami y la guarda para el registro de esa visita. Los QR impresos abren `https://makwin.art/?t=c1` y `?t=c2`, que redirigen a `www` sin perder `?t`. Lo protegen `espera.test.ts` y `analytics.test.ts`: no cambiarlos nunca.
 - **Límite conocido:** la base de datos (Supabase) se consulta desde el navegador con la clave pública. Quien ya la tuviera de antes podría leer datos públicos directamente. Cerrarlo del todo exige cambiar esa clave (decisión del dueño).
+
+## 👤 Perfil rápido (desde v1.1.40)
+
+- `client/lib/profile-cache.ts` guarda en memoria lo último visto de cada perfil (perfil, obras y contadores). Al volver a un perfil sale al instante y se refresca por detrás, sin ruedita.
+- El perfil propio se pide en un momento libre al abrir la app (desde `TabBar`), así el botón «Mi perfil» de la barra lo encuentra ya cargado. Con el perfil propio las cuatro consultas van a la vez; con otro, primero el perfil y luego las tres a la vez. Antes iban de una en una, unos 2–3 s.
+- Al saber quién mira (un momento después de cargar), el perfil se refresca en silencio, sin volver a la ruedita.
 
 ## 🔐 Sistema de Autenticación y Autorización
 

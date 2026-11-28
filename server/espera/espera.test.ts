@@ -145,3 +145,60 @@ describe('contraseñas', () => {
     expect(await rightPassword('', 'una, ,otra')).toBe(false);
   });
 });
+
+describe('las tarjetas impresas (no se pueden cambiar)', () => {
+  it.each(['/?t=c1', '/?t=c2'])('%s enseña la página de espera, que cuenta la tarjeta', async (path) => {
+    const res = await middleware(get(path));
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain('Acceso anticipado');
+    expect(html).toContain('/espera/espera.js');
+  });
+});
+
+describe('cuentas en la sala de espera', () => {
+  const URL_OK = 'https://abcdefghijklmnop.supabase.co';
+  const KEY_OK = 'clave-publica-de-prueba.0123456789abcdef';
+
+  it('los correos de las cuentas (Supabase) pasan sin pase; nada más de la API', async () => {
+    expect(passes(await middleware(new Request(site + '/api/auth-email', { method: 'POST', body: '{}' })))).toBe(true);
+    expect(passes(await middleware(new Request(site + '/api/auth-email', { method: 'GET' })))).toBe(false);
+    expect(passes(await middleware(new Request(site + '/api/auth-email/x', { method: 'POST' })))).toBe(false);
+    expect(passes(await middleware(new Request(site + '/api/check-email-exists', { method: 'POST' })))).toBe(false);
+  });
+
+  it('con el servicio configurado, la página trae el recuadro de cuenta', async () => {
+    process.env.VITE_SUPABASE_URL = URL_OK;
+    process.env.VITE_SUPABASE_ANON_KEY = KEY_OK;
+    const html = await (await middleware(get('/login'))).text();
+    expect(html).toContain('class="account"');
+    expect(html).toContain(`data-sb-url="${URL_OK}"`);
+    expect(html).toContain('href="/condiciones"');
+  });
+
+  it('sin servicio, o con valores raros, no hay recuadro', async () => {
+    delete process.env.VITE_SUPABASE_URL;
+    delete process.env.SUPABASE_URL;
+    expect(await (await middleware(get('/'))).text()).not.toContain('class="account"');
+    process.env.VITE_SUPABASE_URL = 'https://evil.example.com"><script>';
+    process.env.VITE_SUPABASE_ANON_KEY = KEY_OK;
+    const html = await (await middleware(get('/'))).text();
+    expect(html).not.toContain('class="account"');
+    expect(html).not.toContain('evil');
+  });
+
+  it.each(['/condiciones', '/privacidad', '/cookies', '/aviso-legal'])('%s se puede leer sin pase', async (path) => {
+    const res = await middleware(get(path));
+    expect(passes(res)).toBe(false);
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain('class="legal"');
+    expect(html).not.toContain('<script>');
+    expect(html).not.toContain('/assets/');
+  });
+
+  it('con pase, los textos legales son los de la web', async () => {
+    const value = ((await enter('lienzo azul')).headers.get('set-cookie') || '').split(';')[0];
+    expect(passes(await middleware(get('/condiciones', { cookie: value })))).toBe(true);
+  });
+});
