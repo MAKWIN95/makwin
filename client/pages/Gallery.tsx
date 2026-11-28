@@ -11,6 +11,7 @@ import { useI18n } from '@/lib/i18n';
 import { useStarsBackground } from '@/hooks/use-stars-background';
 import { PageShown, returnToPage } from '@/lib/header-morph';
 import { smallUrl } from '@/lib/small-photo';
+import { LANZAMIENTO, primerasArriba } from '@shared/lanzamiento';
 
 const PAGE_SIZE = 40;
 
@@ -43,6 +44,46 @@ function preloadImage(src: string): Promise<{ width: number; height: number } | 
   });
 }
 
+// The works uploaded before the opening stay at the top of the home page for the first week
+// (v1.1.41). The feed ranks new works higher, so without this they would sink at once.
+const FIRST_WORKS_KEPT = 120;
+
+async function fetchFirstWorks(): Promise<Work[]> {
+  const { data, error } = await supabase
+    .from('works')
+    .select('*, profiles!user_id(id, username, display_name, avatar_url, is_banned)')
+    .eq('status', 'published')
+    .lt('created_at', LANZAMIENTO)
+    .order('created_at', { ascending: false })
+    .limit(FIRST_WORKS_KEPT);
+  if (error) throw error;
+  return ((data ?? []) as any[])
+    .filter(item => item.profiles && !item.profiles.is_banned)
+    .map(item => ({
+      ...item,
+      hashtags: item.hashtags || [],
+      policy_flags: item.policy_flags || [],
+      profiles: {
+        id: item.user_id,
+        username: item.profiles.username,
+        display_name: item.profiles.display_name,
+        bio: null,
+        avatar_url: item.profiles.avatar_url,
+        website: null,
+        instagram_url: null,
+        tiktok_url: null,
+        is_verified: false,
+        is_banned: false,
+        language_preference: 'es' as const,
+        created_at: '',
+        last_name_change: null,
+        last_username_change: null,
+      },
+      liked_by_me: false,
+      saved_by_me: false,
+    })) as Work[];
+}
+
 const GRID_COLUMNS: MasonryColumns = { base: 2, sm: 3, lg: 4, xl: 5, '2xl': 6 };
 const SKELETON_ITEMS = Array.from({ length: 12 }, (_, i) => i);
 
@@ -53,6 +94,7 @@ export default function Gallery() {
   const { loadUserInteractions } = useWorks();
   const { language: currentLang, t } = useI18n();
   const [works, setWorks] = useState<Work[]>([]);
+  const [firstWorks, setFirstWorks] = useState<Work[]>([]);
   const [imageDimensions, setImageDimensions] = useState<Record<string, { width: number; height: number }>>({});
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
@@ -93,11 +135,16 @@ export default function Gallery() {
     const limit = silently ? (pageRef.current + 1) * PAGE_SIZE : PAGE_SIZE;
 
     try {
-      const { data, error } = await supabase.rpc('get_feed', {
-        p_user_id: user?.id ?? null,
-        p_limit: limit,
-        p_offset: pageNum * PAGE_SIZE,
-      });
+      const keepFirst = pageNum === 0 && primerasArriba();
+      const [{ data, error }, first] = await Promise.all([
+        supabase.rpc('get_feed', {
+          p_user_id: user?.id ?? null,
+          p_limit: limit,
+          p_offset: pageNum * PAGE_SIZE,
+        }),
+        // A failure here only means the first works are not pinned this time.
+        keepFirst ? fetchFirstWorks().catch(() => null) : Promise.resolve(null),
+      ]);
 
       if (error) throw error;
 
@@ -147,7 +194,7 @@ export default function Gallery() {
       // images otherwise begin at zero height and reflow the columns/footer as
       // they load, which is especially noticeable when the first card is hovered.
       const preloadedDimensions = await Promise.all(
-        (silently ? [] as Work[] : fetched.slice(0, 3)).map(async work => {
+        (silently ? [] as Work[] : (first && first.length > 0 ? first : fetched).slice(0, 3)).map(async work => {
           const src = work.cover_url ?? (
             work.work_type === 'pintura' || work.work_type === 'fotografia'
               ? work.file_url
@@ -166,6 +213,8 @@ export default function Gallery() {
         )),
       }));
 
+      if (first) setFirstWorks(first);
+      else if (pageNum === 0 && !primerasArriba()) setFirstWorks([]);
       setWorks(prev => replace ? fetched : [...prev, ...fetched]);
       setHasMore(fetched.length === limit);
       if (!silently) setPage(pageNum);
@@ -173,10 +222,11 @@ export default function Gallery() {
       // The feed is the render-critical request. Hydrate user-specific
       // interactions independently so a delayed likes/saves query cannot leave
       // a valid public Gallery blank or trigger a feed refresh.
-      if (requestUserId && fetched.length > 0) {
-        const workIds = fetched.map(w => w.id);
+      const withFirst = first ? [...fetched, ...first.filter(w => !fetched.some(f => f.id === w.id))] : fetched;
+      if (requestUserId && withFirst.length > 0) {
+        const workIds = withFirst.map(w => w.id);
         const likeCounts = Object.fromEntries(
-          fetched.map(work => [work.id, Number(work.like_count) || 0])
+          withFirst.map(work => [work.id, Number(work.like_count) || 0])
         );
         void loadUserInteractions(workIds, requestUserId, likeCounts);
       }
@@ -212,6 +262,7 @@ export default function Gallery() {
     const onDeleted = (event: Event) => {
       const id = (event as CustomEvent<string>).detail;
       setWorks(current => current.filter(work => work.id !== id));
+      setFirstWorks(current => current.filter(work => work.id !== id));
     };
     document.addEventListener('workDeleted', onDeleted);
     return () => document.removeEventListener('workDeleted', onDeleted);
@@ -243,9 +294,16 @@ export default function Gallery() {
   }, [searchTerm]);
 
   // ── Client-side filter + search (on already-fetched data) ─────────────────
+  // The first works go first while they are kept at the top; the feed follows without them.
+  const ordered = useMemo(() => {
+    if (firstWorks.length === 0) return works;
+    const pinned = new Set(firstWorks.map(w => w.id));
+    return [...firstWorks, ...works.filter(w => !pinned.has(w.id))];
+  }, [works, firstWorks]);
+
   const filtered = useMemo(() => {
     const lower = debouncedSearch.toLowerCase();
-    return works
+    return ordered
       .filter(item => {
         if (!lower) return true;
         return (
@@ -256,7 +314,7 @@ export default function Gallery() {
         );
       })
       .filter(item => !workType || item.work_type === workType);
-  }, [works, debouncedSearch, workType]);
+  }, [ordered, debouncedSearch, workType]);
 
   // Fade on filter/search change
   useEffect(() => {
@@ -285,7 +343,7 @@ export default function Gallery() {
           <div className="px-4 sm:px-8 py-4 sm:py-6">
 
             {/* Loading skeleton - only show if we don't have cached data */}
-            {loadingInitial && works.length === 0 && (
+            {loadingInitial && ordered.length === 0 && (
               <MasonryGrid
                 items={SKELETON_ITEMS}
                 columns={GRID_COLUMNS}
@@ -348,7 +406,7 @@ export default function Gallery() {
             )}
 
             {/* Natural-height masonry columns keep each artwork's original ratio. */}
-            {works.length > 0 && filtered.length > 0 && (
+            {ordered.length > 0 && filtered.length > 0 && (
               <MasonryGrid
                 items={filtered}
                 columns={GRID_COLUMNS}

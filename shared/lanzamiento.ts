@@ -1,0 +1,21 @@
+// The day MAKWIN opens to everyone (12 Dec 2026, 20:00 in Spain). The waiting room counts down
+// to it, and every work uploaded before it carries the «Primeras obras» seal for ever (v1.1.41).
+
+export const LANZAMIENTO = '2026-12-12T19:00:00Z';
+
+/** The first works stay at the top of the home page for the first week after opening. */
+export const PRIMERAS_ARRIBA_HASTA = '2026-12-19T19:00:00Z';
+
+const OPENS = Date.parse(LANZAMIENTO);
+
+/** True for a work uploaded before the opening: one of the first works of MAKWIN. */
+export function esPrimeraObra(createdAt: string | null | undefined): boolean {
+  if (!createdAt) return false;
+  const at = Date.parse(createdAt);
+  return Number.isFinite(at) && at < OPENS;
+}
+
+/** True while the first works are still kept at the top of the home page. */
+export function primerasArriba(now: number = Date.now()): boolean {
+  return now < Date.parse(PRIMERAS_ARRIBA_HASTA);
+}

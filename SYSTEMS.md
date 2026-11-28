@@ -99,6 +99,13 @@ Mientras `ESPERA_ACTIVA` sea `true` en `middleware.ts`, makwin.art está cerrada
 - **Tarjetas QR** (`?t=c1`, `?t=c2`): la página de espera cuenta la visita en Umami y la guarda para el registro de esa visita. Los QR impresos abren `https://makwin.art/?t=c1` y `?t=c2`, que redirigen a `www` sin perder `?t`. Lo protegen `espera.test.ts` y `analytics.test.ts`: no cambiarlos nunca.
 - **Límite conocido:** la base de datos (Supabase) se consulta desde el navegador con la clave pública. Quien ya la tuviera de antes podría leer datos públicos directamente. Cerrarlo del todo exige cambiar esa clave (decisión del dueño).
 
+## ⚡ Primeras obras (desde v1.1.41)
+
+- La fecha de apertura vive en un solo sitio: `shared/lanzamiento.ts` (`LANZAMIENTO`, 12 dic 2026 20:00 Madrid). La sala de espera (`middleware.ts`) y la web la leen de ahí; cambiarla allí cambia las dos.
+- **Sello para siempre:** toda obra con `created_at` anterior a `LANZAMIENTO` lleva el sello «Primeras obras» (pastilla negra con el rayo sobre la tarjeta, `FirstWorkSeal`) y «Primeras obras de MAKWIN» en su página. Se calcula con la fecha, sin columna nueva ni migración. Solo en obras publicadas.
+- **Arriba la primera semana:** hasta `PRIMERAS_ARRIBA_HASTA` (19 dic 2026 20:00) el inicio pide aparte las obras anteriores a la apertura (hasta 120, más nuevas primero, sin autores baneados) y las pone delante del feed normal, quitándolas del resto para no repetirlas. El feed premia lo nuevo, así que sin esto se hundirían al momento. Pasada esa fecha el inicio vuelve a ser solo el feed.
+- Los vídeos de antes de la apertura prometen este sello (guion del vídeo 3).
+
 ## 👤 Perfil rápido (desde v1.1.40)
 
 - `client/lib/profile-cache.ts` guarda en memoria lo último visto de cada perfil (perfil, obras y contadores). Al volver a un perfil sale al instante y se refresca por detrás, sin ruedita.

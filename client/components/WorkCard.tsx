@@ -17,6 +17,8 @@ import { loadPoemFont, poemFontStyle } from '@/lib/poem-fonts';
 import { shareWork } from '@/lib/shareWork';
 import { rememberOpening } from '@/lib/work-opening';
 import { smallImage } from '@/lib/small-photo';
+import FirstWorkSeal from '@/components/FirstWorkSeal';
+import { esPrimeraObra } from '@shared/lanzamiento';
 
 interface Props {
   work: Work;
@@ -244,6 +246,10 @@ export default function WorkCard({ work: givenWork, priorityImage = false, image
           <span className="absolute top-2 left-2 z-10 rounded-full bg-black/55 px-2 py-0.5 text-[11px] leading-4 text-white backdrop-blur-sm pointer-events-none">
             {takenDown ? (es ? 'Retirada' : 'Taken down') : (es ? 'En revisión' : 'In review')}
           </span>
+        )}
+        {/* Uploaded before the opening: one of the first works, for ever. */}
+        {esPrimeraObra(work.created_at) && (!work.status || work.status === 'published') && (
+          <FirstWorkSeal es={es} className="absolute top-2 left-2 z-10" />
         )}
         <LikeBurst count={likeBursts} className="absolute" />
         </div>

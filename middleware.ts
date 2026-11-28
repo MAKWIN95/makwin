@@ -1,3 +1,4 @@
+import { LANZAMIENTO } from './shared/lanzamiento';
 import { next } from '@vercel/functions/middleware';
 import { paginaEspera, type CuentaConfig } from './server/espera/pagina';
 import { LEGAL_PATHS, paginaLegal } from './server/espera/legal';
@@ -18,7 +19,7 @@ import type { LegalDoc } from './client/lib/legal-texts';
 export const ESPERA_ACTIVA = true;
 
 /** When the countdown reaches zero: 12 Dec 2026, 20:00 in Madrid. Shown only; the site stays closed until ESPERA_ACTIVA is false. */
-export const LANZAMIENTO = '2026-12-12T19:00:00Z';
+export { LANZAMIENTO };
 
 export const COOKIE = 'makwin_acceso';
 const PASS_DAYS = 120;

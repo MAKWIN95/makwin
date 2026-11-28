@@ -25,6 +25,8 @@ import { Button } from '@/components/ui/button';
 import { Heart, Bookmark, Share2, Flag, Loader2, ArrowLeft, Pencil, Trash2 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { usePageTitle } from '@/lib/page-title';
+import { FirstWorkSealLine } from '@/components/FirstWorkSeal';
+import { esPrimeraObra } from '@shared/lanzamiento';
 
 const CHECK_POLL_MS = 2500;
 const CHECK_GIVEN_UP_MS = 3 * 60 * 1000;
@@ -424,6 +426,7 @@ export default function WorkDetail() {
             <div>
               <h1 className="text-3xl font-bold text-[hsl(var(--foreground))] leading-tight">{work.title}</h1>
               {workDate && <p className="mt-2 text-sm text-[hsl(var(--muted-foreground))]">{workDate}</p>}
+              {esPrimeraObra(work.created_at) && work.status !== 'removed_policy' && <FirstWorkSealLine es={es} />}
             </div>
 
             {work.description && work.work_type !== 'poema' && (
