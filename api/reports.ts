@@ -10,6 +10,8 @@ import { runBackup } from '../server/lib/backup.js';
 import { forgetWork } from '../server/lib/forget-work.js';
 import { sweepOrphanFiles } from '../server/lib/orphan-files.js';
 import { withSmallCopies } from '../shared/photo-paths.js';
+import { ENTRADAS_KEY, FALLOS_KEY, ultimosDias, type EsperaStats } from '../shared/entradas.js';
+import { LANZAMIENTO } from '../shared/lanzamiento.js';
 
 // policy_reports only lets reporters read their own rows, so moderators and the
 // team notification go through this endpoint.
@@ -105,11 +107,47 @@ async function deleteOldReviewedReports() {
 
 const REPORTS_QUERY = 'id, reason, details, reviewed, created_at, work:works(id, title, status), reporter:profiles(username)';
 
+const DAYS_SHOWN = 7;
+
+// The early-access numbers (v1.1.42): people who got in with the password, wrong tries, accounts
+// made and works with the «Primeras obras» seal. A missing number is shown as unknown, never 0.
+async function loadEspera(): Promise<EsperaStats> {
+  const url = process.env.STORAGE_KV_REST_API_URL;
+  const token = process.env.STORAGE_KV_REST_API_TOKEN;
+  const days = ultimosDias(DAYS_SHOWN);
+  const keys = [ENTRADAS_KEY, FALLOS_KEY, ...days.flatMap((day) => [`${ENTRADAS_KEY}:${day}`, `${FALLOS_KEY}:${day}`])];
+  const counts: number[] = new Array(keys.length).fill(0);
+  if (url && token) {
+    try {
+      const res = await fetch(`${url}/pipeline`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify([['MGET', ...keys]]),
+      });
+      const out = (await res.json()) as Array<{ result?: Array<string | null> }>;
+      (out?.[0]?.result ?? []).forEach((value, i) => { counts[i] = Number(value) || 0; });
+    } catch (err) {
+      console.warn('[REPORTS] Could not read the early-access counts:', err);
+    }
+  }
+  const [accounts, firstWorks] = await Promise.all([
+    supabaseAdmin.from('profiles').select('id', { count: 'exact', head: true }),
+    supabaseAdmin.from('works').select('id', { count: 'exact', head: true }).eq('status', 'published').lt('created_at', LANZAMIENTO),
+  ]);
+  return {
+    entradas: counts[0],
+    fallos: counts[1],
+    dias: days.map((dia, i) => ({ dia, entradas: counts[2 + i * 2], fallos: counts[3 + i * 2] })),
+    cuentas: accounts.error ? null : accounts.count ?? null,
+    primerasObras: firstWorks.error ? null : firstWorks.count ?? null,
+  };
+}
+
 // Everything the admin panel shows, in one request: one cold start and one
 // session check instead of three, and the tabs then open instantly.
 async function loadPanel(res: VercelResponse, role: AdminRole) {
   await deleteOldReviewedReports();
-  const [messages, reports, held] = await Promise.all([
+  const [messages, reports, held, espera] = await Promise.all([
     supabaseAdmin.from('help_messages').select('*').order('created_at', { ascending: false }),
     supabaseAdmin.from('policy_reports').select(REPORTS_QUERY).order('created_at', { ascending: false }),
     supabaseAdmin
@@ -118,13 +156,14 @@ async function loadPanel(res: VercelResponse, role: AdminRole) {
       .eq('status', 'removed_policy')
       .contains('policy_flags', [PENDING_REVIEW_FLAG])
       .order('created_at', { ascending: false }),
+    loadEspera().catch((err) => { console.warn('[REPORTS] Early-access numbers failed:', err); return null; }),
   ]);
   const failed = messages.error || reports.error || held.error;
   if (failed) throw failed;
   const decided = (held.data ?? []).filter((work) => (
     !work.policy_flags?.includes(CHECKING_FLAG) || Date.now() - Date.parse(work.updated_at ?? work.created_at) > CHECK_GIVEN_UP_MS
   ));
-  return res.status(200).json({ role, messages: messages.data, reports: reports.data, held: decided });
+  return res.status(200).json({ role, messages: messages.data, reports: reports.data, held: decided, espera });
 }
 
 function storagePath(url: string | null): string | null {

@@ -2955,3 +2955,16 @@ html.has-tabbar .save-toast-wrap { bottom: calc(96px + env(safe-area-inset-botto
 @media (prefers-reduced-motion: reduce) {
   .first-seal { animation: none; }
 }
+
+/* Early-access numbers in the admin panel (v1.1.42): the day bars grow up from the line. */
+.espera-bar {
+  transform-origin: bottom;
+  animation: espera-bar-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes espera-bar-in {
+  from { transform: scaleY(0); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .espera-bar { animation: none; }
+}

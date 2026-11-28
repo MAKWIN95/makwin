@@ -202,3 +202,43 @@ describe('cuentas en la sala de espera', () => {
     expect(passes(await middleware(get('/condiciones', { cookie: value })))).toBe(true);
   });
 });
+
+describe('counting who gets in (v1.1.42)', () => {
+  const calls: string[][][] = [];
+  let realFetch: typeof fetch;
+  beforeEach(() => {
+    calls.length = 0;
+    process.env.STORAGE_KV_REST_API_URL = 'https://kv.test';
+    process.env.STORAGE_KV_REST_API_TOKEN = 'token';
+    realFetch = globalThis.fetch;
+    globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? '[]')) as string[][];
+      calls.push(body);
+      return new Response(JSON.stringify(body.map(() => ({ result: 1 }))), { status: 200 });
+    }) as typeof fetch;
+  });
+  afterEach(() => { globalThis.fetch = realFetch; });
+
+  const counted = () => calls.flat().filter((c) => c[0] === 'INCR' && !c[1].startsWith('rl:')).map((c) => c[1]);
+
+  it('adds one to the total and to the day when the password is right', async () => {
+    expect((await enter(PASSWORD)).status).toBe(200);
+    const keys = counted();
+    expect(keys).toContain('espera:entradas');
+    expect(keys.some((k) => /^espera:entradas:\d{4}-\d{2}-\d{2}$/.test(k))).toBe(true);
+    expect(keys.some((k) => k.startsWith('espera:fallos'))).toBe(false);
+  });
+
+  it('counts a wrong try apart, and an empty box not at all', async () => {
+    expect((await enter('otra cosa')).status).toBe(401);
+    expect(counted()).toContain('espera:fallos');
+    calls.length = 0;
+    expect((await enter('   ')).status).toBe(401);
+    expect(counted()).toEqual([]);
+  });
+
+  it('still lets people in when the counter cannot be reached', async () => {
+    globalThis.fetch = (async () => { throw new Error('down'); }) as typeof fetch;
+    expect((await enter(PASSWORD)).status).toBe(200);
+  });
+});

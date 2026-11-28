@@ -1,4 +1,5 @@
 import { LANZAMIENTO } from './shared/lanzamiento';
+import { DIA_SECONDS, ENTRADAS_KEY, FALLOS_KEY, diaMadrid } from './shared/entradas';
 import { next } from '@vercel/functions/middleware';
 import { paginaEspera, type CuentaConfig } from './server/espera/pagina';
 import { LEGAL_PATHS, paginaLegal } from './server/espera/legal';
@@ -134,6 +135,21 @@ async function mayTry(req: Request): Promise<boolean> {
   }
 }
 
+/** Adds one to the total and to today's count of right (or wrong) passwords. Never stops anyone getting in. */
+async function countEntry(right: boolean): Promise<void> {
+  const { STORAGE_KV_REST_API_URL: url, STORAGE_KV_REST_API_TOKEN: token } = env();
+  if (!url || !token) return;
+  const total = right ? ENTRADAS_KEY : FALLOS_KEY;
+  const day = `${total}:${diaMadrid()}`;
+  try {
+    await fetch(`${url}/pipeline`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify([['INCR', total], ['INCR', day], ['EXPIRE', day, String(DIA_SECONDS)]]),
+    });
+  } catch { /* a lost count is better than a closed door */ }
+}
+
 const json = (status: number, body: unknown, extra: HeadersInit = {}) =>
   new Response(JSON.stringify(body), {
     status,
@@ -148,7 +164,12 @@ async function enter(req: Request): Promise<Response> {
     const body = (await req.json()) as { clave?: unknown };
     typed = typeof body?.clave === 'string' ? body.clave : '';
   } catch { /* an empty or broken body is just a wrong password */ }
-  if (!secret || !(await rightPassword(typed, password))) return json(401, { error: 'Esa no es. Sigue buscando.' });
+  if (!secret || !(await rightPassword(typed, password))) {
+    // Only real tries count: an empty box is not someone looking for the password.
+    if (secret && typed.trim()) await countEntry(false);
+    return json(401, { error: 'Esa no es. Sigue buscando.' });
+  }
+  await countEntry(true);
   const pass = await makePass(secret);
   return json(200, { ok: true }, {
     'Set-Cookie': `${COOKIE}=${pass}; Path=/; Max-Age=${PASS_DAYS * 86400}; HttpOnly; Secure; SameSite=Lax`,

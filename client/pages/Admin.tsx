@@ -7,6 +7,8 @@ import AdminHeldWorks, { type HeldWork } from '@/components/AdminHeldWorks';
 import AdminHelpMessages, { type HelpMessage } from '@/components/AdminHelpMessages';
 import AdminReports, { type Report } from '@/components/AdminReports';
 import AdminAccess from '@/components/AdminAccess';
+import AdminEspera from '@/components/AdminEspera';
+import type { EsperaStats } from '@shared/entradas';
 import { authHeaders } from '@/lib/adminApi';
 import { useAuth } from '@/lib/AuthContext';
 import { useI18n } from '@/lib/i18n';
@@ -16,6 +18,8 @@ interface PanelData {
   reports: Report[];
   held: HeldWork[];
   role: 'owner' | 'admin';
+  /** Null when the numbers could not be read (or an older server answered). */
+  espera?: EsperaStats | null;
 }
 
 // Kept while the app is open, so coming back to the panel shows it at once.
@@ -119,6 +123,8 @@ export default function Admin() {
                 <p className="text-red-600 text-sm">{error}</p>
               </div>
             )}
+
+            {panel.espera && <AdminEspera stats={panel.espera} />}
 
             <Tabs value={tab} onValueChange={setActiveTab} className="w-full">
               <TabsList className="flex h-auto w-full flex-wrap justify-start gap-2 mb-8">

@@ -105,6 +105,7 @@ Mientras `ESPERA_ACTIVA` sea `true` en `middleware.ts`, makwin.art está cerrada
 - **Sello para siempre:** toda obra con `created_at` anterior a `LANZAMIENTO` lleva el sello «Primeras obras» (pastilla negra con el rayo sobre la tarjeta, `FirstWorkSeal`) y «Primeras obras de MAKWIN» en su página. Se calcula con la fecha, sin columna nueva ni migración. Solo en obras publicadas.
 - **Arriba la primera semana:** hasta `PRIMERAS_ARRIBA_HASTA` (19 dic 2026 20:00) el inicio pide aparte las obras anteriores a la apertura (hasta 120, más nuevas primero, sin autores baneados) y las pone delante del feed normal, quitándolas del resto para no repetirlas. El feed premia lo nuevo, así que sin esto se hundirían al momento. Pasada esa fecha el inicio vuelve a ser solo el feed.
 - Los vídeos de antes de la apertura prometen este sello (guion del vídeo 3).
+- **Cuántos entran con la contraseña (desde v1.1.42):** la puerta (`middleware.ts`, `countEntry`) suma 1 en Redis a `espera:entradas` y a `espera:entradas:AAAA-MM-DD` (día de Madrid, se guarda 60 días) cada vez que alguien acierta, y lo mismo en `espera:fallos` con cada intento fallido que no esté vacío. Si Redis falla, se entra igual. El panel de Administración lo enseña arriba (`AdminEspera`, datos en `GET /api/reports?scope=panel` → `espera`): total, hoy, fallos, cuentas, obras con el sello y los últimos 7 días. Una persona que entra desde dos aparatos cuenta dos veces. Umami también apunta el evento `acceso-anticipado`, pero los bloqueadores se lo saltan.
 
 ## 👤 Perfil rápido (desde v1.1.40)
 
