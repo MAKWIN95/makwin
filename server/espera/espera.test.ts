@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import middleware, { COOKIE, ENTRY_PATH, makePass, normalise, rightPassword, validPass } from '../../middleware';
+import { PISTA_EN_VIDEOS, paginaEspera } from './pagina';
 
 // The waiting room must let nobody in without the password: no page, no code, no API, no file.
 const SECRET = 'secreto-de-prueba-para-firmar-pases-0123456789';
@@ -35,7 +36,7 @@ describe('sin contraseña no se ve nada', () => {
       expect(res.status).toBe(200);
       expect(res.headers.get('cache-control')).toContain('no-store');
       const html = await res.text();
-      expect(html).toContain('Acceso anticipado');
+      expect(html).toContain('Abrimos en');
       expect(html).not.toContain('/assets/');
     },
   );
@@ -146,12 +147,37 @@ describe('contraseñas', () => {
   });
 });
 
+describe('la pista de la contraseña, apagada hasta el primer vídeo (v1.1.43)', () => {
+  it('la página no habla de una contraseña escondida ni enseña la casilla', async () => {
+    expect(PISTA_EN_VIDEOS).toBe(false);
+    const html = await (await middleware(get('/'))).text();
+    expect(html).not.toContain('escondida');
+    expect(html).not.toContain('Acceso anticipado');
+    expect(html).not.toContain('id="clave"');
+    expect(html).toContain('@makwin.art');
+  });
+
+  it('con /?acceso sale la casilla, sin la pista, y la contraseña sigue abriendo', async () => {
+    const html = await (await middleware(get('/?acceso'))).text();
+    expect(html).toContain('id="clave"');
+    expect(html).toContain('Escribe la contraseña para entrar.');
+    expect(html).not.toContain('escondida');
+    expect(passes(await enter(PASSWORD))).toBe(false);
+    expect((await enter(PASSWORD)).status).toBe(200);
+  });
+
+  it('la casilla sale solo si se pide', () => {
+    expect(paginaEspera('2026-12-12T19:00:00Z')).not.toContain('class="pass"');
+    expect(paginaEspera('2026-12-12T19:00:00Z', null, { acceso: true })).toContain('class="pass"');
+  });
+});
+
 describe('las tarjetas impresas (no se pueden cambiar)', () => {
   it.each(['/?t=c1', '/?t=c2'])('%s enseña la página de espera, que cuenta la tarjeta', async (path) => {
     const res = await middleware(get(path));
     expect(res.status).toBe(200);
     const html = await res.text();
-    expect(html).toContain('Acceso anticipado');
+    expect(html).toContain('Abrimos en');
     expect(html).toContain('/espera/espera.js');
   });
 });
@@ -174,6 +200,19 @@ describe('cuentas en la sala de espera', () => {
     expect(html).toContain('class="account"');
     expect(html).toContain(`data-sb-url="${URL_OK}"`);
     expect(html).toContain('href="/condiciones"');
+  });
+
+  it('el recuadro invita a crear la cuenta antes de abrir, con Google o con correo (v1.1.43)', async () => {
+    process.env.VITE_SUPABASE_URL = URL_OK;
+    process.env.VITE_SUPABASE_ANON_KEY = KEY_OK;
+    const html = await (await middleware(get('/'))).text();
+    expect(html).toContain('Crea tu cuenta con antelación');
+    expect(html).not.toContain('Tu cuenta, ya');
+    expect(html).toContain('Continuar con Google');
+    expect(html).toContain('o con tu correo');
+    expect(html).toContain('data-mode="registro"');
+    expect(html).toContain('data-mode="entrar"');
+    expect(html).not.toContain('encuentres la contraseña');
   });
 
   it('sin servicio, o con valores raros, no hay recuadro', async () => {

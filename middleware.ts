@@ -223,7 +223,7 @@ export default async function middleware(req: Request): Promise<Response> {
   const wantsPage = (req.method === 'GET' || req.method === 'HEAD') && (!isFile || lastPart.endsWith('.html'));
   if (!wantsPage) return new Response('La web está cerrada hasta el lanzamiento.', { status: 401, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
 
-  return new Response(req.method === 'HEAD' ? null : paginaEspera(LANZAMIENTO, cuenta()), {
+  return new Response(req.method === 'HEAD' ? null : paginaEspera(LANZAMIENTO, cuenta(), { acceso: url.searchParams.has('acceso') }), {
     status: 200,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',

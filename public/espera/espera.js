@@ -172,8 +172,8 @@
   });
 
   /* ---------- your account, made now (v1.1.40) ---------- */
-  // Make an account or sign in while the site is closed. The session is kept exactly where
-  // the site keeps it, so whoever finds the password walks in already signed in.
+  // Make an account or sign in while the site is closed, with Google or an email. The session
+  // is kept exactly where the site keeps it, so on opening day you walk in already signed in.
   var SB_URL = room.getAttribute('data-sb-url');
   var SB_KEY = room.getAttribute('data-sb-key');
   var acc = room.querySelector('.account');
@@ -449,6 +449,92 @@
       swap(false);
     });
 
+    /* ----- Continue with Google (v1.1.43), the same two ways as on the site ----- */
+    // Where Google allows it, Google's own button sits almost invisible on ours and its window
+    // names makwin.art; it hands back a signed token and the accounts service opens the session.
+    // Anywhere else (or if that fails) the tap goes to Google through the accounts service and
+    // comes back here with the session in the address.
+    var GOOGLE_CLIENT_ID = '552878038782-a0m21tsttlmk5uu021lco8i3kvkov692.apps.googleusercontent.com';
+    var GOOGLE_ORIGINS = ['https://www.makwin.art', 'https://makwin.art', 'https://makwin.vercel.app', 'http://localhost:3010'];
+    var gbox = acc.querySelector('.acc-google');
+    var gbtn = acc.querySelector('.acc-google-btn');
+    var gover = acc.querySelector('.acc-google-over');
+    var GOOGLE_BACK = 'makwin-espera-google';
+
+    function googleRedirect() {
+      if (working) return;
+      working = true;
+      gbox.classList.add('busy');
+      tell('Abriendo Google…');
+      try { sessionStorage.setItem(GOOGLE_BACK, '1'); } catch (e) { /* private mode: still works */ }
+      // The same return address the site uses, already allowed by the accounts service.
+      var back = location.origin + '/galeria?makwin_oauth=google';
+      location.href = SB_URL + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(back);
+    }
+    gbtn.addEventListener('click', function () { if (!gbox.classList.contains('ready')) googleRedirect(); });
+
+    function hex(bytes) {
+      return Array.prototype.map.call(bytes, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    }
+    function makeNonce() {
+      var raw = hex(crypto.getRandomValues(new Uint8Array(24)));
+      return crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw)).then(function (d) {
+        return { raw: raw, hashed: hex(new Uint8Array(d)) };
+      });
+    }
+    function loadGoogle() {
+      if (window.google && window.google.accounts && window.google.accounts.id) return Promise.resolve(window.google);
+      return new Promise(function (resolve, reject) {
+        var sc = document.createElement('script');
+        sc.src = 'https://accounts.google.com/gsi/client';
+        sc.async = true;
+        sc.onload = function () { window.google && window.google.accounts && window.google.accounts.id ? resolve(window.google) : reject(new Error('no google')); };
+        sc.onerror = function () { reject(new Error('no google')); };
+        document.head.appendChild(sc);
+      });
+    }
+    function googleToken(token, nonce) {
+      if (working) return;
+      working = true;
+      gbox.classList.add('busy');
+      tell('Entrando con Google…');
+      call('POST', '/auth/v1/token?grant_type=id_token', { provider: 'google', id_token: token, nonce: nonce })
+        .then(function (r) {
+          if (!r.ok || !r.body.access_token || !saveSession(r.body)) throw new Error('refused');
+          if (counted) track('google-espera');
+          tell('');
+          showSignedIn(r.body.user, true);
+          working = false;
+          gbox.classList.remove('busy');
+        })
+        // Never leave anyone stuck: take the other road.
+        .catch(function () { working = false; googleRedirect(); });
+    }
+    function mountGoogle() {
+      if (GOOGLE_ORIGINS.indexOf(location.origin) === -1 || !window.crypto || !crypto.subtle) return;
+      Promise.all([loadGoogle(), makeNonce()]).then(function (got) {
+        var g = got[0];
+        var nonce = got[1];
+        g.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          nonce: nonce.hashed,
+          ux_mode: 'popup',
+          auto_select: false,
+          cancel_on_tap_outside: true,
+          itp_support: true,
+          use_fedcm_for_button: false,
+          callback: function (res) { if (res && res.credential) googleToken(res.credential, nonce.raw); },
+        });
+        gover.replaceChildren();
+        // Google's widest; the box clips it, so every part of ours is Google's tap.
+        g.accounts.id.renderButton(gover, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'center', width: 400, locale: 'es' });
+        gbox.classList.add('ready');
+        gbtn.setAttribute('tabindex', '-1');
+        gbtn.setAttribute('aria-hidden', 'true');
+      }).catch(function () { /* our button takes the redirect */ });
+    }
+    mountGoogle();
+
     /* ----- sending the form ----- */
     function signIn(email, password) {
       return captcha().then(function (token) {
@@ -525,16 +611,33 @@
         .then(function () { working = false; go.disabled = false; });
     });
 
-    /* ----- coming back from the confirmation email (…/login#access_token=…) ----- */
+    /* ----- coming back from the confirmation email (…/login#access_token=…) or from Google ----- */
     function fromEmail() {
       var hash = location.hash.replace(/^#/, '');
-      if (!hash) return false;
-      var q = new URLSearchParams(hash);
+      var search = new URLSearchParams(location.search);
+      var google = search.get('makwin_oauth') === 'google';
+      try { google = google || sessionStorage.getItem(GOOGLE_BACK) === '1'; sessionStorage.removeItem(GOOGLE_BACK); } catch (e) { /* private mode */ }
       var tidy = function () {
-        try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* keep it */ }
+        search.delete('makwin_oauth');
+        // Google's errors come back in the query; the session comes back after the #.
+        search.delete('error'); search.delete('error_code'); search.delete('error_description');
+        var rest = search.toString();
+        try { history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '')); } catch (e) { /* keep it */ }
       };
+      var q = new URLSearchParams(hash);
+      // A copy: tidying the address must not wipe what is read from it.
+      if (google && !q.get('access_token') && !q.get('error') && search.get('error')) q = new URLSearchParams(search.toString());
+      if (!hash && !(google && q.get('error'))) {
+        if (google) tidy();
+        return false;
+      }
       if (q.get('error') || q.get('error_code')) {
         tidy();
+        if (google) {
+          var cancelled = /access_denied/i.test(q.get('error') || '');
+          tell(cancelled ? 'Has cancelado el inicio con Google.' : 'No hemos podido entrar con Google. Prueba otra vez.', cancelled ? '' : 'bad');
+          return false;
+        }
         var expired = /expired|otp/i.test((q.get('error_code') || '') + ' ' + (q.get('error_description') || ''));
         tell(expired ? 'Ese enlace ya no vale. Inicia sesión, o crea la cuenta otra vez si no llegaste a confirmarla.' : 'No hemos podido confirmar la cuenta con ese enlace.', 'bad');
         return false;
@@ -549,10 +652,14 @@
         token_type: q.get('token_type'),
       };
       tidy();
-      tell('Confirmando tu cuenta…');
+      tell(google ? 'Entrando con Google…' : 'Confirmando tu cuenta…');
       call('GET', '/auth/v1/user', null, b.access_token).then(function (r) {
-        if (!r.ok || !r.body || !r.body.id || !saveSession(b, r.body)) { tell('No hemos podido confirmar la cuenta. Inicia sesión.', 'bad'); return; }
-        tell('Cuenta confirmada. Ya está la sesión iniciada.', 'good');
+        if (!r.ok || !r.body || !r.body.id || !saveSession(b, r.body)) {
+          tell(google ? 'No hemos podido entrar con Google. Prueba otra vez.' : 'No hemos podido confirmar la cuenta. Inicia sesión.', 'bad');
+          return;
+        }
+        if (google && counted) track('google-espera');
+        tell(google ? '' : 'Cuenta confirmada. Ya está la sesión iniciada.', 'good');
         showSignedIn(r.body, true);
       }).catch(function () { tell('No hay conexión. Inicia sesión cuando puedas.', 'bad'); });
       return true;

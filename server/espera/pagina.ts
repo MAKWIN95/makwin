@@ -5,6 +5,16 @@
 const BOLT =
   '<svg class="bolt" viewBox="0 0 100 100" aria-hidden="true"><path d="M12.91 84 L33.61 31.3 L54.62 73.32 L66.99 45.5 L60.91 100 L60.91 100 L87.09 0 L77.67 0 L55.19 38.68 L35.85 0 L25.85 0 L12.91 84 Z" fill="currentColor" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" transform="translate(50 50) scale(0.9) translate(-50.3 -42.8)"/></svg>';
 
+// Google's coloured G, the same as on the site's own sign-in button.
+const GOOGLE_G =
+  '<svg class="g" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z" fill="#34A853"/><path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z" fill="#EA4335"/></svg>';
+
+/**
+ * The hint that a password is hidden in the videos. Off until the first video that carries it
+ * is out (the owner will say): until then the password box only shows at /?acceso, for the team.
+ */
+export const PISTA_EN_VIDEOS = false;
+
 const DESCRIPTION = 'MAKWIN, la red social para artistas, abre muy pronto. Todo tu arte, en un enlace.';
 
 /** Public address and public key of the accounts service (the site's code carries the same). */
@@ -12,14 +22,20 @@ export type CuentaConfig = { url: string; key: string };
 
 const attr = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-// Make an account now, enter with it later (v1.1.40): whoever finds the password walks in
-// already signed in. Hidden until the script is ready, and left out without the service.
+// Make an account now, enter with it later (v1.1.40; Google since v1.1.43): on opening day
+// whoever has one walks in already signed in. Hidden until the script is ready, and left out
+// without the service.
 function cuentaHtml(): string {
   return `
   <section class="account" hidden>
     <div class="acc-out">
-      <h2>Tu cuenta, ya</h2>
-      <p class="hint">Créala ahora. Cuando encuentres la contraseña, entrarás directamente con ella.</p>
+      <h2>Crea tu cuenta con antelación</h2>
+      <p class="hint">Así, en cuanto abramos, ya la tendrás lista y entrarás directamente.</p>
+      <div class="acc-google">
+        <button type="button" class="acc-google-btn">${GOOGLE_G}<span>Continuar con Google</span></button>
+        <div class="acc-google-over" aria-label="Continuar con Google"></div>
+      </div>
+      <div class="acc-or" aria-hidden="true"><span>o con tu correo</span></div>
       <div class="acc-switch" role="tablist" aria-label="Cuenta">
         <span class="acc-pill" aria-hidden="true"></span>
         <button type="button" role="tab" data-mode="registro" aria-selected="false">Crear cuenta</button>
@@ -45,25 +61,41 @@ function cuentaHtml(): string {
               <input id="acc-clave" name="clave-cuenta" type="password" autocomplete="new-password" placeholder="Contraseña de tu cuenta" maxlength="200" />
               <button type="button" class="acc-see" aria-pressed="false">Ver</button>
             </div>
-            <div class="acc-only-new"><div class="acc-only-in"><p class="acc-legal">Al crear tu cuenta confirmas que tienes al menos 14 años y aceptas las <a href="/condiciones" target="_blank" rel="noopener">Condiciones de uso</a> y la <a href="/privacidad" target="_blank" rel="noopener">Política de privacidad</a>.</p></div></div>
             <button type="submit" class="acc-go"><span class="txt">Crear cuenta</span></button>
           </form>
         </div>
       </div>
       <p class="acc-msg" role="status" aria-live="polite"></p>
+      <p class="acc-legal">Al crear tu cuenta, con Google o con tu correo, confirmas que tienes al menos 14 años y aceptas las <a href="/condiciones" target="_blank" rel="noopener">Condiciones de uso</a> y la <a href="/privacidad" target="_blank" rel="noopener">Política de privacidad</a>.</p>
     </div>
     <div class="acc-in" hidden>
       <span class="acc-avatar" aria-hidden="true"></span>
       <div class="acc-who">
         <p class="acc-hello"></p>
-        <p class="hint">Cuando encuentres la contraseña, entrarás directamente con tu cuenta.</p>
+        <p class="hint">Cuando abramos, entrarás directamente con tu cuenta.</p>
       </div>
       <button type="button" class="acc-leave">Cerrar sesión</button>
     </div>
   </section>`;
 }
 
-export function paginaEspera(launchIso: string, cuenta: CuentaConfig | null = null): string {
+// The early-access password. With the hint off it is only the box, for whoever has the link.
+function earlyHtml(pista: boolean): string {
+  return `
+  <section class="early">
+    <h1>Acceso anticipado</h1>
+    <p class="hint">${pista ? 'Hay una contraseña escondida en nuestros vídeos. Quien la encuentre entra antes que nadie.' : 'Escribe la contraseña para entrar.'}</p>
+    <form class="pass" novalidate>
+      <label class="sr" for="clave">Contraseña</label>
+      <input id="clave" name="clave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Contraseña" maxlength="200" required />
+      <button type="submit"><span class="txt">Entrar</span></button>
+    </form>
+    <p class="msg" role="status" aria-live="polite"></p>
+  </section>`;
+}
+
+/** `acceso`: the address asked for the password box (/?acceso), even with the hint off. */
+export function paginaEspera(launchIso: string, cuenta: CuentaConfig | null = null, opciones: { acceso?: boolean } = {}): string {
   const unit = (name: string, label: string) =>
     `<div class="unit"><div class="digits" data-u="${name}"><span class="d">00</span></div><div class="label">${label}</div></div>`;
   return `<!doctype html>
@@ -108,18 +140,9 @@ export function paginaEspera(launchIso: string, cuenta: CuentaConfig | null = nu
     <p class="slogan">Todo tu arte, en un enlace.</p>
   </section>
 
-  <section class="early">
-    <h1>Acceso anticipado</h1>
-    <p class="hint">Hay una contraseña escondida en nuestros vídeos. Quien la encuentre entra antes que nadie.</p>
-    <form class="pass" novalidate>
-      <label class="sr" for="clave">Contraseña</label>
-      <input id="clave" name="clave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Contraseña" maxlength="200" required />
-      <button type="submit"><span class="txt">Entrar</span></button>
-    </form>
-    <p class="msg" role="status" aria-live="polite"></p>
-    <a class="tiktok" href="https://www.tiktok.com/@makwin.art" target="_blank" rel="noopener">Ver los vídeos en TikTok · @makwin.art</a>
-  </section>
+${PISTA_EN_VIDEOS || opciones.acceso ? earlyHtml(PISTA_EN_VIDEOS) : ''}
 ${cuenta ? cuentaHtml() : ''}
+  <a class="tiktok" href="https://www.tiktok.com/@makwin.art" target="_blank" rel="noopener">Síguenos en TikTok · @makwin.art</a>
   <footer class="legal-links"><a href="/condiciones">Condiciones</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a><a href="/aviso-legal">Aviso legal</a></footer>
 </main>
 <script src="/espera/espera.js" defer></script>
