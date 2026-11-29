@@ -172,6 +172,34 @@ describe('la pista de la contraseña, apagada hasta el primer vídeo (v1.1.43)',
   });
 });
 
+describe('enlace de invitación con la contraseña (v1.1.44)', () => {
+  it('con la contraseña en el enlace, da el pase y quita la contraseña de la dirección', async () => {
+    const res = await middleware(get('/galeria?clave=lienzo-azul&t=c1'));
+    expect(res.status).toBe(303);
+    expect(res.headers.get('location')).toBe('/galeria?t=c1');
+    const cookie = (res.headers.get('set-cookie') || '').split(';')[0];
+    expect(cookie.startsWith(COOKIE + '=')).toBe(true);
+    expect(res.headers.get('set-cookie')).toContain('HttpOnly');
+    expect(passes(await middleware(get('/galeria', { cookie })))).toBe(true);
+  });
+
+  it('con una contraseña mala, o sin secreto, solo se ve la sala de espera', async () => {
+    const bad = await middleware(get('/?clave=otra'));
+    expect(bad.status).toBe(200);
+    expect(bad.headers.get('set-cookie')).toBeNull();
+    expect(await bad.text()).toContain('Abrimos en');
+    delete process.env.GATE_SECRET;
+    const none = await middleware(get('/?clave=lienzo-azul'));
+    expect(none.status).toBe(200);
+    expect(none.headers.get('set-cookie')).toBeNull();
+  });
+
+  it('solo con GET: un POST con la contraseña en la dirección no entra', async () => {
+    const res = await middleware(new Request(site + '/?clave=lienzo-azul', { method: 'POST' }));
+    expect(res.headers.get('set-cookie')).toBeNull();
+  });
+});
+
 describe('las tarjetas impresas (no se pueden cambiar)', () => {
   it.each(['/?t=c1', '/?t=c2'])('%s enseña la página de espera, que cuenta la tarjeta', async (path) => {
     const res = await middleware(get(path));

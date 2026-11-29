@@ -176,6 +176,35 @@ async function enter(req: Request): Promise<Response> {
   });
 }
 
+/**
+ * An invitation link (v1.1.44): www.makwin.art/?clave=<password> does exactly what typing the
+ * password does (same limit of tries, same count, same pass), then sends the visitor on to the
+ * same address without the password in it. A wrong one just shows the waiting room.
+ */
+async function enterFromLink(req: Request, url: URL): Promise<Response | null> {
+  const typed = url.searchParams.get('clave');
+  if (typed === null || req.method !== 'GET') return null;
+  const { EARLY_ACCESS_PASSWORD: password, GATE_SECRET: secret } = env();
+  if (!secret || !(await mayTry(req))) return null;
+  if (!(await rightPassword(typed, password))) {
+    if (typed.trim()) await countEntry(false);
+    return null;
+  }
+  await countEntry(true);
+  const pass = await makePass(secret);
+  const clean = new URL(url);
+  clean.searchParams.delete('clave');
+  return new Response(null, {
+    status: 303,
+    headers: {
+      Location: clean.pathname + clean.search + clean.hash,
+      'Set-Cookie': `${COOKIE}=${pass}; Path=/; Max-Age=${PASS_DAYS * 86400}; HttpOnly; Secure; SameSite=Lax`,
+      'Cache-Control': 'no-store',
+      'Referrer-Policy': 'no-referrer',
+    },
+  });
+}
+
 /** The public address and public key of the accounts service, for the waiting room's sign-up box. */
 function cuenta(): CuentaConfig | null {
   const e = env();
@@ -205,6 +234,8 @@ export default async function middleware(req: Request): Promise<Response> {
   // no browser and no pass. It checks Supabase's signature itself and only sends emails.
   if (req.method === 'POST' && path === '/api/auth-email') return next();
   if (await validPass(cookieFrom(req, COOKIE), env().GATE_SECRET)) return next();
+  const invited = await enterFromLink(req, url);
+  if (invited) return invited;
 
   // Accounts can be made in the waiting room, so the terms and privacy policy must be readable.
   if ((req.method === 'GET' || req.method === 'HEAD') && LEGAL_PATHS.has(path)) {
