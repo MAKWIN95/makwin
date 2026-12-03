@@ -2968,3 +2968,49 @@ html.has-tabbar .save-toast-wrap { bottom: calc(96px + env(safe-area-inset-botto
 @media (prefers-reduced-motion: reduce) {
   .espera-bar { animation: none; }
 }
+
+/* The small countdown at the top of the gallery while the site is closed (v1.1.45). */
+.cuenta-atras-row {
+  display: flex;
+  justify-content: center;
+  padding: 12px 16px 8px;
+  animation: cuenta-atras-in 0.6s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.cuenta-atras {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid hsl(var(--foreground) / 0.12);
+  background: hsl(var(--background) / 0.6);
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.3s cubic-bezier(0.32, 0.72, 0, 1), border-color 0.3s cubic-bezier(0.32, 0.72, 0, 1), transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.cuenta-atras:hover { color: hsl(var(--foreground)); border-color: hsl(var(--foreground) / 0.3); }
+.cuenta-atras-time {
+  color: hsl(var(--foreground));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  animation: cuenta-atras-tick 0.45s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.cuenta-atras-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: hsl(var(--foreground));
+  animation: cuenta-atras-pulse 2s ease-in-out infinite;
+}
+@keyframes cuenta-atras-in { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes cuenta-atras-tick { from { opacity: 0; transform: translateY(4px); } }
+@keyframes cuenta-atras-pulse { 50% { opacity: 0.25; } }
+/* A tap on it: the page fades before the big countdown loads. */
+html.leaving-to-count body { opacity: 0; transition: opacity 0.35s cubic-bezier(0.32, 0.72, 0, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .cuenta-atras-row, .cuenta-atras-time, .cuenta-atras-dot { animation: none; }
+}

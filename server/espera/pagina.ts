@@ -94,8 +94,23 @@ function earlyHtml(pista: boolean): string {
   </section>`;
 }
 
-/** `acceso`: the address asked for the password box (/?acceso), even with the hint off. */
-export function paginaEspera(launchIso: string, cuenta: CuentaConfig | null = null, opciones: { acceso?: boolean } = {}): string {
+// The way in for whoever already has the access (v1.1.45): shown at once to someone with a pass
+// who came to look at the countdown (/?contador), and by the script to a signed-in account that
+// got in early. One tap and the site opens, no password.
+function entrarHtml(dentro: boolean): string {
+  return `
+  <section class="enter"${dentro ? ' data-pase' : ' hidden'}>
+    <a class="enter-go" href="/"><span>Entrar a MAKWIN</span><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    <p class="enter-note">${dentro ? 'Ya tienes acceso anticipado.' : 'Tu cuenta tiene acceso anticipado.'}</p>
+  </section>`;
+}
+
+/**
+ * `acceso`: the address asked for the password box (/?acceso), even with the hint off.
+ * `dentro`: whoever asks already has a pass (they came to look at the countdown): no password
+ * box, just the way back in.
+ */
+export function paginaEspera(launchIso: string, cuenta: CuentaConfig | null = null, opciones: { acceso?: boolean; dentro?: boolean } = {}): string {
   const unit = (name: string, label: string) =>
     `<div class="unit"><div class="digits" data-u="${name}"><span class="d">00</span></div><div class="label">${label}</div></div>`;
   return `<!doctype html>
@@ -140,7 +155,8 @@ export function paginaEspera(launchIso: string, cuenta: CuentaConfig | null = nu
     <p class="slogan">Todo tu arte, en un enlace.</p>
   </section>
 
-${PISTA_EN_VIDEOS || opciones.acceso ? earlyHtml(PISTA_EN_VIDEOS) : ''}
+${opciones.dentro || cuenta ? entrarHtml(!!opciones.dentro) : ''}
+${!opciones.dentro && (PISTA_EN_VIDEOS || opciones.acceso) ? earlyHtml(PISTA_EN_VIDEOS) : ''}
 ${cuenta ? cuentaHtml() : ''}
   <a class="tiktok" href="https://www.tiktok.com/@makwin.art" target="_blank" rel="noopener">Síguenos en TikTok · @makwin.art</a>
   <footer class="legal-links"><a href="/condiciones">Condiciones</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a><a href="/aviso-legal">Aviso legal</a></footer>

@@ -3,6 +3,12 @@
 
 export const LANZAMIENTO = '2026-12-12T19:00:00Z';
 
+/**
+ * While true the site is closed behind the waiting room (middleware.ts) and, inside, the gallery
+ * shows a small countdown to the opening. Set to false and publish to open MAKWIN to everyone.
+ */
+export const ESPERA_ACTIVA = true;
+
 /** The first works stay at the top of the home page for the first week after opening. */
 export const PRIMERAS_ARRIBA_HASTA = '2026-12-19T19:00:00Z';
 

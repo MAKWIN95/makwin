@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import middleware, { COOKIE, ENTRY_PATH, makePass, normalise, rightPassword, validPass } from '../../middleware';
+import middleware, { ACCOUNT_FLAG, ACCOUNT_PATH, COOKIE, ENTRY_PATH, PASS_HOURS, makePass, normalise, passState, rightPassword, validPass } from '../../middleware';
 import { PISTA_EN_VIDEOS, paginaEspera } from './pagina';
 
 // The waiting room must let nobody in without the password: no page, no code, no API, no file.
@@ -307,5 +307,155 @@ describe('counting who gets in (v1.1.42)', () => {
   it('still lets people in when the counter cannot be reached', async () => {
     globalThis.fetch = (async () => { throw new Error('down'); }) as typeof fetch;
     expect((await enter(PASSWORD)).status).toBe(200);
+  });
+});
+
+describe('el pase dura un día (v1.1.45)', () => {
+  const HOUR = 3600 * 1000;
+  const at = (value: string, path: string, accept = 'text/html') => middleware(get(path, { cookie: `${COOKIE}=${value}`, accept }));
+
+  it('la contraseña da un pase de 24 horas', async () => {
+    expect(PASS_HOURS).toBe(24);
+    const cookie = (await enter(PASSWORD)).headers.get('set-cookie') || '';
+    expect(cookie).toContain(`Max-Age=${24 * 3600}`);
+    const value = cookie.split(';')[0].split('=')[1];
+    expect(await passState(value, SECRET)).toBe('ok');
+    expect(await passState(value, SECRET, Date.now() + 23 * HOUR)).toBe('ok');
+    expect(await passState(value, SECRET, Date.now() + 25 * HOUR)).toBe('grace');
+    expect(await passState(value, SECRET, Date.now() + 37 * HOUR)).toBe('none');
+  });
+
+  it('los pases largos de antes ya no abren páginas: vuelve a salir el contador', async () => {
+    const old = await makePass(SECRET, Date.now(), 120 * 24);
+    expect(await validPass(old, SECRET)).toBe(false);
+    const page = await at(old, '/galeria');
+    expect(passes(page)).toBe(false);
+    expect(await page.text()).toContain('Abrimos en');
+  });
+
+  it('una página ya abierta sigue funcionando un rato tras acabar el pase; una nueva no', async () => {
+    const ended = await makePass(SECRET, Date.now() - 26 * HOUR);
+    expect(passes(await at(ended, '/api/get-submissions', 'application/json'))).toBe(true);
+    expect(passes(await at(ended, '/assets/index-abc.js', '*/*'))).toBe(true);
+    expect(passes(await at(ended, '/'))).toBe(false);
+    const long = await makePass(SECRET, Date.now() - 40 * HOUR);
+    expect(passes(await at(long, '/api/get-submissions', 'application/json'))).toBe(false);
+  });
+});
+
+describe('ver el contador estando dentro (v1.1.45)', () => {
+  it('con pase, /?contador enseña el contador con el botón para volver a entrar y sin casilla', async () => {
+    const value = ((await enter(PASSWORD)).headers.get('set-cookie') || '').split(';')[0];
+    const res = await middleware(get('/?contador', { cookie: value }));
+    expect(passes(res)).toBe(false);
+    const html = await res.text();
+    expect(html).toContain('Abrimos en');
+    expect(html).toContain('class="enter" data-pase');
+    expect(html).toContain('Entrar a MAKWIN');
+    expect(html).not.toContain('class="early"');
+    // without asking for it, the pass goes straight in
+    expect(passes(await middleware(get('/', { cookie: value })))).toBe(true);
+  });
+
+  it('sin pase, /?contador es la sala de siempre, sin botón visible', async () => {
+    const html = await (await middleware(get('/?contador'))).text();
+    expect(html).toContain('Abrimos en');
+    expect(html).not.toContain('data-pase');
+  });
+});
+
+describe('el acceso guardado en la cuenta (v1.1.45)', () => {
+  const SB = 'https://abcdefghijklmnop.supabase.co';
+  let realFetch: typeof fetch;
+  let account: { id: string; app_metadata: Record<string, unknown> } | null;
+  let marked: Array<Record<string, unknown>>;
+  beforeEach(() => {
+    process.env.SUPABASE_URL = SB;
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'clave-de-servicio-de-prueba';
+    process.env.VITE_SUPABASE_ANON_KEY = 'clave-publica-de-prueba.0123456789abcdef';
+    account = { id: 'cuenta-1', app_metadata: { provider: 'email' } };
+    marked = [];
+    realFetch = globalThis.fetch;
+    globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
+      const u = String(url);
+      const auth = new Headers(init?.headers).get('authorization');
+      if (u === `${SB}/auth/v1/user`) {
+        return auth === 'Bearer sesion-buena' && account ? new Response(JSON.stringify(account)) : new Response('{}', { status: 401 });
+      }
+      if (u === `${SB}/auth/v1/admin/users/cuenta-1` && init?.method === 'PUT' && auth === 'Bearer clave-de-servicio-de-prueba') {
+        const body = JSON.parse(String(init.body)) as { app_metadata: Record<string, unknown> };
+        marked.push(body.app_metadata);
+        if (account) account.app_metadata = body.app_metadata;
+        return new Response('{}');
+      }
+      return new Response('{}', { status: 404 });
+    }) as typeof fetch;
+  });
+  afterEach(() => { globalThis.fetch = realFetch; });
+
+  const ask = (body: unknown, headers: Record<string, string> = {}) =>
+    middleware(new Request(site + ACCOUNT_PATH, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer sesion-buena', ...headers }, body: JSON.stringify(body) }));
+  const passFrom = (res: Response) => (res.headers.get('set-cookie') || '').split(';')[0];
+
+  it('crear una cuenta no basta: sin haber entrado nunca, no hay acceso ni pase', async () => {
+    const res = await ask({ entrar: true });
+    expect(await res.json()).toEqual({ acceso: false });
+    expect(res.headers.get('set-cookie')).toBeNull();
+    expect(marked).toEqual([]);
+  });
+
+  it('quien está dentro con pase deja el acceso guardado en su cuenta, sin tocar lo demás', async () => {
+    const value = passFrom(await enter(PASSWORD));
+    const res = await ask({}, { cookie: value });
+    expect(await res.json()).toEqual({ acceso: true });
+    expect(marked).toEqual([{ provider: 'email', [ACCOUNT_FLAG]: true }]);
+  });
+
+  it('un pase largo de antes también deja el acceso en la cuenta', async () => {
+    const old = await makePass(SECRET, Date.now(), 120 * 24);
+    expect(await (await ask({}, { cookie: `${COOKIE}=${old}` })).json()).toEqual({ acceso: true });
+  });
+
+  it('con la cuenta, «Entrar» da un pase nuevo de un día en otro navegador', async () => {
+    account!.app_metadata[ACCOUNT_FLAG] = true;
+    const res = await ask({ entrar: true });
+    expect(await res.json()).toEqual({ acceso: true, ok: true });
+    const value = passFrom(res);
+    expect(res.headers.get('set-cookie')).toContain(`Max-Age=${24 * 3600}`);
+    expect(passes(await middleware(get('/', { cookie: value })))).toBe(true);
+    expect(marked).toEqual([]);
+  });
+
+  it('solo preguntando no da pase', async () => {
+    account!.app_metadata[ACCOUNT_FLAG] = true;
+    const res = await ask({});
+    expect(await res.json()).toEqual({ acceso: true });
+    expect(res.headers.get('set-cookie')).toBeNull();
+  });
+
+  it('una sesión falsa, sin sesión, o con la marca escrita por el usuario, no entra', async () => {
+    expect((await ask({ entrar: true }, { authorization: 'Bearer inventada' })).status).toBe(401);
+    expect((await ask({ entrar: true }, { authorization: '' })).status).toBe(401);
+    // user_metadata is the user's own; only app_metadata counts
+    account = { id: 'cuenta-1', app_metadata: {}, user_metadata: { [ACCOUNT_FLAG]: true } } as never;
+    expect(await (await ask({ entrar: true })).json()).toEqual({ acceso: false });
+  });
+
+  it('sin secreto o sin servicio no da nada; y solo acepta POST', async () => {
+    account!.app_metadata[ACCOUNT_FLAG] = true;
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    delete process.env.SUPABASE_SECRET_KEY;
+    expect((await ask({ entrar: true })).headers.get('set-cookie')).toBeNull();
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'clave-de-servicio-de-prueba';
+    delete process.env.GATE_SECRET;
+    expect((await ask({ entrar: true })).headers.get('set-cookie')).toBeNull();
+    expect((await middleware(get(ACCOUNT_PATH))).status).toBe(405);
+  });
+
+  it('la página trae el botón escondido, para quien inicie sesión con acceso', async () => {
+    process.env.VITE_SUPABASE_URL = SB;
+    const html = await (await middleware(get('/'))).text();
+    expect(html).toContain('class="enter" hidden');
+    expect(html).toContain('Tu cuenta tiene acceso anticipado.');
   });
 });

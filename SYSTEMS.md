@@ -71,7 +71,7 @@ Como las colecciones de TikTok. Cada persona hace las carpetas que quiera, con e
 
 ## ⏳ Sala de espera (acceso anticipado, desde v1.1.33)
 
-Mientras `ESPERA_ACTIVA` sea `true` en `middleware.ts`, makwin.art está cerrada. Cualquier dirección (páginas, `/beats`, portfolios, obras) enseña la cuenta atrás y la caja de contraseña de acceso anticipado.
+Mientras `ESPERA_ACTIVA` sea `true` en `shared/lanzamiento.ts` (desde v1.1.45; `middleware.ts` la reexporta), makwin.art está cerrada. Cualquier dirección (páginas, `/beats`, portfolios, obras) enseña la cuenta atrás y la caja de contraseña de acceso anticipado.
 
 - **Dónde está:**
   - `middleware.ts` (Vercel Routing Middleware, corre antes de servir o cachear nada);
@@ -79,7 +79,7 @@ Mientras `ESPERA_ACTIVA` sea `true` en `middleware.ts`, makwin.art está cerrada
   - su aspecto y comportamiento en `public/espera/` (sin scripts en línea, por la CSP).
 - **Por qué no se puede saltar:**
   - Sin pase no se sirve nada de la web: ni HTML, ni `/assets`, ni `/api` (401), ni archivos.
-  - El pase es una cookie `makwin_acceso`: HttpOnly, Secure, SameSite=Lax, válida 120 días y firmada con HMAC-SHA256 con `GATE_SECRET`.
+  - El pase es una cookie `makwin_acceso`: HttpOnly, Secure, SameSite=Lax, válida 24 horas (120 días hasta v1.1.44) y firmada con HMAC-SHA256 con `GATE_SECRET`.
   - La contraseña solo se compara en el servidor, con un máximo de 8 intentos cada 10 min por dirección (Redis).
   - Sin `GATE_SECRET` o sin `EARLY_ACCESS_PASSWORD` no entra nadie.
 - **Contraseña:** `EARLY_ACCESS_PASSWORD` en Vercel. Admite varias separadas por comas y no distingue mayúsculas, tildes, espacios ni guiones. Cambiarla exige volver a publicar; los pases ya dados siguen valiendo.
@@ -89,7 +89,14 @@ Mientras `ESPERA_ACTIVA` sea `true` en `middleware.ts`, makwin.art está cerrada
 - **Contador:** `LANZAMIENTO` en `middleware.ts`. Solo se enseña; la web sigue cerrada hasta poner `ESPERA_ACTIVA = false`.
 - **Correos de cuenta:** `POST /api/auth-email` pasa sin pase (desde v1.1.40). Es el gancho de Supabase que manda los correos de confirmar cuenta y de nueva contraseña; comprueba la firma de Supabase él mismo. Antes la espera lo bloqueaba y esos correos no salían.
 - **Pista de la contraseña apagada** (desde v1.1.43): `PISTA_EN_VIDEOS = false` en `server/espera/pagina.ts`. La página no menciona la contraseña escondida en los vídeos ni enseña la casilla, porque aún no ha salido ningún vídeo con ella. El equipo entra con `/?acceso`, que enseña solo la casilla («Escribe la contraseña para entrar.»). Cuando salga el vídeo, se pone `true` (lo dice el dueño) y vuelve el texto de los vídeos. El enlace a TikTok va siempre debajo del recuadro de cuenta.
-- **Enlace de invitación** (desde v1.1.44): `www.makwin.art/?clave=<contraseña>` hace lo mismo que escribirla: mismo límite de intentos, misma cuenta de entradas y el mismo pase de 120 días. Después redirige (303) a la misma dirección sin la contraseña. Si la contraseña es mala, sale la sala de espera normal. Es para que el dueño invite a alguien a mano; quien tenga el enlace tiene la contraseña.
+- **Enlace de invitación** (desde v1.1.44): `www.makwin.art/?clave=<contraseña>` hace lo mismo que escribirla: mismo límite de intentos, misma cuenta de entradas y el mismo pase (24 horas desde v1.1.45). Después redirige (303) a la misma dirección sin la contraseña. Si la contraseña es mala, sale la sala de espera normal. Es para que el dueño invite a alguien a mano; quien tenga el enlace tiene la contraseña.
+- **Pase de un día y acceso en la cuenta** (desde v1.1.45, pedido por el dueño):
+  - El pase del navegador dura 24 h (`PASS_HOURS`): una vez al día el contador vuelve a recibirte.
+  - `passState` da `ok`, `grace` o `none`. Las páginas nuevas piden `ok`. El código y la API aceptan también `grace` (pase acabado hace menos de 12 h, o uno largo de 120 días de antes), para que una página ya abierta no se corte a medias. Los pases largos de antes ya no abren páginas.
+  - **La cuenta guarda el acceso:** marca `app_metadata.acceso_espera = true` (solo la escribe el servidor). `POST /__acceso/cuenta` con la sesión (`Authorization: Bearer`): si el navegador tiene pase (`ok` o `grace`), marca la cuenta; responde `{ acceso }`; con `{ entrar: true }` y acceso, da un pase nuevo de un día. Crear cuenta no basta: hay que haber entrado una vez con pase. Límite propio de 40 llamadas cada 10 min por dirección.
+  - La espera (`espera.js`) pregunta al iniciar sesión (y al cargar con sesión guardada). Con acceso enseña «Entrar a MAKWIN» bajo el contador y pliega la casilla de contraseña. Al poner la contraseña con sesión iniciada, marca la cuenta antes de entrar.
+  - Dentro de la web, `client/lib/acceso-cuenta.ts` marca la cuenta una vez por visita si hay sesión (así quedan marcados quienes entraron con el enlace o con pases de antes).
+  - **Contador pequeño** (`client/components/CuentaAtras.tsx`): pastilla «Abrimos en 8 d 03 h 12 min» arriba de la galería, solo mientras `ESPERA_ACTIVA` y antes de `LANZAMIENTO`. Al tocarla, la página se desvanece y abre `/?contador`: con pase `ok`, el middleware enseña el contador igualmente, sin casilla y con «Entrar a MAKWIN» (`data-pase`), que vuelve a la dirección de antes.
 - **Cuenta desde la espera** (desde v1.1.40; texto y Google desde v1.1.43): recuadro «Crea tu cuenta con antelación» con «Continuar con Google» arriba, «o con tu correo» y debajo «Crear cuenta / Iniciar sesión». La línea legal va debajo de todo y vale para las dos formas.
   - **Google** hace lo mismo que la web (`client/lib/google-id.ts`): en los orígenes que Google admite, su botón casi invisible va encima del nuestro y su ventana nombra makwin.art. El token va a `/auth/v1/token?grant_type=id_token` con el nonce. En cualquier otro sitio, o si falla, se va a `/auth/v1/authorize?provider=google` con vuelta a `/galeria?makwin_oauth=google` (la misma de la web, ya permitida), y la espera recoge la sesión del `#access_token`. Las cuentas nuevas de Google tienen el usuario provisional `user_…`; lo eligen en la web al entrar.
   - Lo hace `public/espera/espera.js` contra Supabase directamente, con Turnstile (la misma clave que la web).

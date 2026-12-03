@@ -4,6 +4,7 @@ import { supabase, Work } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorks } from '@/lib/WorksContext';
 import Header from '@/components/Header';
+import CuentaAtras from '@/components/CuentaAtras';
 import Footer from '@/components/Footer';
 import WorkCard from '@/components/WorkCard';
 import MasonryGrid, { type MasonryColumns } from '@/components/MasonryGrid';
@@ -337,6 +338,7 @@ export default function Gallery() {
     <div className="relative min-h-screen bg-[hsl(var(--background))]">
       <div id="gallery-stars-background" className="absolute inset-0 z-0 stars-background" />
       <div className={`relative z-10 ${beenAway.current ? '' : 'page-enter'}`}>
+        <CuentaAtras />
         <Header showSearchCentered />
 
         <main ref={main} className={`w-full ${beenAway.current ? '' : 'page-enter'}`}>

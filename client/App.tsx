@@ -49,6 +49,7 @@ import { I18nProvider, useI18n } from "@/lib/i18n";
 import Onboarding from '@/components/Onboarding';
 import GoogleOnboardingPage from '@/pages/GoogleOnboarding';
 import { AuthProvider, useAuth } from "@/lib/AuthContext";
+import { guardarAccesoEnCuenta } from "@/lib/acceso-cuenta";
 import { WorksProvider } from "@/lib/WorksContext";
 import { FollowProvider } from "@/lib/FollowContext";
 import { PageShown, rememberHeader } from "@/lib/header-morph";
@@ -81,6 +82,12 @@ const BeatsPage = () => {
 
 // Wrapper that waits for auth to be ready
 const AppLayout = () => {
+  // Inside before the opening and signed in: the account keeps the access (v1.1.45).
+  const { session } = useAuth();
+  useEffect(() => {
+    guardarAccesoEnCuenta(session?.user?.id, session?.access_token);
+  }, [session?.user?.id, session?.access_token]);
+
   // No "save image" on long press or right click, and no dragging a work out of the page.
   useEffect(() => {
     const keepWork = (event: Event) => {

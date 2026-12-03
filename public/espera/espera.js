@@ -115,7 +115,64 @@
     } catch (e) { /* keep the address */ }
   }
 
+  /* ---------- the way in for whoever already has the access (v1.1.45) ---------- */
+  var enterBox = room.querySelector('.enter');
+  var enterGo = enterBox && enterBox.querySelector('.enter-go');
+  var early = room.querySelector('.early');
+  // Back to the address that was asked for, without the words that brought the countdown up.
+  function backHref() {
+    try {
+      var u = new URL(location.href);
+      u.searchParams.delete('contador');
+      u.searchParams.delete('acceso');
+      return u.pathname + u.search + u.hash;
+    } catch (e) { return '/'; }
+  }
+  if (enterGo) enterGo.setAttribute('href', backHref());
+  function walkIn() {
+    room.classList.add('opening');
+    setTimeout(function () { location.replace(backHref()); }, 550);
+  }
+  // Set by the account box: asks for a new day's pass with the account, true if it got one.
+  var enterWithAccount = null;
+  if (enterGo) enterGo.addEventListener('click', function (e) {
+    e.preventDefault();
+    if (enterGo.classList.contains('busy')) return;
+    // Already holding a pass (came to look at the countdown): just go back in.
+    if (enterBox.hasAttribute('data-pase') || !enterWithAccount) { walkIn(); return; }
+    enterGo.classList.add('busy');
+    enterWithAccount().then(function (ok) {
+      if (ok) { if (counted) track('entrar-cuenta'); walkIn(); return; }
+      enterGo.classList.remove('busy');
+      showEnter(false);
+    });
+  });
+  function showEnter(on) {
+    if (!enterBox || enterBox.hasAttribute('data-pase')) return;
+    if (on && enterBox.hidden) {
+      enterBox.classList.add('late');
+      enterBox.hidden = false;
+      // No password needed any more: its box folds away.
+      if (early && !early.hidden) {
+        early.style.maxHeight = early.scrollHeight + 'px';
+        void early.offsetWidth;
+        early.classList.add('gone');
+        setTimeout(function () { early.hidden = true; }, 520);
+      }
+    } else if (!on && !enterBox.hidden) {
+      enterBox.hidden = true;
+      if (early && early.hidden) {
+        early.hidden = false;
+        void early.offsetWidth;
+        early.classList.remove('gone');
+        setTimeout(function () { early.style.maxHeight = ''; }, 520);
+      }
+    }
+  }
+
   /* ---------- early access ---------- */
+  // Set by the account box: once the password lets you in, the account keeps the access too.
+  var keepInAccount = function () { return Promise.resolve(); };
   var form = room.querySelector('.pass');
   var input = room.querySelector('#clave');
   var button = form && form.querySelector('button');
@@ -162,7 +219,10 @@
           if (counted) track('acceso-anticipado');
           setTimeout(function () { room.classList.add('opening'); }, 350);
           // same address, so a link to a work or a profile opens right where it pointed
-          setTimeout(function () { location.reload(); }, 900);
+          var started = Date.now();
+          keepInAccount().then(function () {
+            setTimeout(function () { location.replace(backHref()); }, Math.max(0, 900 - (Date.now() - started)));
+          });
           return;
         }
         wrong((r.body && r.body.error) || 'Esa no es. Sigue buscando.');
@@ -231,6 +291,50 @@
       };
       try { localStorage.setItem(STORE, JSON.stringify(s)); return true; } catch (e) { return false; }
     }
+
+    /* ----- the access kept in the account (v1.1.45) ----- */
+    // A token that is still good for a minute, renewed with the kept session if it ran out.
+    function freshToken() {
+      var s = readSession();
+      if (!s) return Promise.resolve(null);
+      if (Number(s.expires_at) > Math.floor(Date.now() / 1000) + 60) return Promise.resolve(s.access_token);
+      return call('POST', '/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token })
+        .then(function (r) {
+          if (!r.ok || !r.body.access_token || !saveSession(r.body, r.body.user || s.user)) return null;
+          return r.body.access_token;
+        })
+        .catch(function () { return null; });
+    }
+    // Asks the server whether this account has the access; with `entrar`, also takes a new day's pass.
+    function askAccess(entrar) {
+      return freshToken().then(function (token) {
+        if (!token) return { acceso: false };
+        return fetch('/__acceso/cuenta', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+          credentials: 'same-origin',
+          body: JSON.stringify({ entrar: !!entrar }),
+        }).then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (b) { return res.ok && b ? b : { acceso: false }; });
+        });
+      }).catch(function () { return { acceso: false }; });
+    }
+    var signedHint = inside.querySelector('.hint');
+    var signedHintText = signedHint ? signedHint.textContent : '';
+    function checkAccess() {
+      askAccess(false).then(function (b) {
+        if (!readSession()) return;
+        var yes = !!(b && b.acceso);
+        if (signedHint) signedHint.textContent = yes ? 'Ya puedes entrar con tu cuenta cuando quieras.' : signedHintText;
+        showEnter(yes);
+      });
+    }
+    enterWithAccount = function () { return askAccess(true).then(function (b) { return !!(b && b.ok); }); };
+    keepInAccount = function () {
+      if (!readSession()) return Promise.resolve();
+      // Never keeps anyone waiting at the door for more than a moment.
+      return Promise.race([askAccess(false), new Promise(function (r) { setTimeout(r, 2500); })]);
+    };
 
     /* Cloudflare's check that a person, not a bot, is asking (the same as on the site). */
     var turnstileLoading = null;
@@ -433,6 +537,7 @@
       }
       if (animate) swap(true);
       else { out.hidden = true; inside.hidden = false; }
+      checkAccess();
     }
 
     leave.addEventListener('click', function () {
@@ -446,6 +551,8 @@
       aform.reset();
       noteSay('');
       tell('');
+      if (signedHint) signedHint.textContent = signedHintText;
+      showEnter(false);
       swap(false);
     });
 

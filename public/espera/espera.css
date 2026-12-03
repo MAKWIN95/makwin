@@ -159,6 +159,24 @@ body {
 }
 .tiktok:hover { text-decoration-color: var(--ink); }
 
+/* The way in for whoever already has the access (v1.1.45). */
+.enter { width: 100%; max-width: 420px; opacity: 0; transform: translateY(14px); animation: arrive 0.9s var(--ease) 0.26s forwards; }
+.enter[hidden] { display: none; }
+.enter.late { animation-duration: 0.7s; animation-delay: 0s; }
+.enter-go {
+  display: flex; align-items: center; justify-content: center; gap: 10px; height: 56px; padding: 0 24px;
+  border-radius: 14px; background: var(--ink); color: var(--bg); font-size: 17px; font-weight: 600; text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.25s var(--ease), opacity 0.3s var(--ease), background-color 0.4s var(--ease), color 0.4s var(--ease);
+}
+.enter-go svg { transition: transform 0.35s var(--ease); }
+.enter-go:hover svg { transform: translateX(4px); }
+.enter-go:active { transform: scale(0.98); }
+.enter-go.busy { opacity: 0.55; pointer-events: none; }
+.enter-note { margin: 12px 0 0; font-size: 14px; color: var(--soft); }
+/* The password box folds away once an account brings its own access. */
+.early.gone { overflow: hidden; opacity: 0; max-height: 0 !important; margin-bottom: -56px; transition: opacity 0.3s var(--ease), max-height 0.5s var(--ease), margin-bottom 0.5s var(--ease); }
+
 /* Entering: the room fades away before the site loads. */
 .room.opening { transition: opacity 0.6s var(--ease), transform 0.6s var(--ease); opacity: 0; transform: scale(0.985); }
 
