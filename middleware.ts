@@ -23,7 +23,7 @@ import type { LegalDoc } from './client/lib/legal-texts';
 
 export { ESPERA_ACTIVA };
 
-/** When the countdown reaches zero: 12 Dec 2026, 20:00 in Madrid. Shown only; the site stays closed until ESPERA_ACTIVA is false. */
+/** When the countdown reaches zero: Sun 10 Jan 2027, 20:00 in Madrid. Shown only; the site stays closed until ESPERA_ACTIVA is false. */
 export { LANZAMIENTO };
 
 export const COOKIE = 'makwin_acceso';

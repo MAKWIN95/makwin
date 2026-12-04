@@ -1,7 +1,8 @@
-// The day MAKWIN opens to everyone (12 Dec 2026, 20:00 in Spain). The waiting room counts down
-// to it, and every work uploaded before it carries the «Primeras obras» seal for ever (v1.1.41).
+// The day MAKWIN opens to everyone (Sun 10 Jan 2027, 20:00 in Spain; moved from 12 Dec 2026 on
+// 4 Dec, v1.1.47, so TikTok has time to find our audience). The waiting room counts down to it,
+// and every work uploaded before it carries the «Primeras obras» seal for ever (v1.1.41).
 
-export const LANZAMIENTO = '2026-12-12T19:00:00Z';
+export const LANZAMIENTO = '2027-01-10T19:00:00Z';
 
 /**
  * While true the site is closed behind the waiting room (middleware.ts) and, inside, the gallery
@@ -10,7 +11,7 @@ export const LANZAMIENTO = '2026-12-12T19:00:00Z';
 export const ESPERA_ACTIVA = true;
 
 /** The first works stay at the top of the home page for the first week after opening. */
-export const PRIMERAS_ARRIBA_HASTA = '2026-12-19T19:00:00Z';
+export const PRIMERAS_ARRIBA_HASTA = '2027-01-17T19:00:00Z';
 
 const OPENS = Date.parse(LANZAMIENTO);
 
