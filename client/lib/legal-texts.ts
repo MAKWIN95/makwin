@@ -19,7 +19,7 @@ export interface LegalText {
 export const LEGAL_DOCS: LegalDoc[] = ['condiciones', 'privacidad', 'cookies', 'aviso-legal'];
 
 /** Day the texts were last changed, shown at the top of each page. */
-export const LEGAL_UPDATED = '2026-11-20';
+export const LEGAL_UPDATED = '2026-12-04';
 
 const OWNER_ES: LegalBlock = {
   ul: ['Titular: {name}', 'NIF: {taxId}', 'Domicilio: {address}', 'Correo electrónico: {email}', 'Sitio web: makwin.art'],
@@ -161,6 +161,7 @@ export const LEGAL_TEXTS: Record<'es' | 'en', Record<LegalDoc, LegalText>> = {
           'Sí: una obra, una serie, el proceso de una obra o los detalles de una pieza.',
           'No: selfis y fotos del día a día, viajes, fiestas, bodas, memes o capturas de pantalla.',
           'En un carrusel, todas las fotos tienen que ser de la misma obra o de la misma serie. Una serie son obras distintas unidas por una misma idea, tema o técnica: por ejemplo, cinco retratos con la misma luz o varias acuarelas pintadas en un mismo viaje. Cada foto tiene que ser una obra por sí misma.',
+          'Un vídeo tiene que ser una obra audiovisual hecha con intención artística: un cortometraje, un videoclip, videoarte, danza o teatro filmados, o un montaje cuidado, con mirada de cine. El proceso de una obra también vale si está rodado y montado con cuidado. No valen vlogs, vídeos del día a día, directos ni retos o tendencias.',
         ] },
         { p: 'Un autorretrato o una foto de un viaje sí pueden ser una obra, si los has hecho con intención artística. Lo que no sea una obra se retirará y, si se repite, se podrá limitar la cuenta.' },
         { h: '6. Arte hecho por personas' },
@@ -329,6 +330,7 @@ export const LEGAL_TEXTS: Record<'es' | 'en', Record<LegalDoc, LegalText>> = {
           'Yes: an artwork, a series, the process behind a work or close-ups of a piece.',
           'No: selfies and everyday photos, trips, parties, weddings, memes or screenshots.',
           'In a carousel, every photo must belong to the same work or the same series. A series is a set of different works joined by one idea, theme or technique: for example, five portraits in the same light, or several watercolours painted on one trip. Each photo must be an artwork in its own right.',
+          'A video must be an audiovisual work made with artistic intent: a short film, a music video, video art, filmed dance or theatre, or a careful edit with a filmmaker’s eye. The process behind a work also counts if it is filmed and edited with care. Vlogs, everyday clips, livestreams, challenges and trends do not count.',
         ] },
         { p: 'A self-portrait or a photo from a trip can be an artwork, if you made it with artistic intent. Anything that is not an artwork will be removed and, if it happens again, the account may be limited.' },
         { h: '6. Art made by people' },

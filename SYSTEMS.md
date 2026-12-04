@@ -64,7 +64,8 @@ Como las colecciones de TikTok. Cada persona hace las carpetas que quiera, con e
 
 `client/pages/UploadWork.tsx`, como «nueva publicación» en una red social:
 
-- **Inicio:** «Nueva obra». Una tarjeta grande de Galería (hasta 10 fotos o un vídeo) y debajo Cámara (solo móvil), Poema y Audio. En el ordenador también se pueden arrastrar archivos.
+- **Inicio:** «Nueva obra». Una tarjeta grande de Galería (hasta 10 fotos; también acepta un vídeo o un audio) y debajo Cámara (solo móvil), Poema y Vídeo. En el ordenador también se pueden arrastrar archivos.
+- **Vídeo** (desde v1.1.46, sustituye a la tarjeta de Audio, que el dueño veía sin sentido): abre solo vídeos. Bajo el vídeo sale la regla, como la del carrusel: tiene que ser una obra (corto, videoclip, videoarte, montaje con mirada de cine), nada de vlogs ni día a día. La misma regla está en la ventana «¿Qué puedo subir?» (`client/lib/what-to-upload.ts`) y en las Condiciones, punto 5 (`LEGAL_UPDATED` 2026-12-04). Las canciones y beats se siguen subiendo desde Galería o arrastrando el archivo.
 - **Móvil, en dos pasos:** primero la obra (encuadre, formato, orden) con «Siguiente»; luego «Detalles» (miniatura, título, descripción, tipo) con «Publicar». Si falta algo, «Publicar» vuelve al paso donde falta.
 - **Ordenador:** la obra a la izquierda y los detalles a la derecha, en una sola pantalla.
 - **Hashtags:** se escriben dentro de la descripción («… #retrato #oleo»). Al publicar, `splitHashtags` (`client/lib/utils.ts`) los saca del texto y los guarda aparte, y la obra los enseña separados. Mientras escribes se ven como etiquetas debajo. Los poemas mantienen su campo propio de hashtags, para no tocar los versos.

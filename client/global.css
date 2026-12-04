@@ -2499,9 +2499,11 @@ html:not(.dark) .star {
 @keyframes create-title { from { opacity: 0; transform: translateY(6px); } }
 .create-tag-in { animation: create-tag 0.35s cubic-bezier(0.3, 1.2, 0.5, 1) backwards; }
 @keyframes create-tag { from { opacity: 0; transform: scale(0.8); } }
+/* The video rules arrive just after the video (v1.1.46). */
+.create-rule-in { animation: create-title 0.5s cubic-bezier(0.32, 0.72, 0, 1) 0.15s backwards; }
 
 @media (prefers-reduced-motion: reduce) {
-  .create-tile, .create-head, .create-step-forward, .create-step-back, .create-title-swap, .create-tag-in { animation: none !important; }
+  .create-tile, .create-head, .create-step-forward, .create-step-back, .create-title-swap, .create-tag-in, .create-rule-in { animation: none !important; }
 }
 
 /* ---------- Your pages' titles (v1.1.38): Siguiendo, Guardados, Notificaciones look alike ---------- */

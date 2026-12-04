@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Images, X } from 'lucide-react';
+import { Check, Clapperboard, Images, X } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 import { RULES_LINK, WHAT_TO_UPLOAD } from '@/lib/what-to-upload';
@@ -76,6 +76,10 @@ export default function WhatToUploadSheet({ onClose }: { onClose: () => void }) 
         <p className="mt-5 flex items-start gap-3 rounded-2xl bg-[hsl(var(--foreground)/0.06)] px-3.5 py-3 text-xs leading-relaxed text-[hsl(var(--foreground))]">
           <Images aria-hidden="true" className="w-4 h-4 shrink-0 mt-px" strokeWidth={1.75} />
           {text.carousel}
+        </p>
+        <p className="mt-2 flex items-start gap-3 rounded-2xl bg-[hsl(var(--foreground)/0.06)] px-3.5 py-3 text-xs leading-relaxed text-[hsl(var(--foreground))]">
+          <Clapperboard aria-hidden="true" className="w-4 h-4 shrink-0 mt-px" strokeWidth={1.75} />
+          {text.video}
         </p>
         <p className="mt-3 text-xs leading-relaxed text-[hsl(var(--muted-foreground))]">
           {text.nuance}{' '}

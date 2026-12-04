@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Camera, Check, ChevronLeft, Feather, ImagePlus, Images, Loader2, Mic, Music, X } from 'lucide-react';
+import { Camera, Check, ChevronLeft, Clapperboard, Feather, ImagePlus, Images, Loader2, Mic, Music, X } from 'lucide-react';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 import { prepareImage, readImage } from '@/lib/compress-image';
 import { DEFAULT_FRAME, framePhoto, frameRatio, needsFraming, NO_EDIT, type FrameStyle, type PhotoEdit } from '@/lib/frame-photo';
@@ -17,7 +17,7 @@ import UploadThumbs, { type UploadMedia } from '@/components/UploadThumbs';
 import { Switch } from '@/components/ui/switch';
 import Reveal from '@/components/Reveal';
 import WhatToUploadSheet from '@/components/WhatToUploadSheet';
-import { RULES_LINK } from '@/lib/what-to-upload';
+import { RULES_LINK, WHAT_TO_UPLOAD } from '@/lib/what-to-upload';
 import { cn, normalizeHashtags, splitHashtags } from '@/lib/utils';
 import { toast } from 'sonner';
 import { track as countEvent } from '@/lib/analytics';
@@ -92,7 +92,7 @@ export default function UploadWork() {
   const coverInput = useRef<HTMLInputElement>(null);
   const audioInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
-  const startAudioInput = useRef<HTMLInputElement>(null);
+  const startVideoInput = useRef<HTMLInputElement>(null);
   const titleInput = useRef<HTMLInputElement>(null);
   // A failed publish can be retried without sending the same files again.
   const uploaded = useRef(new Map<string, string>());
@@ -444,7 +444,7 @@ export default function UploadWork() {
       <input ref={coverInput} type="file" accept="image/*" className="hidden" onChange={(event) => { void pickCover(event.target.files); event.target.value = ''; }} />
       <input ref={audioInput} type="file" accept="audio/*" className="hidden" onChange={(event) => { pickRecital(event.target.files); event.target.value = ''; }} />
       <input ref={cameraInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={(event) => { handleFiles(event.target.files); event.target.value = ''; }} />
-      <input ref={startAudioInput} type="file" accept="audio/*" className="hidden" onChange={(event) => { handleFiles(event.target.files); event.target.value = ''; }} />
+      <input ref={startVideoInput} type="file" accept="video/*" className="hidden" onChange={(event) => { handleFiles(event.target.files); event.target.value = ''; }} />
 
       <main className="w-full page-enter">
         <div className={cn('sm:px-8 sm:py-10', !kind && 'px-4 py-6')}>
@@ -470,7 +470,7 @@ export default function UploadWork() {
                 </span>
                 <span className="create-tile-words">
                   <span className="create-tile-title">{es ? 'Galería' : 'Gallery'}</span>
-                  <span className="create-tile-sub">{es ? `Fotos de tu obra (hasta ${MAX_PHOTOS}) o un vídeo` : `Photos of your work (up to ${MAX_PHOTOS}) or a video`}</span>
+                  <span className="create-tile-sub">{es ? `Fotos de tu obra (hasta ${MAX_PHOTOS})` : `Photos of your work (up to ${MAX_PHOTOS})`}</span>
                 </span>
               </button>
 
@@ -483,9 +483,10 @@ export default function UploadWork() {
                   <Feather strokeWidth={1.5} />
                   <span className="create-tile-title">{es ? 'Poema' : 'Poem'}</span>
                 </button>
-                <button type="button" onClick={() => startAudioInput.current?.click()} className="create-tile" style={{ ['--i' as string]: 3 }}>
-                  <Music strokeWidth={1.5} />
-                  <span className="create-tile-title">{es ? 'Audio' : 'Audio'}</span>
+                {/* Cinema, not everyday clips: the rules show up with the video itself (v1.1.46). */}
+                <button type="button" onClick={() => startVideoInput.current?.click()} className="create-tile" style={{ ['--i' as string]: 3 }}>
+                  <Clapperboard strokeWidth={1.5} />
+                  <span className="create-tile-title">{es ? 'Vídeo' : 'Video'}</span>
                 </button>
               </div>
 
@@ -584,7 +585,20 @@ export default function UploadWork() {
                   )}
 
                   {kind === 'video' && media && (
-                    <video src={media.url} controls playsInline className="w-full max-h-[70vh] rounded-lg bg-black/40" />
+                    <>
+                      <video src={media.url} controls playsInline className="w-full max-h-[70vh] rounded-lg bg-black/40" />
+                      {/* The same kind of reminder as a carousel's, under the work it is about. */}
+                      <p className="create-rule-in flex items-start gap-2 text-xs text-[hsl(var(--foreground))]">
+                        <Clapperboard aria-hidden="true" className="w-3.5 h-3.5 shrink-0 mt-px" strokeWidth={1.75} />
+                        <span>
+                          {es ? WHAT_TO_UPLOAD.es.videoShort : WHAT_TO_UPLOAD.en.videoShort}{' '}
+                          {/* In a new tab, so the work being prepared stays exactly as it is. */}
+                          <a href={RULES_LINK} target="_blank" rel="noopener" className="ios-press inline-flex items-center min-h-11 -my-3.5 underline underline-offset-4 decoration-[hsl(var(--foreground)/0.3)]">
+                            {es ? 'Más información' : 'More information'}
+                          </a>
+                        </span>
+                      </p>
+                    </>
                   )}
 
                   {kind === 'audio' && media && (

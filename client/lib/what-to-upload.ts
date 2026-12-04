@@ -12,6 +12,10 @@ export interface WhatToUpload {
   noTitle: string;
   no: string[];
   carousel: string;
+  /** What a video must be (v1.1.46): cinema, not everyday clips. In the window before uploading. */
+  video: string;
+  /** The same, short, under a video being uploaded. */
+  videoShort: string;
   nuance: string;
   more: string;
   ok: string;
@@ -26,6 +30,8 @@ export const WHAT_TO_UPLOAD: Record<'es' | 'en', WhatToUpload> = {
     noTitle: 'Mejor en otra red',
     no: ['Selfis y fotos del día a día', 'Viajes, fiestas y bodas', 'Memes y capturas de pantalla'],
     carousel: 'En un carrusel, todas las fotos deben ser de la misma obra o de la misma serie.',
+    video: 'Un vídeo tiene que ser una obra: un corto, un videoclip, videoarte o un montaje con mirada de cine. Nada de vlogs ni vídeos del día a día.',
+    videoShort: 'Sube vídeos que sean obra: un corto, un videoclip, videoarte o un montaje cuidado, con mirada de cine. Nada de vlogs ni del día a día.',
     nuance: 'Un autorretrato o una foto de un viaje sí pueden ser una obra, si los has hecho con intención artística.',
     more: 'Más información',
     ok: 'Entendido',
@@ -38,6 +44,8 @@ export const WHAT_TO_UPLOAD: Record<'es' | 'en', WhatToUpload> = {
     noTitle: 'Better on another network',
     no: ['Selfies and everyday photos', 'Trips, parties and weddings', 'Memes and screenshots'],
     carousel: 'In a carousel, every photo must belong to the same work or the same series.',
+    video: 'A video must be an artwork: a short film, a music video, video art or an edit with a filmmaker’s eye. No vlogs or everyday clips.',
+    videoShort: 'Share videos that are artworks: a short film, a music video, video art or a careful edit with a filmmaker’s eye. No vlogs or everyday clips.',
     nuance: 'A self-portrait or a photo from a trip can be an artwork, if you made it with artistic intent.',
     more: 'More information',
     ok: 'Got it',
