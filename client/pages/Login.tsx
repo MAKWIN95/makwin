@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useI18n } from '@/lib/i18n';
 import { captchaToken } from '@/lib/captcha';
@@ -13,6 +13,9 @@ export default function Login() {
   const { user, loading: authLoading, signInWithEmail, signInWithGoogle, signInWithGoogleToken, resetPassword } = useAuth();
   const { language } = useI18n();
   const navigate = useNavigate();
+
+  // Someone who came from a page they were looking at goes back to it.
+  const returnTo = (useLocation().state as { returnTo?: string } | null)?.returnTo ?? '/galeria';
 
   const [mode, setMode] = useState<Mode>('login');
   const [email, setEmail] = useState('');
@@ -28,8 +31,8 @@ export default function Login() {
   // Email confirmation links land here with a fresh session; a signed-in user
   // has nothing to do on the login form.
   useEffect(() => {
-    if (!authLoading && user) navigate('/galeria', { replace: true });
-  }, [authLoading, user, navigate]);
+    if (!authLoading && user) navigate(returnTo, { replace: true });
+  }, [authLoading, user, navigate, returnTo]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,7 +65,7 @@ export default function Login() {
         setError(getAuthErrorMessage(error, language));
       }
     } else {
-      navigate('/galeria');
+      navigate(returnTo);
     }
   };
 

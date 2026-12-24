@@ -10,6 +10,8 @@ import { Loader2, Heart } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useWorks } from '@/lib/WorksContext';
 import { useStarsBackground } from '@/hooks/use-stars-background';
+import EmptyWall from '@/components/EmptyWall';
+import GuestActions from '@/components/GuestActions';
 import PageTitle from '@/components/PageTitle';
 import { Link } from 'react-router-dom';
 
@@ -19,7 +21,7 @@ const PAGE_SIZE = 40;
 const GRID_COLUMNS: MasonryColumns = { base: 2, sm: 3, lg: 4, xl: 5, '2xl': 6 };
 
 export default function Following() {
-  useRequireAuth();
+  const { guest } = useRequireAuth({ guests: true });
   const { user } = useAuth();
   const worksContext = useWorks();
   const { language: currentLang, t } = useI18n();
@@ -133,17 +135,6 @@ export default function Following() {
     return () => observer.disconnect();
   }, [page, hasMore, loading, loadingMore, fetchFollowingFeed]);
 
-  if (!user) {
-    return (
-      <div className="min-h-screen bg-[hsl(var(--background))]">
-        <Header hideSearch />
-        <div className="w-full h-96 flex items-center justify-center">
-          <p className="text-[hsl(var(--muted-foreground))]">{currentLang === 'es' ? 'Inicia sesión para ver este contenido.' : 'Sign in to view this feed.'}</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-[hsl(var(--background))]">
       <div id="following-stars-background" className="fixed inset-0 pointer-events-none z-0 stars-background" />
@@ -157,7 +148,16 @@ export default function Following() {
           subtitle={currentLang === 'es' ? 'Las obras de los artistas que sigues' : 'Works by the artists you follow'}
         />
 
-        {loading && (
+        {guest && (
+          <EmptyWall
+            title={currentLang === 'es' ? 'Aquí colgarán tus artistas' : 'Your artists will hang here'}
+            text={currentLang === 'es' ? 'Cuando sigas a alguien, sus obras nuevas aparecerán en esta pared. Para seguir a artistas necesitas una cuenta.' : 'When you follow someone, their new works show up on this wall. You need an account to follow artists.'}
+          >
+            <GuestActions explore />
+          </EmptyWall>
+        )}
+
+        {!guest && loading && (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="w-8 h-8 animate-spin text-[hsl(var(--muted-foreground))]" />
           </div>

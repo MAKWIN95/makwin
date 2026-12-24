@@ -94,7 +94,12 @@ export default function NavDrawer() {
     : [
         {
           title: es ? 'Explorar' : 'Explore',
-          items: [{ to: '/', label: es ? 'Inicio' : 'Home', icon: <House />, active: path === '/' || path === '/galeria' }],
+          items: [
+            { to: '/', label: es ? 'Inicio' : 'Home', icon: <House />, active: path === '/' || path === '/galeria' },
+            { to: '/siguiendo', label: es ? 'Siguiendo' : 'Following', icon: <Heart />, active: path === '/siguiendo' },
+            { to: '/subir-obra', label: es ? 'Subir obra' : 'Upload work', icon: <SquarePlus />, active: path === '/subir-obra' },
+            { to: '/notificaciones', label: es ? 'Notificaciones' : 'Notifications', icon: <Bell />, active: path === '/notificaciones' },
+          ],
         },
         {
           title: es ? 'Tu cuenta' : 'Your account',

@@ -12,6 +12,7 @@ import { useStarsBackground } from '@/hooks/use-stars-background';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import WorkCard from '@/components/WorkCard';
+import AuthModal from '@/components/AuthModal';
 import EmptyWall from '@/components/EmptyWall';
 import MasonryGrid, { type MasonryColumns } from '@/components/MasonryGrid';
 import ProfileWorksBar, { type WorksChoice } from '@/components/ProfileWorksBar';
@@ -76,6 +77,7 @@ export default function UserProfile() {
   const [editing, setEditing] = useState(false);
   const [editForm, setEditForm] = useState({ username: '', display_name: '', bio: '', website: '', instagram_url: '', tiktok_url: '' });
   const [editError, setEditError] = useState('');
+  const [askAccount, setAskAccount] = useState(false);
   const [saving, setSaving] = useState(false);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -197,7 +199,8 @@ export default function UserProfile() {
   }, [profile, works, followerCount, followingCount]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleFollow = async () => {
-    if (!user || !profile) { navigate('/login'); return; }
+    if (!profile) return;
+    if (!user) { setAskAccount(true); return; }
     const next = !isFollowing;
     try {
       await setFollowing(profile.id, next);
@@ -659,6 +662,13 @@ export default function UserProfile() {
         )}
       </main>
 
+      <AuthModal
+        isOpen={askAccount}
+        onClose={() => setAskAccount(false)}
+        title={es ? `Inicia sesión para seguir a ${profile.display_name ?? profile.username}` : `Sign in to follow ${profile.display_name ?? profile.username}`}
+        description={es ? 'Verás sus obras nuevas en tu página de siguiendo.' : 'You will see their new works on your following page.'}
+        returnTo={`/u/${profile.username}`}
+      />
       {avatarFile && profile && (
         <AvatarCropModal
           file={avatarFile}

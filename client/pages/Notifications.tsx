@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, ChevronDown, Loader2 } from 'lucide-react';
+import { Bell, CheckCircle2, ChevronDown, Heart, Loader2, UserPlus } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { useI18n } from '@/lib/i18n';
@@ -9,6 +9,7 @@ import { loadNotifications, markAllRead, type AppNotification } from '@/lib/noti
 import { ICONS, linkFor, pictureOf, whenFor, wordsFor } from '@/lib/notification-words';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import GuestActions from '@/components/GuestActions';
 import PageTitle from '@/components/PageTitle';
 import { smallImage } from '@/lib/small-photo';
 
@@ -19,7 +20,7 @@ import { smallImage } from '@/lib/small-photo';
 const WEEK_MS = 7 * 86400000;
 
 export default function Notifications() {
-  useRequireAuth();
+  const { guest } = useRequireAuth({ guests: true });
   useStarsBackground('notifications-stars-background');
   const { user } = useAuth();
   const { language } = useI18n();
@@ -65,7 +66,9 @@ export default function Notifications() {
             subtitle={es ? 'Lo que pasa con tus obras, tus seguidores y tu cuenta' : 'What happens with your works, your followers and your account'}
           />
 
-          {failed ? (
+          {guest ? (
+            <GuestView es={es} />
+          ) : failed ? (
             <p role="alert" className="py-16 text-center text-sm text-[hsl(var(--muted-foreground))]">
               {es ? 'No se han podido cargar. Vuelve a intentarlo en un momento.' : 'They could not be loaded. Try again in a moment.'}
             </p>
@@ -123,6 +126,39 @@ export default function Notifications() {
           )}
         </main>
         <Footer />
+      </div>
+    </div>
+  );
+}
+
+/** Without an account: what this page is for, with three made-up rows that say so. */
+function GuestView({ es }: { es: boolean }) {
+  const examples = [
+    { Icon: Heart, title: es ? 'A alguien le gusta tu obra' : 'Someone likes your work', meta: es ? 'Es su primer me gusta' : 'Its very first like' },
+    { Icon: UserPlus, title: es ? 'Alguien ha empezado a seguirte' : 'Someone started following you', meta: es ? 'Verá tus obras nuevas' : 'They will see your new works' },
+    { Icon: CheckCircle2, title: es ? 'Tu obra ya está publicada' : 'Your work is now published', meta: es ? 'Ya cuelga en la galería' : 'It is up in the gallery' },
+  ];
+  return (
+    <div className="notif-sections">
+      <section className="notif-section">
+        <h2 className="notif-section-title">{es ? 'Ejemplos de lo que verás aquí' : 'Examples of what you will see here'}</h2>
+        <ul className="notif-list">
+          {examples.map(({ Icon, title, meta }, i) => (
+            <li key={title} className="notif-row" style={{ ['--i' as string]: i }}>
+              <div className="notif-body">
+                <span className="notif-icon"><Icon /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="notif-title">{title}</span>
+                  <span className="notif-meta">{meta}</span>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <div className="guest-note">
+        <p>{es ? 'Inicia sesión para ver tus notificaciones.' : 'Sign in to see your notifications.'}</p>
+        <GuestActions />
       </div>
     </div>
   );

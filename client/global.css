@@ -3122,3 +3122,10 @@ html.leaving-to-count body { opacity: 0; transition: opacity 0.35s cubic-bezier(
 @media (prefers-reduced-motion: reduce) {
   .wall-frame, .wall-frame--crooked, .wall-words { animation: none; }
 }
+
+/* Looking around without an account (v1.1.49): the page as it is, and the way in under it. */
+.guest-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+.wall-words .guest-actions .glass-button { margin-top: 0; }
+.guest-note { margin: 28px auto 0; max-width: 26rem; text-align: center; animation: page-title-in 0.55s 0.35s cubic-bezier(0.32, 0.72, 0, 1) both; }
+.guest-note p { font-size: 14px; line-height: 1.5; color: hsl(var(--muted-foreground)); text-wrap: balance; }
+@media (prefers-reduced-motion: reduce) { .guest-note { animation: none; } }

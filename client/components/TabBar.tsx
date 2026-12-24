@@ -44,14 +44,14 @@ export default function TabBar() {
 
   const away = AWAY.some((p) => path === p || path.startsWith(p.endsWith('/') ? p : `${p}/`)) || path.startsWith('/p/');
 
-  const gated = (to: string) => (signedIn ? to : '/login');
+  // Looking around needs no account: only your own profile asks for one.
   const tabs: Tab[] = [
     { key: 'home', to: '/', label: es ? 'Inicio' : 'Home', icon: <House />, active: path === '/' || path === '/galeria' },
-    { key: 'following', to: gated('/siguiendo'), label: es ? 'Siguiendo' : 'Following', icon: <Heart />, active: path === '/siguiendo' },
-    { key: 'upload', to: gated('/subir-obra'), label: es ? 'Subir obra' : 'Upload work', icon: <SquarePlus />, active: path === '/subir-obra' },
+    { key: 'following', to: '/siguiendo', label: es ? 'Siguiendo' : 'Following', icon: <Heart />, active: path === '/siguiendo' },
+    { key: 'upload', to: '/subir-obra', label: es ? 'Subir obra' : 'Upload work', icon: <SquarePlus />, active: path === '/subir-obra' },
     {
       key: 'news',
-      to: gated('/notificaciones'),
+      to: '/notificaciones',
       label: es ? `Notificaciones${unread ? `: ${unread} nuevas` : ''}` : `Notifications${unread ? `: ${unread} new` : ''}`,
       icon: <Bell />,
       active: path === '/notificaciones',
@@ -182,7 +182,7 @@ export default function TabBar() {
           onClick={() => {
             // Tapping the page you are already on takes you back to its top.
             if (tab.active) window.scrollTo({ top: 0, behavior: 'smooth' });
-            else if (signedIn || tab.key === 'home') slideTo(tab.key);
+            else if (signedIn || tab.key !== 'me') slideTo(tab.key);
           }}
         >
           <span className="tabbar-icon">{tab.icon}</span>

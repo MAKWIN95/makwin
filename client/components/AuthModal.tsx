@@ -9,13 +9,16 @@ interface AuthModalProps {
   onClose: () => void;
   title?: string;
   description?: string;
+  /** Where to come back to after signing in. */
+  returnTo?: string;
 }
 
 export default function AuthModal({ 
   isOpen, 
   onClose, 
   title,
-  description
+  description,
+  returnTo,
 }: AuthModalProps) {
   const navigate = useNavigate();
   const { language: currentLang } = useI18n();
@@ -27,7 +30,7 @@ export default function AuthModal({
 
   const handleLogin = () => {
     onClose();
-    navigate('/login');
+    navigate('/login', returnTo ? { state: { returnTo } } : undefined);
   };
 
   const handleRegister = () => {

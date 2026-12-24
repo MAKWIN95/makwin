@@ -296,7 +296,7 @@ export default function Header({ showSearch = true, showSearchCentered = false, 
             </button>
 
             {/* Upload shortcut (on phones it is in the bar at the bottom) */}
-            <Link to={user || authLoading ? '/subir-obra' : '/login'} className="phone:hidden ios-press header-button inline-flex items-center justify-center shrink-0 w-10 h-10 phone:w-11 phone:h-11 max-[429px]:!w-9 max-[374px]:!w-8" aria-label={es ? 'Subir obra' : 'Upload work'}>
+            <Link to="/subir-obra" className="phone:hidden ios-press header-button inline-flex items-center justify-center shrink-0 w-10 h-10 phone:w-11 phone:h-11 max-[429px]:!w-9 max-[374px]:!w-8" aria-label={es ? 'Subir obra' : 'Upload work'}>
               <Upload className="w-5 h-5 text-[hsl(var(--foreground))]" />
             </Link>
 

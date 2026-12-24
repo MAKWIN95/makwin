@@ -12,6 +12,8 @@ import { useI18n } from '@/lib/i18n';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import AuthModal from '@/components/AuthModal';
+import GuestActions from '@/components/GuestActions';
 import PhotoEditor from '@/components/PhotoEditor';
 import UploadThumbs, { type UploadMedia } from '@/components/UploadThumbs';
 import { Switch } from '@/components/ui/switch';
@@ -58,7 +60,7 @@ async function inParallel<T>(tasks: Array<() => Promise<T>>): Promise<T[]> {
 }
 
 export default function UploadWork() {
-  useRequireAuth();
+  const { guest } = useRequireAuth({ guests: true });
   const { user, profile } = useAuth();
   const { language } = useI18n();
   const navigate = useNavigate();
@@ -87,6 +89,7 @@ export default function UploadWork() {
   const [step, setStep] = useState<Step>('edit');
   const [stepMotion, setStepMotion] = useState<'forward' | 'back' | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [askAccount, setAskAccount] = useState(false);
 
   const pickInput = useRef<HTMLInputElement>(null);
   const coverInput = useRef<HTMLInputElement>(null);
@@ -327,6 +330,10 @@ export default function UploadWork() {
   };
 
   const publish = async () => {
+    if (guest) {
+      setAskAccount(true);
+      return;
+    }
     const problem = missing();
     if (problem) {
       notify(problem.message);
@@ -500,6 +507,12 @@ export default function UploadWork() {
                   {es ? '¿Qué puedo subir?' : 'What can I share?'}
                 </button>
               </p>
+              {guest && (
+                <div className="guest-note">
+                  <p>{es ? 'Puedes mirar y probar. Para publicar una obra tienes que iniciar sesión, y lo que prepares antes no se guarda.' : 'Look around and try it. To publish a work you need to sign in, and what you prepare before that is not kept.'}</p>
+                  <GuestActions />
+                </div>
+              )}
             </div>
           ) : (
             <div className="relative glass-panel max-sm:!rounded-none max-sm:!border-x-0 max-sm:!border-t-0 max-sm:!shadow-none mx-auto max-w-5xl overflow-hidden" data-kind={kind}>
@@ -815,6 +828,13 @@ export default function UploadWork() {
         </div>
       )}
 
+      <AuthModal
+        isOpen={askAccount}
+        onClose={() => setAskAccount(false)}
+        title={es ? 'Inicia sesión para publicar' : 'Sign in to publish'}
+        description={es ? 'Tu obra no se guarda al salir de aquí: tendrás que volver a prepararla.' : 'Your work is not kept when you leave: you will have to prepare it again.'}
+        returnTo="/subir-obra"
+      />
       {showRules && <WhatToUploadSheet onClose={closeRules} />}
       <Footer />
     </div>

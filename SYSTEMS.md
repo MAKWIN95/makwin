@@ -159,6 +159,8 @@ Mientras `ESPERA_ACTIVA` sea `true` en `shared/lanzamiento.ts` (desde v1.1.45; `
 - 💬 Comentar (si se implementa)
 
 ### Modalidad de Protección
+**Mirar sin cuenta (desde v1.1.49):** Siguiendo, Notificaciones y Subir obra se abren sin sesión y enseñan su interfaz (`useRequireAuth({ guests: true })` devuelve `guest`; botones en `GuestActions.tsx`). Solo se pide cuenta al hacer algo: publicar, seguir, dar me gusta, guardar o reportar. «Mi perfil» sin sesión lleva a `/login`. Al iniciar sesión con correo se vuelve a la página de antes (`state.returnTo`).
+
 Cuando un usuario sin sesión intenta una acción protegida:
 1. Mostrar modal centrado:
    - Título: "Inicia sesión para continuar"
