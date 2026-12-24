@@ -189,3 +189,97 @@ export function fitWall(works: WallItem[], width: number, gap: number): Wall {
   });
   return { height: y - gap, cells };
 }
+
+// ---------- The wall that goes on sideways (v1.1.53) ----------
+// With several works the wall keeps one height and carries on to the right. Going sideways there
+// is no far edge to line up with, so each column (one work, or two or three stacked) is exactly as
+// wide as its works ask for and nothing is cut. The height is the one that hangs them best and
+// leaves the next work peeking in at the edge: that is what says there is more.
+
+export interface Strip extends Wall {
+  width: number;
+}
+
+const STRIP_HEIGHTS = Array.from({ length: 13 }, (_, i) => 0.6 + i * 0.02);
+const MOST_IN_A_COLUMN = 3;
+/** How much of the work at the edge should be seen: enough to know there is one, not all of it. */
+const PEEK = { least: 0.16, most: 0.62 };
+
+function stripColumn(items: WallItem[], view: number, height: number, gap: number): Block & { width: number } | null {
+  const narrowest = view * 0.27;
+  const widest = view * 0.88;
+  const free = height - (items.length - 1) * gap;
+  const natural = free / items.reduce((sum, item) => sum + 1 / item.ratio, 0);
+  const width = Math.min(widest, Math.max(narrowest, natural));
+  const cut = 1 - Math.min(natural, width) / Math.max(natural, width);
+  const whole = cut > MOST_CUT && !items.every((item) => item.flexible);
+  if (whole && items.length > 1) return null;
+
+  const cells: WallCell[] = [];
+  let y = 0;
+  let cost = cut * 9 + (whole ? 1.6 : 0);
+  items.forEach((item) => {
+    const cellHeight = (natural / item.ratio);
+    cells.push({ id: item.id, x: 0, y, width, height: cellHeight, whole });
+    y += cellHeight + gap;
+    const small = Math.min(width, cellHeight) / narrowest;
+    if (small < 1) cost += (1 - small) * 14 + 1;
+  });
+  // One work filling the whole view hides that the wall goes on.
+  if (width > view * 0.74) cost += (width / view - 0.74) * 5;
+  const heights = cells.map((cell) => cell.height);
+  const uneven = Math.max(...heights) / Math.min(...heights);
+  if (uneven > 2.2) cost += (uneven - 2.2) * 0.8;
+  return { height, cells, cost, width, shape: String(items.length) };
+}
+
+function hangStrip(items: WallItem[], view: number, height: number, gap: number) {
+  const best: ({ cost: number; columns: (Block & { width: number })[] } | null)[] = [{ cost: 0, columns: [] }];
+  for (let end = 1; end <= items.length; end++) {
+    best[end] = null;
+    for (let size = 1; size <= Math.min(MOST_IN_A_COLUMN, end); size++) {
+      const before = best[end - size];
+      if (!before) continue;
+      for (const shaped of shapes(items.slice(end - size, end))) {
+        const column = stripColumn(shaped, view, height, gap);
+        if (!column) continue;
+        const same = before.columns[before.columns.length - 1]?.shape === column.shape ? 0.45 : 0;
+        const cost = before.cost + column.cost + same;
+        if (!best[end] || cost < best[end]!.cost) best[end] = { cost, columns: [...before.columns, column] };
+      }
+    }
+  }
+  return best[items.length]!;
+}
+
+/** The works on one long wall of a single height. Give the height to carry on one already hung. */
+export function fitStrip(works: WallItem[], view: number, gap: number, height?: number): Strip {
+  if (!works.length || view <= 0) return { height: height ?? 0, width: 0, cells: [] };
+  const items = works.map((item) => ({ ...item, ratio: Number.isFinite(item.ratio) && item.ratio > 0 ? item.ratio : 1 }));
+  let chosen: { cost: number; height: number; columns: (Block & { width: number })[] } | null = null;
+  for (const tall of height ? [height] : STRIP_HEIGHTS.map((part) => part * view)) {
+    const hung = hangStrip(items, view, tall, gap);
+    let cost = hung.cost;
+    if (!height) {
+      cost += Math.abs(Math.log(tall / (view * 0.7))) * 1.5;
+      let x = 0;
+      for (const column of hung.columns) {
+        if (x + column.width >= view || column === hung.columns[hung.columns.length - 1]) {
+          const seen = (view - x) / column.width;
+          if (seen < PEEK.least) cost += 2 + (PEEK.least - seen) * 6;
+          else if (seen > PEEK.most) cost += 1 + (Math.min(seen, 1) - PEEK.most) * 6;
+          break;
+        }
+        x += column.width + gap;
+      }
+    }
+    if (!chosen || cost < chosen.cost) chosen = { cost, height: tall, columns: hung.columns };
+  }
+  const cells: WallCell[] = [];
+  let x = 0;
+  chosen!.columns.forEach((column) => {
+    column.cells.forEach((cell) => cells.push({ ...cell, x }));
+    x += column.width + gap;
+  });
+  return { height: chosen!.height, width: x - gap, cells };
+}

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useNavigationType } from 'react-router-dom';
 import type { Work } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorks } from '@/lib/WorksContext';
@@ -9,16 +9,20 @@ import { useWorkExtras } from '@/lib/work-extras';
 import { loadPoemFont, poemFontStyle } from '@/lib/poem-fonts';
 import { smallImage, smallUrl } from '@/lib/small-photo';
 import { rememberOpening } from '@/lib/work-opening';
-import { fitWall, type WallCell, type WallItem } from '@/lib/fit-wall';
+import { fitStrip, fitWall, type WallCell, type WallItem } from '@/lib/fit-wall';
 import { knownRatio, measureRatio } from '@/lib/picture-ratio';
 import { stagePicture } from '@/components/CanvasStage';
 import LikeBurst from '@/components/LikeBurst';
-import { Heart, Music, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart, Music, Play } from 'lucide-react';
 
 const GAP = 4;
 const WEEK_MS = 7 * 86400000;
-/** Shown at once; the rest are one tap away, on the artist's own page. */
-const MOST_ON_A_WALL = 7;
+/** With more works than these the wall goes on sideways (v1.1.53) instead of growing down the page. */
+const MOST_IN_VIEW = 3;
+/** A long wall is hung in stretches: the next one is measured, and downloaded, when you get near it. */
+const STRETCH = 8;
+/** The wall reaches the edges of the phone's screen, so its works slide off it and not off a box. */
+const BLEED = 6;
 /** Works are measured, and so downloaded, when they are about to come into view. */
 const AHEAD = '900px 0px';
 
@@ -42,17 +46,34 @@ function countWords(works: Work[], es: boolean): string {
   return es ? `${count} ${noun} ${count === 1 ? 'nueva' : 'nuevas'}` : `${count} new ${noun}`;
 }
 
+// Where each wall had been slid to, for when you open a work and come back.
+const slidTo = new Map<string, { left: number; stretches: number }>();
+
+const itemOf = (work: Work): WallItem => {
+  const picture = stagePicture(work);
+  if (picture) return { id: work.id, ratio: knownRatio(smallUrl(picture)) ?? 1 };
+  return { id: work.id, ratio: 1, flexible: true };
+};
+const isMeasured = (work: Work) => !stagePicture(work) || !!knownRatio(smallUrl(stagePicture(work)!));
+
 /** One artist you follow: who it is and their works sharing one wall, each with its own shape. */
 export default function ArtistWall({ works: all, index = 0 }: { works: Work[]; index?: number }) {
   const { language } = useI18n();
   const es = language === 'es';
-  const works = useMemo(() => all.slice(0, MOST_ON_A_WALL), [all]);
-  const left = all.length - works.length;
+  const long = all.length > MOST_IN_VIEW;
   const artist = all[0]?.profiles;
+  const place = `${all[0]?.user_id}-${all[0]?.id}`;
+  const cameBack = useNavigationType() === 'POP';
+  const [back] = useState(() => (cameBack ? slidTo.get(place) : undefined));
   const wall = useRef<HTMLDivElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [near, setNear] = useState(false);
-  const [measured, setMeasured] = useState(() => works.every((work) => !stagePicture(work) || knownRatio(smallUrl(stagePicture(work)!))));
+  const [stretches, setStretches] = useState(back?.stretches ?? 1);
+  const wanted = useMemo(() => (long ? all.slice(0, stretches * STRETCH) : all), [all, long, stretches]);
+  // How many are already measured: they are hung, and stay where they are when more come.
+  const [measured, setMeasured] = useState(() => (wanted.every(isMeasured) ? wanted.length : 0));
+  const [ends, setEnds] = useState({ before: false, after: true });
 
   useLayoutEffect(() => {
     const element = wall.current;
@@ -72,26 +93,56 @@ export default function ArtistWall({ works: all, index = 0 }: { works: Work[]; i
     return () => observer.disconnect();
   }, [near]);
 
-  // The wall is hung once, when the shape of all its works is known, so nothing jumps.
+  // Works are hung when the shape of all of their stretch is known, so nothing jumps.
   useEffect(() => {
     if (!near) return;
     let current = true;
-    void Promise.all(works.map((work) => {
+    void Promise.all(wanted.map((work) => {
       const picture = stagePicture(work);
       return picture ? measureRatio(smallUrl(picture), picture) : null;
-    })).then(() => { if (current) setMeasured(true); });
+    })).then(() => { if (current) setMeasured(wanted.length); });
     return () => { current = false; };
-  }, [near, works]);
+  }, [near, wanted]);
 
   const layout = useMemo(() => {
     if (!width || !measured) return null;
-    const items: WallItem[] = works.map((work) => {
-      const picture = stagePicture(work);
-      if (picture) return { id: work.id, ratio: knownRatio(smallUrl(picture)) ?? 1 };
-      return { id: work.id, ratio: 1, flexible: true };
+    const works = all.slice(0, measured);
+    if (!long) return { ...fitWall(works.map(itemOf), width, GAP), width, slides: false };
+    const first = fitStrip(works.slice(0, STRETCH).map(itemOf), width, GAP);
+    // A few narrow works that fit as they are need no sliding.
+    if (measured === all.length && first.cells.length === all.length && first.width <= width) {
+      return { ...fitWall(works.map(itemOf), width, GAP), width, slides: false };
+    }
+    const cells = [...first.cells];
+    let end = first.width;
+    for (let from = STRETCH; from < works.length; from += STRETCH) {
+      const next = fitStrip(works.slice(from, from + STRETCH).map(itemOf), width, GAP, first.height);
+      next.cells.forEach((cell) => cells.push({ ...cell, x: cell.x + end + GAP }));
+      end += GAP + next.width;
+    }
+    return { height: first.height, cells, width: end, slides: true };
+  }, [width, measured, all, long]);
+
+  const slides = !!layout?.slides;
+  const onSlide = () => {
+    const element = strip.current;
+    if (!element) return;
+    const after = element.scrollWidth - element.clientWidth - element.scrollLeft;
+    setEnds((was) => {
+      const now = { before: element.scrollLeft > 8, after: after > 8 };
+      return was.before === now.before && was.after === now.after ? was : now;
     });
-    return fitWall(items, width, GAP);
-  }, [width, measured, works]);
+    slidTo.set(place, { left: element.scrollLeft, stretches });
+    if (after < element.clientWidth * 2 && measured === wanted.length && wanted.length < all.length) setStretches((count) => count + 1);
+  };
+
+  // Back from a work, the wall is where it was.
+  useLayoutEffect(() => {
+    if (slides && back && strip.current) strip.current.scrollLeft = back.left;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slides]);
+
+  const slideBy = (way: 1 | -1) => strip.current?.scrollBy({ left: way * width * 0.8, behavior: 'smooth' });
 
   if (!artist) return null;
   const name = artist.display_name || artist.username;
@@ -109,18 +160,35 @@ export default function ArtistWall({ works: all, index = 0 }: { works: Work[]; i
           <i>{countWords(all, es)}</i>
         </span>
       </Link>
-      <div ref={wall} className="artist-wall-works" data-ready={!!layout || undefined} style={{ height: layout ? layout.height : width * 0.56 }}>
-        {layout?.cells.map((cell, i) => {
-          const work = works.find((one) => one.id === cell.id)!;
-          const last = left > 0 && i === layout.cells.length - 1;
-          return <WallWork key={cell.id} work={work} cell={cell} index={i} es={es} more={last ? left : 0} />;
-        })}
+      <div ref={wall} className="artist-wall-works" data-ready={!!layout || undefined} data-slides={slides || undefined} style={{ height: layout ? layout.height : width * (long ? 0.7 : 0.56) }}>
+        {layout && !slides && layout.cells.map((cell, i) => (
+          <WallWork key={cell.id} work={all.find((one) => one.id === cell.id)!} cell={cell} index={i} />
+        ))}
+        {layout && slides && (
+          <>
+            <div ref={strip} className="artist-wall-strip thumb-strip" onScroll={onSlide}>
+              <div className="artist-wall-long" style={{ width: layout.width + (measured === all.length ? GAP + width * 0.34 : 0) + BLEED * 2 }}>
+                {layout.cells.map((cell, i) => (
+                  <WallWork key={cell.id} work={all.find((one) => one.id === cell.id)!} cell={{ ...cell, x: cell.x + BLEED }} index={i % STRETCH} />
+                ))}
+                {measured === all.length && (
+                  <Link to={`/u/${artist.username}`} draggable={false} className="wall-work wall-work-end" style={{ left: BLEED + layout.width + GAP, top: 0, width: width * 0.34, height: layout.height }}>
+                    <ChevronRight />
+                    <b>{es ? 'Ver su perfil' : 'See their profile'}</b>
+                  </Link>
+                )}
+              </div>
+            </div>
+            <button type="button" tabIndex={-1} aria-hidden="true" className="wall-arrow wall-arrow--before" data-on={ends.before || undefined} onClick={() => slideBy(-1)}><ChevronLeft /></button>
+            <button type="button" tabIndex={-1} aria-hidden="true" className="wall-arrow wall-arrow--after" data-on={ends.after || undefined} onClick={() => slideBy(1)}><ChevronRight /></button>
+          </>
+        )}
       </div>
     </section>
   );
 }
 
-function WallWork({ work, cell, index, es, more }: { work: Work; cell: WallCell; index: number; es: boolean; more: number }) {
+function WallWork({ work, cell, index }: { work: Work; cell: WallCell; index: number }) {
   const { user } = useAuth();
   const worksContext = useWorks();
   const navigate = useNavigate();
@@ -130,31 +198,31 @@ function WallWork({ work, cell, index, es, more }: { work: Work; cell: WallCell;
   const picture = stagePicture(work);
   const liked = worksContext.isLiked(work.id);
   const photos = picture && !work.cover_url ? (extras?.extra_images?.length ?? 0) + 1 : 1;
-  const to = more ? `/u/${work.profiles?.username}` : `/work/${work.id}`;
-  const state = more ? undefined : { from: 'gallery', work: extras ? { ...work, ...extras } : work };
+  const state = { from: 'gallery', work: extras ? { ...work, ...extras } : work };
   const font = work.work_type === 'poema' ? extras?.poem_font : null;
   useEffect(() => { if (font) loadPoemFont(font); }, [font]);
 
   // The same as everywhere: once opens it, twice likes it.
   const onTap = useDoubleTap(
     () => {
-      if (!user || more) return;
+      if (!user) return;
       setBursts((count) => count + 1);
       if (!liked && !worksContext.isPendingLike(work.id)) void worksContext.toggleLike(work.id, user.id);
     },
     () => {
-      if (!more) rememberOpening(work.id, box.current);
-      navigate(to, { state });
+      rememberOpening(work.id, box.current);
+      navigate(`/work/${work.id}`, { state });
     },
   );
 
   return (
     <Link
       ref={box}
-      to={to}
+      to={`/work/${work.id}`}
       state={state}
       onClick={onTap}
-      aria-label={more ? (es ? `Ver ${more} obras más` : `See ${more} more works`) : work.title}
+      draggable={false}
+      aria-label={work.title}
       className="wall-work"
       style={{ left: cell.x, top: cell.y, width: cell.width, height: cell.height, ['--i' as string]: index }}
     >
@@ -171,9 +239,8 @@ function WallWork({ work, cell, index, es, more }: { work: Work; cell: WallCell;
           {work.work_type === 'poema' && work.description && <span style={font ? poemFontStyle(font, 0.8) : undefined}>{work.description}</span>}
         </span>
       )}
-      {photos > 1 && !more && <span className="wall-work-count">1/{photos}</span>}
-      {liked && !more && <span className="wall-work-liked"><Heart /></span>}
-      {more > 0 && <span className="wall-work-more">+{more}</span>}
+      {photos > 1 && <span className="wall-work-count">1/{photos}</span>}
+      {liked && <span className="wall-work-liked"><Heart /></span>}
       <LikeBurst count={bursts} className="absolute" />
     </Link>
   );

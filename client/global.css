@@ -3125,6 +3125,22 @@ html:not(.dark) .wall-work > img.wall-work-soft { filter: blur(26px) brightness(
 .wall-work-count { position: absolute; right: 7px; top: 7px; padding: 1px 7px; border-radius: 9999px; font-size: 11px; line-height: 17px; color: #fff; background: rgb(0 0 0 / 0.5); }
 .wall-work-liked { position: absolute; right: 8px; bottom: 8px; color: #fff; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.5)); animation: glow-in 0.3s ease; }
 .wall-work-liked svg { width: 17px; height: 17px; fill: #f0445e; stroke: #f0445e; }
-.wall-work-more { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 700; color: #fff; background: rgb(0 0 0 / 0.55); }
-@media (max-width: 640px) { .artist-wall-works { margin: 0 -10px; } }
-@media (prefers-reduced-motion: reduce) { .artist-wall, .artist-wall-works, .wall-work { animation: none !important; transition: none; } }
+/* The wall that goes on sideways (v1.1.53): it slides off the edges of the phone. */
+.artist-wall-strip { position: absolute; inset: 0 -6px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; border-radius: inherit; }
+.artist-wall-long { position: relative; height: 100%; }
+.wall-work-end { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px; text-align: center; }
+.wall-work-end svg { width: 40px; height: 40px; padding: 10px; border-radius: 9999px; color: hsl(var(--background)); background: hsl(var(--foreground)); transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+.wall-work-end:hover svg { transform: translateX(3px); }
+.wall-work-end b { font-size: 14px; font-weight: 600; line-height: 1.25; }
+/* A mouse cannot slide with a finger: with it, and only then, two buttons come up. */
+.wall-arrow { position: absolute; top: 50%; display: none; align-items: center; justify-content: center; width: 40px; height: 40px; margin-top: -20px; border-radius: 9999px; color: #fff; background: rgb(0 0 0 / 0.6); opacity: 0; pointer-events: none; transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.32, 0.72, 0, 1); }
+.wall-arrow svg { width: 20px; height: 20px; }
+.wall-arrow--before { left: 10px; transform: translateX(-6px); }
+.wall-arrow--after { right: 10px; transform: translateX(6px); }
+@media (hover: hover) and (pointer: fine) {
+  .wall-arrow { display: flex; }
+  .artist-wall-works:hover .wall-arrow[data-on] { opacity: 1; pointer-events: auto; transform: none; }
+}
+@media (min-width: 641px) { .artist-wall-strip { inset: 0; } .artist-wall-long { margin-left: -6px; } }
+@media (max-width: 640px) { .artist-wall-works { margin: 0 -10px; } .artist-wall-strip { border-radius: 0; } }
+@media (prefers-reduced-motion: reduce) { .artist-wall, .artist-wall-works, .wall-work, .wall-arrow, .wall-work-end svg { animation: none !important; transition: none; } }
