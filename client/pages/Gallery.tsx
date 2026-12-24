@@ -1,5 +1,5 @@
 import { useContext, useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { supabase, Work } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorks } from '@/lib/WorksContext';
@@ -7,6 +7,7 @@ import Header from '@/components/Header';
 import CuentaAtras from '@/components/CuentaAtras';
 import Footer from '@/components/Footer';
 import WorkCard from '@/components/WorkCard';
+import EmptyWall from '@/components/EmptyWall';
 import MasonryGrid, { type MasonryColumns } from '@/components/MasonryGrid';
 import { useI18n } from '@/lib/i18n';
 import { useStarsBackground } from '@/hooks/use-stars-background';
@@ -362,7 +363,7 @@ export default function Gallery() {
 
             {loadError && (
               <div role="alert" className="w-full py-12 text-center text-[hsl(var(--muted-foreground))]">
-                <p className="mb-4">{currentLang === 'es' ? 'No se pudieron cargar las obras.' : 'Works could not be loaded.'}</p>
+                <p className="mb-4">{currentLang === 'es' ? 'Las obras no han llegado. Suele ser la conexión.' : 'The works did not arrive. It is usually the connection.'}</p>
                 <button type="button" onClick={() => fetchWorks(0, true)} className="rounded-lg border border-[hsl(var(--border))] px-4 py-2 text-sm hover:bg-[hsl(var(--muted))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--ring))]">
                   {currentLang === 'es' ? 'Reintentar' : 'Try again'}
                 </button>
@@ -388,10 +389,18 @@ export default function Gallery() {
             )}
 
             {!loadingInitial && !loadError && filtered.length === 0 && !debouncedSearch && (
-              <div className="w-full py-16 text-center text-sm text-[hsl(var(--muted-foreground))]">
-                {workType ? (
-                  <>
-                    <p className="mb-4">{currentLang === 'es' ? 'No hay obras de este tipo todavía.' : 'There are no works of this type yet.'}</p>
+              <EmptyWall
+                key={workType}
+                title={workType
+                  ? (currentLang === 'es' ? 'De esto aún no hay nada colgado' : 'Nothing of this kind is hanging yet')
+                  : (currentLang === 'es' ? 'Esta pared espera la primera obra' : 'This wall is waiting for its first work')}
+                text={workType
+                  ? (currentLang === 'es' ? 'La primera que llegue se quedará con toda la pared.' : 'The first one to arrive gets the whole wall.')
+                  : (currentLang === 'es' ? 'Un cuadro, una foto, un poema, una canción. Puede ser la tuya.' : 'A painting, a photo, a poem, a song. It could be yours.')}
+              >
+                <div className="flex flex-wrap justify-center gap-x-3">
+                  <Link to="/subir-obra" className="glass-button glass-button--primary">{currentLang === 'es' ? 'Colgar mi obra' : 'Hang my work'}</Link>
+                  {workType && (
                     <button
                       onClick={() => {
                         const params = new URLSearchParams(location.search);
@@ -400,11 +409,11 @@ export default function Gallery() {
                       }}
                       className="glass-button"
                     >
-                      {t('filter.clear')}
+                      {currentLang === 'es' ? 'Ver todo' : 'See everything'}
                     </button>
-                  </>
-                ) : currentLang === 'es' ? 'Todavía no hay obras publicadas.' : 'There are no published works yet.'}
-              </div>
+                  )}
+                </div>
+              </EmptyWall>
             )}
 
             {/* Natural-height masonry columns keep each artwork's original ratio. */}

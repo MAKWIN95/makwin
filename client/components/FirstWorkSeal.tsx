@@ -3,13 +3,13 @@ import { cn } from '@/lib/utils';
 // The «Primeras obras» seal (v1.1.41): every work uploaded before MAKWIN opened carries it for
 // ever. Black and white with the bolt, like the logo; it fades and settles in with the work.
 
-const BOLT_PATH =
+export const SEAL_BOLT_PATH =
   'M12.91 84 L33.61 31.3 L54.62 73.32 L66.99 45.5 L60.91 100 L60.91 100 L87.09 0 L77.67 0 L55.19 38.68 L35.85 0 L25.85 0 L12.91 84 Z';
 
 export function SealBolt({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 100 100" aria-hidden="true" className={className}>
-      <path d={BOLT_PATH} fill="currentColor" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" transform="translate(50 50) scale(0.9) translate(-50.3 -42.8)" />
+      <path d={SEAL_BOLT_PATH} fill="currentColor" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" transform="translate(50 50) scale(0.9) translate(-50.3 -42.8)" />
     </svg>
   );
 }

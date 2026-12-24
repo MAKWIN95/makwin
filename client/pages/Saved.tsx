@@ -195,7 +195,7 @@ export default function Saved() {
           <div className="page-empty">
             <Bookmark className="w-10 h-10 text-[hsl(var(--muted-foreground))] mx-auto mb-3" />
             <p className="text-[hsl(var(--muted-foreground))] text-sm mb-4">
-              {es ? 'Aún no has guardado ninguna obra.' : "You haven't saved any works yet."}
+              {es ? 'Guarda las obras a las que quieras volver. Te esperarán aquí.' : 'Save the works you want to come back to. They will wait for you here.'}
             </p>
             <Link to="/" className="tap-area text-sm text-[hsl(var(--foreground))] underline underline-offset-2">
               {es ? 'Explorar galería →' : 'Explore gallery →'}
@@ -205,7 +205,7 @@ export default function Saved() {
           <div className="page-empty" key={`empty-${chosen.id}`}>
             <Folder className="w-10 h-10 text-[hsl(var(--muted-foreground))] mx-auto mb-3" />
             <p className="text-[hsl(var(--muted-foreground))] text-sm mb-4">
-              {es ? 'Esta carpeta está vacía.' : 'This folder is empty.'}
+              {es ? 'Esta carpeta está lista. ¿Qué obra va primero?' : 'This folder is ready. Which work goes first?'}
             </p>
             <button type="button" className="glass-button glass-button--primary mx-auto" onClick={() => setSheet({ kind: 'works', folder: chosen })}>
               {es ? 'Añadir obras' : 'Add works'}

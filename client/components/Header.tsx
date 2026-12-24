@@ -200,41 +200,25 @@ export default function Header({ showSearch = true, showSearchCentered = false, 
   }, [user?.id]);
 
   const isGalleryish = location.pathname.startsWith('/galeria') || location.pathname.startsWith('/merch') || location.pathname.startsWith('/marketplace');
-  const isHomePage = location.pathname === '/home';
   const headerRootClass = showSearchCentered
     ? `sticky top-4 phone:top-0 z-50 bg-transparent phone:py-1.5 border-none fast-theme w-full px-4 sm:px-8 phone:px-2 ${isGalleryish ? 'gallery-navbar header-offset' : ''}`
-    : isHomePage
-    ? `fixed top-0 left-0 right-0 z-50 bg-[hsl(var(--popover))/0.95] backdrop-blur-md border-b shadow-sm fast-theme w-full transition-all duration-300 ease-out animate-in fade-in slide-in-from-top-1 border-[rgba(80,80,80,0.2)] px-4`
     : `sticky top-0 z-50 border-b border-transparent fast-theme w-full px-4 phone:px-2`;
 
   const innerContainerClass = showSearchCentered
     ? 'w-full px-4 sm:px-6 phone:px-2 py-2 sm:py-3 phone:py-1.5 relative flex flex-col pointer-events-auto mx-auto border border-transparent'
-    : isHomePage
-    ? 'w-full px-4 sm:px-6 py-4 sm:py-5 flex flex-col transition-all duration-500'
     : breadcrumb
     ? 'w-full px-4 sm:px-6 phone:px-1 py-4 sm:py-5 phone:py-1.5 flex flex-col'
     : 'w-full px-4 sm:px-6 phone:px-1 py-3 sm:py-4 phone:py-1.5 flex flex-col';
 
   return (
-    <header ref={barRef} data-header-bar={showSearchCentered ? 'floating' : isHomePage ? undefined : 'flat'} className={headerRootClass}>
-      {!showSearchCentered && !isHomePage && <div data-header-glass aria-hidden="true" className="header-glass-layer header-glass-flat" />}
+    <header ref={barRef} data-header-bar={showSearchCentered ? 'floating' : 'flat'} className={headerRootClass}>
+      {!showSearchCentered && <div data-header-glass aria-hidden="true" className="header-glass-layer header-glass-flat" />}
       <div className={innerContainerClass}>
         {showSearchCentered && <div data-header-glass aria-hidden="true" className="header-glass-layer glass-bar" />}
-        {isHomePage ? (
-          /* HOME PAGE LAYOUT - CENTERED MAKWIN */
-          <div className="w-full flex items-center justify-center">
-            <div onClick={handleMakwinClick} className="cursor-pointer flex items-center gap-2">
-              <span className="logo-makwin hover:opacity-80 transition-opacity duration-200 whitespace-nowrap leading-tight text-2xl sm:text-3xl md:text-4xl">
-                makwin
-              </span>
-            </div>
-          </div>
-        ) : (
-          /* NORMAL LAYOUT */
         <div className="w-full relative grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-3 sm:phone:grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:gap-4">
 
           {/* Left: navigation + logo */}
-          <div className={`${isHomePage ? 'hidden' : 'col-span-1'} flex items-center gap-1 sm:gap-2 min-w-0 relative`}>
+          <div className="col-span-1 flex items-center gap-1 sm:gap-2 min-w-0 relative">
             {/* Computer: the side menu with every page in one place. On phones the bar at the bottom does this. */}
             <button
               type="button"
@@ -261,7 +245,7 @@ export default function Header({ showSearch = true, showSearchCentered = false, 
           </div>
 
           {/* Center: search */}
-          <div className={`${isHomePage || hideSearch || !showSearch ? 'hidden sm:flex' : 'flex'} order-last col-span-2 sm:order-none sm:col-span-1 items-center justify-center`} ref={searchRef}>
+          <div className={`${hideSearch || !showSearch ? 'hidden sm:flex' : 'flex'} order-last col-span-2 sm:order-none sm:col-span-1 items-center justify-center`} ref={searchRef}>
             {!hideSearch && showSearch && (
               <form data-morph-fade role="search" onSubmit={handleSearchSubmit} className="relative flex items-stretch w-full sm:max-w-xl">
                 <input
@@ -280,7 +264,7 @@ export default function Header({ showSearch = true, showSearchCentered = false, 
           </div>
 
           {/* Right: lang + music + user */}
-          <div data-morph="tools" ref={toolsRef} className={`${isHomePage ? 'col-span-3 flex justify-center' : 'col-span-1 flex justify-end'} relative flex items-center gap-1 lg:gap-1.5 phone:gap-1`}>
+          <div data-morph="tools" ref={toolsRef} className="col-span-1 flex justify-end relative items-center gap-1 lg:gap-1.5 phone:gap-1">
             <div id="lang-selector-wrap" className="whitespace-nowrap">
               <LanguageSelector />
             </div>
@@ -437,7 +421,6 @@ export default function Header({ showSearch = true, showSearchCentered = false, 
           </div>
 
         </div>
-        )}
       </div>
     </header>
   );

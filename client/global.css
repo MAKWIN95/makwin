@@ -3016,3 +3016,109 @@ html.leaving-to-count body { opacity: 0; transition: opacity 0.35s cubic-bezier(
 @media (prefers-reduced-motion: reduce) {
   .cuenta-atras-row, .cuenta-atras-time, .cuenta-atras-dot { animation: none; }
 }
+
+/* The opening night of a work (v1.1.48): it comes down on two wires, swings and rests; then the
+   lamp, the label and the seal, one after another. Always a dark room, whatever the theme. */
+.estreno {
+  --foreground: 60 5% 95%;
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(18px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom));
+  overflow: hidden;
+  outline: none;
+  background: #0e0e0f;
+  color: #f2f2f0;
+  animation: estreno-in 0.45s ease both;
+}
+@keyframes estreno-in { from { opacity: 0; } }
+.estreno-lamp {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(max(95vw, 30rem) 62vh at 50% 38%, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.07) 48%, transparent 78%);
+  opacity: 0;
+}
+.estreno-heading { position: relative; z-index: 2; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; opacity: 0; }
+.estreno-room { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; padding: 24px 0 26px; }
+.estreno-hang { position: relative; display: flex; max-width: 100%; height: 100%; align-items: center; transform-origin: 50% -60vh; transform: translateY(-110vh); }
+/* The wires run up past the ceiling, wherever the work ends up. */
+.estreno-wires { position: absolute; left: 20%; right: 20%; bottom: 50%; height: 120vh; border: solid rgb(255 255 255 / 0.26); border-width: 0 1px; }
+.estreno-art { position: relative; display: flex; max-width: 100%; max-height: 100%; box-shadow: 0 26px 60px rgb(0 0 0 / 0.6); }
+.estreno-art img { display: block; max-width: min(100%, 52rem); max-height: calc(100dvh - 21rem); width: auto; height: auto; object-fit: contain; }
+.estreno-poem { max-width: 34rem; max-height: calc(100dvh - 21rem); overflow: hidden; padding: 40px 36px; background: #f7f7f5; color: #0e0e0f; text-align: center; white-space: pre-wrap; line-height: 1.6; }
+.estreno-poster { display: flex; align-items: center; justify-content: center; width: min(76vw, 24rem); aspect-ratio: 1; max-height: calc(100dvh - 21rem); padding: 28px; background: #1b1c1e; font-size: clamp(28px, 6vw, 44px); font-weight: 800; line-height: 1.05; letter-spacing: -0.03em; text-align: center; overflow-wrap: anywhere; }
+.estreno-label { position: relative; z-index: 2; max-width: 100%; text-align: center; }
+.estreno-title { font-size: 20px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.estreno-by { margin-top: 4px; font-size: 14px; opacity: 0.72; }
+.estreno-seal { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 5px 13px 5px 9px; border-radius: 999px; background: #f2f2f0; color: #0e0e0f; font-size: 13px; font-weight: 600; opacity: 0; }
+.estreno-actions { position: relative; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 20px; }
+.estreno-actions .glass-button { padding: 0 1rem; }
+.estreno-main { min-width: 10.5rem; background: #f2f2f0; border-color: #f2f2f0; color: #0e0e0f; }
+.estreno-main:not(:disabled):hover { background: #fff; border-color: #fff; }
+.estreno-close { flex-basis: 100%; min-height: 44px; font-size: 14px; color: rgb(242 242 240 / 0.72); transition: color 0.2s ease; }
+.estreno-close:hover { color: #f2f2f0; }
+.estreno-swap { display: inline-flex; align-items: center; gap: 0.5rem; animation: estreno-rise 0.28s cubic-bezier(0.32, 0.72, 0, 1) both; }
+.estreno-label, .estreno-actions { opacity: 0; }
+
+.estreno[data-ready] .estreno-hang { animation: estreno-down 1.05s cubic-bezier(0.22, 0.8, 0.24, 1) 0.2s both, estreno-swing 1.7s ease-in-out 0.85s; }
+.estreno[data-ready] .estreno-lamp { animation: estreno-light 0.9s ease 1.15s both; }
+.estreno[data-ready] .estreno-heading { animation: estreno-rise 0.5s cubic-bezier(0.32, 0.72, 0, 1) 1.35s both; }
+.estreno[data-ready] .estreno-label { animation: estreno-rise 0.5s cubic-bezier(0.32, 0.72, 0, 1) 1.5s both; }
+.estreno[data-ready] .estreno-seal { animation: estreno-stamp 0.42s cubic-bezier(0.32, 0.72, 0, 1) 1.95s both; }
+.estreno[data-ready] .estreno-actions { animation: estreno-rise 0.5s cubic-bezier(0.32, 0.72, 0, 1) 2.15s both; }
+@keyframes estreno-down { from { transform: translateY(-110vh); } to { transform: none; } }
+/* `rotate` on its own, so it adds to the way down instead of replacing it. */
+@keyframes estreno-swing { 0% { rotate: 0deg; } 18% { rotate: 0.75deg; } 42% { rotate: -0.5deg; } 64% { rotate: 0.26deg; } 83% { rotate: -0.1deg; } 100% { rotate: 0deg; } }
+@keyframes estreno-light { from { opacity: 0; } to { opacity: 1; } }
+@keyframes estreno-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes estreno-stamp { from { opacity: 0; transform: scale(1.7) rotate(-7deg); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+
+/* Leaving: the room fades around the work while it travels to its place on the page. */
+.estreno[data-leaving] { pointer-events: none; animation: estreno-room-out 0.46s ease both; }
+.estreno[data-leaving] .estreno-lamp,
+.estreno[data-leaving] .estreno-heading,
+.estreno[data-leaving] .estreno-label,
+.estreno[data-leaving] .estreno-actions,
+.estreno[data-leaving] .estreno-wires { opacity: 1; animation: estreno-out 0.24s ease both; }
+.estreno[data-leaving] .estreno-hang { animation: none; transform: none; }
+.estreno[data-leaving] .estreno-art { box-shadow: none; transition: box-shadow 0.4s ease; }
+@keyframes estreno-room-out { from { background-color: #0e0e0f; } to { background-color: transparent; } }
+@keyframes estreno-out { to { opacity: 0; } }
+
+@media (min-width: 900px) and (min-height: 700px) {
+  .estreno-title { font-size: 24px; }
+  .estreno-art img, .estreno-poem, .estreno-poster { max-height: calc(100dvh - 23rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .estreno, .estreno * { animation-duration: 0.01ms !important; animation-delay: 0s !important; rotate: none !important; }
+}
+
+/* Empty walls (v1.1.48): frames waiting for a work, hung one after another. */
+.wall-empty { position: relative; max-width: 64rem; margin: 0 auto; padding: 8px 0 40px; }
+.wall-frames { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: center; gap: 18px; }
+.wall-frame {
+  border: 1px solid hsl(var(--foreground) / 0.2);
+  background: hsl(var(--foreground) / 0.025);
+  box-shadow: inset 0 0 0 7px hsl(var(--background)), inset 0 0 0 8px hsl(var(--foreground) / 0.09), 0 14px 30px rgb(0 0 0 / 0.1);
+  transform-origin: 50% 0;
+  animation: wall-hang 0.8s cubic-bezier(0.22, 1, 0.36, 1) calc(0.1s + var(--i) * 0.08s) both;
+}
+@keyframes wall-hang { from { opacity: 0; transform: translateY(-26px) rotate(var(--tilt, 1.4deg)); } 65% { opacity: 1; } to { opacity: 1; transform: none; } }
+.wall-words { margin: 30px auto 0; max-width: 26rem; text-align: center; animation: page-title-in 0.55s 0.55s cubic-bezier(0.32, 0.72, 0, 1) both; }
+.wall-words h1, .wall-words h2 { font-size: 21px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; color: hsl(var(--foreground)); text-wrap: balance; }
+.wall-words p { margin-top: 8px; font-size: 14px; line-height: 1.5; color: hsl(var(--muted-foreground)); text-wrap: balance; }
+.wall-words .glass-button { margin-top: 20px; }
+/* The nail holds, the frame gives way a little. */
+.wall-frame--crooked { transform: rotate(-3deg); animation: wall-crooked 1.1s cubic-bezier(0.32, 0.72, 0, 1) 0.1s both; }
+@keyframes wall-crooked { from { opacity: 0; transform: translateY(-26px); } 45% { opacity: 1; transform: none; } to { opacity: 1; transform: rotate(-3deg); } }
+@media (max-width: 640px) {
+  .wall-frames { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .wall-frame:nth-child(n + 4) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wall-frame, .wall-frame--crooked, .wall-words { animation: none; }
+}

@@ -26,6 +26,7 @@ import { Heart, Bookmark, Share2, Flag, Loader2, ArrowLeft, Pencil, Trash2 } fro
 import { useI18n } from '@/lib/i18n';
 import { usePageTitle } from '@/lib/page-title';
 import { FirstWorkSealLine } from '@/components/FirstWorkSeal';
+import Inauguracion from '@/components/Inauguracion';
 import { esPrimeraObra } from '@shared/lanzamiento';
 
 const CHECK_POLL_MS = 2500;
@@ -147,6 +148,13 @@ export default function WorkDetail() {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [recheck, setRecheck] = useState(0);
+  // Just published, or its author wants to share it: the work hangs on its wall (v1.1.48).
+  const [wall, setWall] = useState<'estreno' | 'compartir' | null>((location.state as any)?.estreno ? 'estreno' : null);
+  // Only once: reloading the page or coming back to it later just shows the work.
+  useEffect(() => {
+    if ((location.state as any)?.estreno) navigate(location.pathname, { replace: true, state: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Use context as source of truth
   const liked = id ? worksContext.isLiked(id) : false;
@@ -403,11 +411,8 @@ export default function WorkDetail() {
 
             {/* Fallback if no media */}
             {!work.cover_url && !work.file_url && work.work_type !== 'poema' && (
-              <div className="rounded-xl overflow-hidden bg-gradient-to-br from-[hsl(var(--muted))] to-[hsl(var(--muted))]  flex items-center justify-center" style={{ height: '500px' }}>
-                <div className="flex flex-col items-center gap-3">
-                  <span className="text-6xl">🎨</span>
-                  <p className="text-[hsl(var(--muted-foreground))] text-sm">{currentLang === 'es' ? 'Sin media' : 'No media'}</p>
-                </div>
+              <div className="rounded-xl border border-[hsl(var(--foreground)/0.12)] bg-[hsl(var(--foreground)/0.03)] flex items-center justify-center min-h-[40vh]">
+                <p className="text-[hsl(var(--muted-foreground))] text-sm">{currentLang === 'es' ? 'El archivo de esta obra no está disponible.' : 'The file of this work is not available.'}</p>
               </div>
             )}
           </div>
@@ -503,7 +508,7 @@ export default function WorkDetail() {
               >
                 <Bookmark className={`w-5 h-5 ${popping === 'save' ? 'icon-pop' : ''} ${saved ? 'fill-current' : ''}`} />
               </button>
-              <button type="button" onClick={() => shareWork(work, es)} aria-label={es ? 'Compartir' : 'Share'} title={es ? 'Compartir' : 'Share'}>
+              <button type="button" onClick={() => (isMine && author && work.status === 'published' ? setWall('compartir') : shareWork(work, es))} aria-label={es ? 'Compartir' : 'Share'} title={es ? 'Compartir' : 'Share'}>
                 <Share2 className="w-5 h-5" />
               </button>
               {isMine ? (
@@ -547,6 +552,11 @@ export default function WorkDetail() {
         />
 
         <LikeBurst count={likeBursts} className="fixed" />
+
+        {/* Not before its check has passed: a work in review has no opening night. */}
+        {wall && author && work.status === 'published' && (
+          <Inauguracion work={work} artist={author} fresh={wall === 'estreno'} es={es} onClose={() => setWall(null)} />
+        )}
 
         {/* Report Modal */}
         <ReportModal

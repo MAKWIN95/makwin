@@ -1,27 +1,46 @@
 # MAKWIN - Sistemas y Arquitectura
 
-## 🎨 Estética y Diseño
+## 🎨 Estética y Diseño (guía única, desde v1.1.48)
 
-### Colores de Brand
-- **Primario**: Negro (#000000) - Botones, textos principales
-- **Acentos**: Azul oscuro (#1e3a8a) - Hoversmétodos
-- **Fondos**: #0f172a (oscuro) a #1e293b (degradado)
-- **Bordes**: #e2e8f0 (claro)
+**La idea: una sala de museo.** La web es la pared y las obras son lo único que habla. Todo lo que no sea una obra va callado: sin colores propios, sin emojis, sin adornos.
 
-### Componentes y Hovers
-Todos los botones deben tener transiciones suaves:
-```css
-transition-all duration-200
-hover:scale-102
-hover:shadow-lg
-hover:bg-[color-with-opacity-increase]
-```
+### Reglas
+1. **Una cosa por pantalla.** Si hay dos botones, solo uno manda (`glass-button--primary`).
+2. **Blanco, negro y sus grises.** El color lo ponen las obras. Excepciones: rojo para borrar y para la cifra de avisos, rosa del «me gusta». Nunca azul ni degradados de color. El amarillo es solo de los vídeos.
+3. **Una letra: Inter.** Los poemas tienen las suyas (`client/lib/poem-fonts.ts`). El logo es «makwin» en 800.
+4. **Todo se mueve como un objeto de verdad.** Nada aparece ni se cambia de golpe; con `prefers-reduced-motion`, quieto.
+5. **Los textos suenan a persona.** Dicen qué pasa y qué hacer, en frases cortas y español de España («añade», no «agrega»). Nunca «Error», «Sin resultados» ni palabras de catálogo («plataforma», «colección curada», «experiencias»).
+6. **Los momentos que se olvidan también se diseñan:** la página vacía, el fallo y el logro.
 
-### Modales y Pop-ups
-- Centro de pantalla con `fixed inset-0 flex items-center justify-center z-50`
-- Fondo oscuro: `bg-black/50`
-- Cards con `border border-[hsl(var(--border))] rounded-lg`
-- Animación: `animate-in fade-in zoom-in-95 duration-200`
+### Valores (en `client/global.css`; usa siempre las variables)
+| Qué | Valor |
+|---|---|
+| Fondo / texto | `--background`, `--foreground` (tema claro y oscuro) |
+| Texto secundario | `--muted-foreground` |
+| Líneas | `hsl(var(--foreground) / 0.1)` más o menos |
+| Sala oscura (inauguración, imagen para compartir) | `#0E0E0F` con `#F2F2F0`, en los dos temas |
+| Letra | 12, 14, 16, 20, 24 y 30 px. No añadas tamaños por debajo de 12 px |
+| Esquinas | botones redondos del todo; ventanas 22 px; menús 14 px; tarjetas de obra 16 px; marcos y cuadros, rectas |
+| Movimiento | `cubic-bezier(0.32, 0.72, 0, 1)`, entre 0,2 y 0,6 s |
+
+### Piezas que ya existen (no hagas otras)
+- Botones: `glass-button`. Ventanas: `GlassSheet`. Lo que se abre y se cierra: `Reveal`.
+- Página sin nada: `EmptyWall` (marcos vacíos) donde irían obras; `.page-empty` en el resto.
+
+### La inauguración: el momento propio de MAKWIN
+`client/components/Inauguracion.tsx`. Al publicar, la obra baja colgada de dos cables, se balancea y se queda quieta; se enciende la luz y salen la cartela y el sello «Primeras obras».
+- `UploadWork` lleva a la obra con `state: { estreno: true }`; `WorkDetail` la enseña una sola vez y solo cuando la obra está `published`. Si está en revisión, no hay inauguración.
+- La imagen (1080 × 1920) se dibuja en el navegador: `client/lib/share-image.ts`. En el móvil se comparte; en el ordenador se guarda.
+- Se vuelve a abrir desde «Compartir» en tus propias obras.
+- Al cerrarla, la obra viaja a su sitio en la página.
+
+## 🔗 Enlaces compartidos (desde v1.1.48)
+
+`server/compartir/tarjeta.ts`, llamado desde `middleware.ts`. WhatsApp, Instagram, X, Telegram… mandan un robot a leer cada enlace. Solo esos robots reciben una página mínima con la foto, el título y el artista de `/work/:id`, `/u/:usuario` y `/p/:usuario`. Las personas y los buscadores reciben la web normal.
+- Lee con la clave pública: una obra en revisión, un artista expulsado o un portfolio privado dejan la tarjeta general. Un portfolio por enlace necesita su clave y lleva `noindex`.
+- Usa la copia ligera de la foto si existe. Poemas, canciones y vídeos sin portada llevan la imagen de MAKWIN.
+- Si algo falla, sale la página de siempre.
+- **Mientras `ESPERA_ACTIVA` sea `true` no actúa:** los enlaces enseñan la cuenta atrás.
 
 ---
 
@@ -87,7 +106,7 @@ Mientras `ESPERA_ACTIVA` sea `true` en `shared/lanzamiento.ts` (desde v1.1.45; `
 - **Qué sigue abierto:**
   - solo los archivos exactos de `OPEN_FILES` (iconos, imagen para compartir, `theme-boot.js` y `/espera/*`);
   - la copia nocturna (`/api/reports` con `CRON_SECRET`).
-- **Contador:** `LANZAMIENTO` en `middleware.ts`. Solo se enseña; la web sigue cerrada hasta poner `ESPERA_ACTIVA = false`.
+- **Contador:** `LANZAMIENTO` en `shared/lanzamiento.ts`. Solo se enseña; la web sigue cerrada hasta poner `ESPERA_ACTIVA = false`.
 - **Correos de cuenta:** `POST /api/auth-email` pasa sin pase (desde v1.1.40). Es el gancho de Supabase que manda los correos de confirmar cuenta y de nueva contraseña; comprueba la firma de Supabase él mismo. Antes la espera lo bloqueaba y esos correos no salían.
 - **Pista de la contraseña apagada** (desde v1.1.43): `PISTA_EN_VIDEOS = false` en `server/espera/pagina.ts`. La página no menciona la contraseña escondida en los vídeos ni enseña la casilla, porque aún no ha salido ningún vídeo con ella. El equipo entra con `/?acceso`, que enseña solo la casilla («Escribe la contraseña para entrar.»). Cuando salga el vídeo, se pone `true` (lo dice el dueño) y vuelve el texto de los vídeos. El enlace a TikTok va siempre debajo del recuadro de cuenta.
 - **Enlace de invitación** (desde v1.1.44): `www.makwin.art/?clave=<contraseña>` hace lo mismo que escribirla: mismo límite de intentos, misma cuenta de entradas y el mismo pase (24 horas desde v1.1.45). Después redirige (303) a la misma dirección sin la contraseña. Si la contraseña es mala, sale la sala de espera normal. Es para que el dueño invite a alguien a mano; quien tenga el enlace tiene la contraseña.

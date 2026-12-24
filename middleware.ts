@@ -3,6 +3,7 @@ import { DIA_SECONDS, ENTRADAS_KEY, FALLOS_KEY, diaMadrid } from './shared/entra
 import { next } from '@vercel/functions/middleware';
 import { paginaEspera, type CuentaConfig } from './server/espera/pagina';
 import { LEGAL_PATHS, paginaLegal } from './server/espera/legal';
+import { cardFor } from './server/compartir/tarjeta';
 import type { LegalDoc } from './client/lib/legal-texts';
 
 // The waiting room (v1.1.33). While it is on, makwin.art is closed: every address answers
@@ -309,7 +310,8 @@ function fromSchedule(req: Request, url: URL): boolean {
 }
 
 export default async function middleware(req: Request): Promise<Response> {
-  if (!ESPERA_ACTIVA) return next();
+  // Shared links show the work itself (v1.1.48). While the site is closed the countdown answers, as to anyone.
+  if (!ESPERA_ACTIVA) return (await cardFor(req, cuenta())) ?? next();
   const url = new URL(req.url);
   const path = url.pathname;
 

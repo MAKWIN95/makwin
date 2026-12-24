@@ -30,12 +30,12 @@ export function wordsFor(item: AppNotification, es: boolean): { title: string; d
     case 'work_held':
       return {
         title: es ? `«${work}» está en revisión` : `"${work}" is in review`,
-        detail: es ? 'No ha pasado los filtros automáticos. La revisaremos y te lo contaremos aquí.' : 'It did not pass the automatic filters. We will review it and tell you here.',
+        detail: es ? 'El filtro automático ha dudado, así que la mirará una persona. Te avisamos aquí.' : 'The automatic filter was not sure, so a person will look at it. We will tell you here.',
       };
     case 'work_approved':
       return {
         title: es ? `«${work}» ya está publicada` : `"${work}" is now published`,
-        detail: es ? 'La hemos revisado y ya puede verla todo el mundo.' : 'We have reviewed it and everyone can see it now.',
+        detail: es ? 'La hemos mirado y está todo bien. Ya cuelga en la galería.' : 'We have looked at it and all is well. It is up in the gallery.',
       };
     case 'work_rejected':
       return {
@@ -54,6 +54,8 @@ export function wordsFor(item: AppNotification, es: boolean): { title: string; d
       if (!item.actor) return { title: es ? `A ${number(people)} ${people === 1 ? 'persona le' : 'personas les'} ha gustado «${work}»` : `${number(people)} ${people === 1 ? 'person' : 'people'} liked "${work}"`, detail: '' };
       const name = item.actor.display_name || item.actor.username;
       const others = Math.max(people - 1, 0);
+      // The very first like a work ever gets is not just one more.
+      if (others === 0 && item.work?.like_count === 1) return { title: es ? `A ${name} le gusta «${work}»` : `${name} likes "${work}"`, detail: es ? 'Es su primer me gusta' : 'Its very first like' };
       if (others === 0) return { title: es ? `A ${name} le ha gustado «${work}»` : `${name} liked "${work}"`, detail: '' };
       if (others === 1) return { title: es ? `A ${name} y a otra persona les ha gustado «${work}»` : `${name} and 1 other liked "${work}"`, detail: '' };
       return { title: es ? `A ${name} y a ${number(others)} personas más les ha gustado «${work}»` : `${name} and ${number(others)} others liked "${work}"`, detail: '' };

@@ -77,7 +77,7 @@ export default function Notifications() {
             <div className="page-empty">
               <Bell className="w-10 h-10 text-[hsl(var(--muted-foreground))] mx-auto mb-3" />
               <p className="text-[hsl(var(--muted-foreground))] text-sm">
-                {es ? 'No tienes notificaciones. Aquí verás lo que pase con tus seguidores, tus obras y tu cuenta.' : 'No notifications. What happens with your followers, your works and your account will appear here.'}
+                {es ? 'Todo tranquilo por ahora. Cuando a alguien le guste una obra tuya o empiece a seguirte, lo verás aquí.' : 'All quiet for now. When someone likes a work of yours or starts following you, you will see it here.'}
               </p>
             </div>
           ) : (

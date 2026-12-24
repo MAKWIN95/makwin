@@ -354,7 +354,7 @@ export default function UploadWork() {
     } catch (err) {
       console.error('[UploadWork] Could not paint a photo:', err);
       setProgress(null);
-      notify(es ? 'No hemos podido preparar una de las fotos.' : 'We could not prepare one of the photos.');
+      notify(es ? 'Una de las fotos se nos ha resistido. Quítala y vuelve a añadirla.' : 'One of the photos would not open. Remove it and add it again.');
       return;
     }
     const files = [...finalPhotos, ...(media ? [media] : []), ...(cover ? [cover] : [])];
@@ -398,14 +398,15 @@ export default function UploadWork() {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       countEvent('obra-publicada', { tipo: workType, venta: sellable && isForSale ? 'sí' : 'no' });
       const { id } = await response.json();
-      navigate(`/work/${id}`);
+      // Its opening night waits there, for when the check has passed.
+      navigate(`/work/${id}`, { state: { estreno: true } });
     } catch (err: any) {
       console.error('[UploadWork] Could not publish:', err);
       setProgress(null);
       const tooBig = /exceeded|too large|payload/i.test(err?.message ?? '');
       notify(tooBig
         ? (es ? 'Algún archivo es demasiado grande.' : 'A file is too large.')
-        : (es ? 'No se pudo publicar. Comprueba tu conexión e inténtalo de nuevo.' : 'It could not be published. Check your connection and try again.'));
+        : (es ? 'Tu obra aún no se ha publicado, pero sigue aquí. Mira tu conexión y vuelve a darle a Publicar.' : 'Your work is not published yet, but it is still here. Check your connection and press Publish again.'));
     }
   };
 

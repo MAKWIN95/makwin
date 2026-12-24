@@ -167,7 +167,7 @@ export default function Following() {
           <div className="page-empty">
             <Heart className="w-10 h-10 text-[hsl(var(--muted-foreground))] mx-auto mb-3" />
             <p className="text-[hsl(var(--muted-foreground))] text-sm mb-4">
-              {currentLang === 'es' ? 'Aún no sigues a nadie, o los artistas que sigues no han publicado nada todavía.' : 'You are not following anyone yet, or they have not published anything yet.'}
+              {currentLang === 'es' ? 'Aquí saldrán las obras de los artistas que sigas. Encuentra a uno que te guste y síguelo.' : 'Works by the artists you follow will show up here. Find one you like and follow them.'}
             </p>
             <Link to="/" className="tap-area text-sm text-[hsl(var(--foreground))] underline underline-offset-2">
               {currentLang === 'es' ? 'Descubrir artistas →' : 'Discover artists →'}

@@ -12,6 +12,7 @@ import { useStarsBackground } from '@/hooks/use-stars-background';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import WorkCard from '@/components/WorkCard';
+import EmptyWall from '@/components/EmptyWall';
 import MasonryGrid, { type MasonryColumns } from '@/components/MasonryGrid';
 import ProfileWorksBar, { type WorksChoice } from '@/components/ProfileWorksBar';
 import type { TranslationKey } from '@/lib/i18n/translations';
@@ -592,14 +593,14 @@ export default function UserProfile() {
 
                 {/* Social Media Suggestion Banner */}
                 {isOwnProfile && !profile?.instagram_url && !profile?.tiktok_url && (
-                  <div className="profile-head-hint mt-4 phone:mt-2 p-4 phone:px-3 phone:py-2.5 phone:flex phone:items-center phone:justify-between phone:gap-3 rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-600 dark:text-blue-400 text-xs">
+                  <div className="profile-head-hint mt-4 phone:mt-2 p-4 phone:px-3 phone:py-2.5 phone:flex phone:items-center phone:justify-between phone:gap-3 rounded-lg bg-[hsl(var(--foreground)/0.04)] border border-[hsl(var(--foreground)/0.12)] text-[hsl(var(--muted-foreground))] text-xs">
                     <p className="font-medium mb-2 phone:mb-0">
-                      {es ? '🎵 Agrega tus redes sociales' : '🎵 Add your social media'}
+                      {es ? 'Enlaza tus redes' : 'Link your social media'}
                     </p>
                     <p className="mb-3 phone:hidden">
                       {es 
-                        ? 'Conecta tu Instagram o TikTok para que tus seguidores te encuentren más fácilmente.'
-                        : 'Connect your Instagram or TikTok so your followers can find you more easily.'}
+                        ? 'Pon tu Instagram o TikTok y quien descubra tu obra sabrá dónde seguirte.'
+                        : 'Add your Instagram or TikTok, so whoever finds your work knows where to follow you.'}
                     </p>
                     <button 
                       onClick={() => setEditing(true)}
@@ -616,18 +617,20 @@ export default function UserProfile() {
 
         {/* Works grid */}
         {works.length === 0 ? (
-          <div className="text-center py-20 border border-dashed border-[hsl(var(--border))] rounded-2xl">
-            <p className="text-[hsl(var(--muted-foreground))] text-sm">
-              {isOwnProfile
-                ? (es ? 'Aún no has publicado ninguna obra.' : "You haven't published any works yet.")
-                : (es ? 'Este artista aún no ha publicado obras.' : 'This artist has not published any works yet.')}
-            </p>
+          <EmptyWall
+            title={isOwnProfile
+              ? (es ? 'Tu pared está lista' : 'Your wall is ready')
+              : (es ? 'Aquí aún no cuelga nada' : 'Nothing is hanging here yet')}
+            text={isOwnProfile
+              ? (es ? 'Empieza por la obra que enseñarías primero.' : 'Start with the work you would show first.')
+              : (es ? 'Sigue a este artista y verás su primera obra en cuanto la suba.' : 'Follow this artist and you will see their first work as soon as it is up.')}
+          >
             {isOwnProfile && (
-              <Link to="/subir-obra" className="tap-area mt-4 inline-block text-sm text-[hsl(var(--foreground))] underline underline-offset-2">
-                {es ? 'Subir mi primera obra →' : 'Upload my first work →'}
+              <Link to="/subir-obra" className="glass-button glass-button--primary">
+                {es ? 'Colgar mi primera obra' : 'Hang my first work'}
               </Link>
             )}
-          </div>
+          </EmptyWall>
         ) : (
           <>
             <ProfileWorksBar choices={choices} value={shown} onChange={setView} />

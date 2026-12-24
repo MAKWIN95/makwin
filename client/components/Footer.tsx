@@ -22,7 +22,7 @@ export default function Footer() {
             © {currentYear} MAKWIN. {language === 'es' ? 'Todos los derechos reservados.' : 'All rights reserved.'} {APP_VERSION}
           </div>
           <div className="text-xs text-[hsl(var(--muted-foreground))] text-center">
-            {language === 'es' ? 'Arte real, experiencias reales, conexiones reales' : 'Real art, real experiences, real connections'}
+            {language === 'es' ? 'Todo tu arte, en un enlace.' : 'All your art, in one link.'}
           </div>
           <nav aria-label={language === 'es' ? 'Legal' : 'Legal'} className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-[hsl(var(--muted-foreground))]">
             {LEGAL_DOCS.map((doc) => (

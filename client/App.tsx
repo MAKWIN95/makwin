@@ -21,7 +21,6 @@ import GlobalStars from "./components/GlobalStars";
 
 // Pages
 import Landing from "./pages/Landing";
-import Home from "./pages/Home";
 import Gallery from "./pages/Gallery";
 import Merch from "./pages/Merch";
 import Marketplace from "./pages/Marketplace";
@@ -241,7 +240,6 @@ const RoutesWrapper = () => {
     <Routes>
       {/* Main: Gallery is now home, kept alive above */}
       <Route path="/" element={null} />
-      <Route path="/home" element={<Home />} />
       <Route path="/galeria" element={null} />
       <Route path="/merch" element={<Merch />} />
       <Route path="/marketplace" element={<Marketplace />} />
@@ -268,6 +266,7 @@ const RoutesWrapper = () => {
       <Route path="/beats/*" element={<BeatsPage />} />
 
       {/* Legacy redirects */}
+      <Route path="/home" element={<Navigate to="/" replace />} />
       <Route path="/enviar-obra" element={<Navigate to="/subir-obra" replace />} />
       <Route path="/obras-enviadas" element={<Navigate to="/" replace />} />
       <Route path="/admin" element={<Admin />} />

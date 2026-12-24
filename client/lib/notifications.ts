@@ -10,7 +10,7 @@ export interface AppNotification {
   created_at: string;
   amount?: number | null;
   actor: { username: string; display_name: string | null } | null;
-  work: { title: string; work_type: string; cover_url: string | null; file_url: string | null } | null;
+  work: { title: string; work_type: string; cover_url: string | null; file_url: string | null; like_count?: number | null } | null;
 }
 
 const CHECK_EVERY_MS = 2 * 60 * 1000;
@@ -48,7 +48,7 @@ export async function refreshUnread(userId: string | null) {
 export async function loadNotifications(userId: string): Promise<AppNotification[]> {
   const { data, error } = await supabase
     .from('notifications')
-    .select('*, actor:profiles!notifications_actor_id_fkey(username, display_name), work:works!notifications_work_id_fkey(title, work_type, cover_url, file_url)')
+    .select('*, actor:profiles!notifications_actor_id_fkey(username, display_name), work:works!notifications_work_id_fkey(title, work_type, cover_url, file_url, like_count)')
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(50);

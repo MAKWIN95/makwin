@@ -15,7 +15,7 @@ import { prefetchOwnProfile } from '@/lib/profile-cache';
 // slides away on pages that need the whole screen or have their own bar at the bottom.
 
 /** Pages without the bar: their own bottom bar, sign-in steps, or pages made to be sent to others. */
-const AWAY = ['/login', '/registro', '/reset-password', '/completar-perfil', '/p/', '/beats', '/home'];
+const AWAY = ['/login', '/registro', '/reset-password', '/completar-perfil', '/p/', '/beats'];
 
 type Tab = {
   key: string;
