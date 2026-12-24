@@ -2,8 +2,10 @@
 // No inline script or style (the site's security rules forbid them): the look is in
 // /espera/espera.css and the countdown and password box in /espera/espera.js.
 
-const BOLT =
-  '<svg class="bolt" viewBox="0 0 100 100" aria-hidden="true"><path d="M12.91 84 L33.61 31.3 L54.62 73.32 L66.99 45.5 L60.91 100 L60.91 100 L87.09 0 L77.67 0 L55.19 38.68 L35.85 0 L25.85 0 L12.91 84 Z" fill="currentColor" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" transform="translate(50 50) scale(0.9) translate(-50.3 -42.8)"/></svg>';
+import { MARK_CENTRE, MARK_PATH, MARK_STROKE } from '../../shared/logo';
+
+const MARK =
+  `<svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><path d="${MARK_PATH}" fill="currentColor" stroke="currentColor" stroke-width="${MARK_STROKE}" stroke-linejoin="round" transform="translate(${50 - MARK_CENTRE.x} ${50 - MARK_CENTRE.y})"/></svg>`;
 
 // Google's coloured G, the same as on the site's own sign-in button.
 const GOOGLE_G =
@@ -129,14 +131,14 @@ export function paginaEspera(launchIso: string, cuenta: CuentaConfig | null = nu
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://www.makwin.art/" />
 <meta property="og:locale" content="es_ES" />
-<meta property="og:image" content="https://www.makwin.art/compartir.png?v=2" />
+<meta property="og:image" content="https://www.makwin.art/compartir.png?v=3" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:image" content="https://www.makwin.art/compartir.png?v=2" />
-<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
-<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<meta name="twitter:image" content="https://www.makwin.art/compartir.png?v=3" />
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48" />
+<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3" />
 <link rel="manifest" href="/manifest.json" />
 <link rel="preload" href="/espera/inter-800.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="/espera/espera.css" />
@@ -144,7 +146,7 @@ export function paginaEspera(launchIso: string, cuenta: CuentaConfig | null = nu
 </head>
 <body>
 <main class="room" data-launch="${launchIso}"${cuenta ? ` data-sb-url="${attr(cuenta.url)}" data-sb-key="${attr(cuenta.key)}"` : ''}>
-  <header class="brand">${BOLT}<span class="name">makwin</span></header>
+  <header class="brand">${MARK}<span class="name">makwin</span></header>
 
   <section class="count" aria-live="off">
     <p class="kicker">Abrimos en</p>

@@ -51,7 +51,7 @@ body {
 @keyframes arrive { to { opacity: 1; transform: none; } }
 
 .brand { display: flex; align-items: center; gap: 12px; }
-.bolt { width: 34px; height: 34px; color: var(--ink); }
+.mark { width: 34px; height: 34px; color: var(--ink); }
 .name { font-weight: 800; font-size: 34px; letter-spacing: -0.03em; line-height: 1; }
 
 .kicker {

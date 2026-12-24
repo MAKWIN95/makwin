@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Check, Download, Link2, Loader2, Share2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Work } from '@/lib/supabase';
-import { SealBolt } from '@/components/FirstWorkSeal';
+import { SealMark } from '@/components/FirstWorkSeal';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 import { track as countEvent } from '@/lib/analytics';
 import { poemFontStyle } from '@/lib/poem-fonts';
@@ -150,7 +150,7 @@ export default function Inauguracion({ work, artist, fresh, es, onClose }: {
         {(picture || poem) && <p className="estreno-title">{work.title}</p>}
         <p className="estreno-by">{artist.display_name || `@${artist.username}`}</p>
         {first && (
-          <p className="estreno-seal"><SealBolt className="h-3.5 w-3.5" />{es ? 'Primeras obras' : 'First works'}</p>
+          <p className="estreno-seal"><SealMark className="h-3.5 w-3.5" />{es ? 'Primeras obras' : 'First works'}</p>
         )}
       </div>
       <div className="estreno-actions">

@@ -155,7 +155,7 @@ function pageFor(card: Card): string {
   const description = escape(card.description);
   const url = escape(SITE + card.path);
   // Without a picture of its own (a poem, a song with no cover) it keeps MAKWIN's.
-  const image = escape(card.image ?? `${SITE}/compartir.png?v=2`);
+  const image = escape(card.image ?? `${SITE}/compartir.png?v=3`);
   const size = card.image ? '' : '\n<meta property="og:image:width" content="1200" />\n<meta property="og:image:height" content="630" />';
   return `<!doctype html>
 <html lang="es">

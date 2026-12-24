@@ -1,5 +1,5 @@
 import type { EsperaStats } from '@shared/entradas';
-import { SealBolt } from '@/components/FirstWorkSeal';
+import { SealMark } from '@/components/FirstWorkSeal';
 
 // The early-access numbers at the top of the admin panel (v1.1.42): how many people have got in
 // with the password, day by day, so it is clear whether it is being found or a hint is needed.
@@ -23,7 +23,7 @@ export default function AdminEspera({ stats }: { stats: EsperaStats }) {
     <section className="espera-stats mb-8 rounded-2xl border border-[rgba(120,120,120,0.25)] p-5 sm:p-6" aria-label="Acceso anticipado">
       <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.12em] text-[hsl(var(--muted-foreground))]">
         <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[hsl(var(--foreground))] text-[hsl(var(--background))]">
-          <SealBolt className="h-3 w-3" />
+          <SealMark className="h-3 w-3" />
         </span>
         Acceso anticipado
       </div>

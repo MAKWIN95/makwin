@@ -1,5 +1,5 @@
 import type { Work } from '@/lib/supabase';
-import { SEAL_BOLT_PATH } from '@/components/FirstWorkSeal';
+import { MARK_CENTRE, MARK_PATH, MARK_STROKE } from '@shared/logo';
 import { loadPoemFont, poemFont } from '@/lib/poem-fonts';
 import { esPrimeraObra } from '@shared/lanzamiento';
 
@@ -140,9 +140,14 @@ function drawSeal(c: CanvasRenderingContext2D, y: number, words: string) {
   c.save();
   c.translate(x + 36, y + h / 2);
   c.scale(0.27, 0.27);
-  c.translate(-50.3, -42.8);
+  c.translate(-MARK_CENTRE.x, -MARK_CENTRE.y);
   c.fillStyle = '#0E0E0F';
-  c.fill(new Path2D(SEAL_BOLT_PATH));
+  c.strokeStyle = '#0E0E0F';
+  c.lineWidth = MARK_STROKE;
+  c.lineJoin = 'round';
+  const mark = new Path2D(MARK_PATH);
+  c.fill(mark);
+  c.stroke(mark);
   c.restore();
   c.fillStyle = '#0E0E0F';
   c.textAlign = 'left';

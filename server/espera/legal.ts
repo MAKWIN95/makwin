@@ -53,8 +53,8 @@ export function paginaLegal(doc: LegalDoc, owner: LegalOwner): string {
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${esc(text.title)} · makwin</title>
 <meta name="robots" content="noindex" />
-<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
-<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48" />
+<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml" />
 <link rel="stylesheet" href="/espera/espera.css" />
 <script src="/theme-boot.js"></script>
 </head>

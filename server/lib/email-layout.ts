@@ -1,5 +1,5 @@
 // The one visual language of every MAKWIN email: white, editorial, generous
-// spacing and the bolt as a text glyph, so nothing depends on remote images.
+// spacing and the name as plain text, so nothing depends on remote images.
 // Table-based with inline styles because that is all Gmail and Outlook keep.
 
 export type EmailLanguage = 'es' | 'en';
@@ -120,7 +120,7 @@ function renderHtml(content: EmailContent, esc: Escape): string {
 <tr><td align="center">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
 <tr><td class="mk-pad" style="padding:56px 48px 40px;">
-<span style="font-family:${SERIF};font-size:22px;line-height:1;color:${INK};">&#991;</span><span style="padding-left:10px;font-family:${SANS};font-size:13px;font-weight:700;letter-spacing:0.32em;color:${INK};">MAKWIN</span>
+<span style="font-family:${SANS};font-size:13px;font-weight:700;letter-spacing:0.32em;color:${INK};">MAKWIN</span>
 </td></tr>
 <tr><td class="mk-pad" style="padding:0 48px 24px;">
 <h1 class="mk-title" style="margin:0 0 24px;font-family:${SERIF};font-size:30px;font-weight:400;line-height:1.25;letter-spacing:-0.01em;color:${INK};">${esc(content.title)}</h1>
