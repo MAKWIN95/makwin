@@ -48,8 +48,6 @@ function useRatios(works: Work[]): Record<string, number> {
   return ratios;
 }
 
-const between = (a: number, b: number, amount: number) => a + (b - a) * amount;
-
 export default function CanvasStage({ works, onFront }: { works: Work[]; onFront?: (work: Work) => void }) {
   const { language } = useI18n();
   const es = language === 'es';
@@ -84,7 +82,7 @@ export default function CanvasStage({ works, onFront }: { works: Work[]; onFront
     const ratio = ratios[id];
     if (!ratio || !size.height) return null;
     const tallest = size.height * 0.86;
-    const widest = Math.min(size.width * 0.56, size.height * 1.42);
+    const widest = Math.min(size.width * 0.5, size.height * 1.42);
     const height = Math.min(tallest, widest / ratio);
     return { width: height * ratio, height };
   };
@@ -105,8 +103,8 @@ export default function CanvasStage({ works, onFront }: { works: Work[]; onFront
       const far = Math.abs(away);
       const side = Math.sign(away);
       const near = Math.min(far, 1);
-      // Turned a little even in front, so its depth is seen; the ones beside look towards it.
-      const turn = side < 0 ? between(27, 42, near) : between(27, -42, near);
+      // The one in front looks straight at you; the ones beside turn away, their outer edge further back.
+      const turn = side * near * 40;
       const x = side * (Math.min(far, 1) * step + Math.max(0, far - 1) * step * 0.72);
       const z = -Math.min(far, 3) * size.height * 0.42;
       canvas.style.transform = `translate(-50%, -50%) translate3d(${x}px, 0, ${z}px) rotateY(${turn}deg)`;
