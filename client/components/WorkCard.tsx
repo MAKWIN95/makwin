@@ -28,6 +28,8 @@ interface Props {
   onSaveToggle?: (workId: string, saved: boolean) => void;
   onWorkChange?: () => void;
   onWorkDeleted?: () => Promise<void>;
+  /** Only the work, with no title or buttons under it (a profile's own wall). */
+  bare?: boolean;
 }
 
 const WORK_TYPE_ICONS: Record<string, string> = {
@@ -38,7 +40,7 @@ const WORK_TYPE_ICONS: Record<string, string> = {
   video: '🎬',
 };
 
-export default function WorkCard({ work: givenWork, priorityImage = false, imageDimensions, onLikeToggle, onSaveToggle, onWorkChange, onWorkDeleted }: Props) {
+export default function WorkCard({ work: givenWork, priorityImage = false, imageDimensions, onLikeToggle, onSaveToggle, onWorkChange, onWorkDeleted, bare = false }: Props) {
   const { user } = useAuth();
   const { language: currentLang } = useI18n();
   const navigate = useNavigate();
@@ -225,7 +227,7 @@ export default function WorkCard({ work: givenWork, priorityImage = false, image
             onLoad={() => setImageLoaded(true)}
           />
         ) : isPoem ? (
-          <div className="flex min-h-48 w-full items-center justify-center p-6">
+          <div className={`flex min-h-48 w-full items-center justify-center p-6 ${bare ? 'work-art rounded-2xl bg-[hsl(var(--foreground)/0.06)]' : ''}`}>
             <p style={poemFontId ? poemFontStyle(poemFontId, 0.875) : undefined} className="text-center text-[hsl(var(--foreground))] text-sm font-light whitespace-pre-line leading-relaxed line-clamp-6">
               &quot;{work.description}&quot;
             </p>
@@ -248,14 +250,16 @@ export default function WorkCard({ work: givenWork, priorityImage = false, image
           </span>
         )}
         {/* Uploaded before the opening: one of the first works, for ever. */}
-        {esPrimeraObra(work.created_at) && (!work.status || work.status === 'published') && (
+        {!bare && esPrimeraObra(work.created_at) && (!work.status || work.status === 'published') && (
           <FirstWorkSeal es={es} className="absolute top-2 left-2 z-10" />
         )}
         <LikeBurst count={likeBursts} className="absolute" />
         </div>
       </div>
 
-      <div className="transition-transform duration-300 ease-out group-hover:translate-y-0.5 group-focus-within:translate-y-0.5">
+      {/* On its own, a song or a video without a cover still needs its name. */}
+      {bare && !hasImage && !isPoem && <p className="mt-1.5 px-1 text-sm font-medium truncate text-[hsl(var(--foreground))]">{work.title}</p>}
+      {!bare && <div className="transition-transform duration-300 ease-out group-hover:translate-y-0.5 group-focus-within:translate-y-0.5">
         {/* Title with the two quick actions, artist right under it */}
         <div className="mt-2 px-1">
           <div className="flex items-center justify-between gap-2">
@@ -297,7 +301,7 @@ export default function WorkCard({ work: givenWork, priorityImage = false, image
             <span className="block leading-tight truncate text-xs text-[hsl(var(--muted-foreground))]">{es ? 'Usuario no encontrado' : 'User not found'}</span>
           )}
         </div>
-      </div>
+      </div>}
 
     </div>
 

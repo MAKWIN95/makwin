@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, CheckCircle2, ChevronDown, Heart, Loader2, UserPlus } from 'lucide-react';
+import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 import { useI18n } from '@/lib/i18n';
@@ -10,14 +11,31 @@ import { ICONS, linkFor, pictureOf, whenFor, wordsFor } from '@/lib/notification
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import GuestActions from '@/components/GuestActions';
-import PageTitle from '@/components/PageTitle';
+import AppHead from '@/components/AppHead';
+import { useFollow } from '@/lib/FollowContext';
 import { smallImage } from '@/lib/small-photo';
+import { rememberOpening } from '@/lib/work-opening';
 
-// The notifications (v1.1.38): clear glass over the stars and a short row each, like the
-// rest of the site. What is new comes first, then this week; everything older folds into
-// one row («Anteriores») that opens when you want it, like TikTok, so it never gets in the way.
+// «Novedades» (v1.1.50): on top, your works that were liked this week, to slide through; under
+// them the people, one row each with their face, today first and then the week. Everything older
+// folds into one row («Anteriores») that opens when you want it, so it never gets in the way.
 
 const WEEK_MS = 7 * 86400000;
+
+interface LikedWork { id: string; title: string; picture: string | null; likes: number }
+
+/** Your works with likes this week, the most liked first. Each notice says how many people it is about. */
+function likedThisWeek(items: AppNotification[]): LikedWork[] {
+  const works = new Map<string, LikedWork>();
+  items.forEach((item) => {
+    if (item.kind !== 'work_liked' || !item.work_id || !item.work) return;
+    if (Date.now() - new Date(item.created_at).getTime() >= WEEK_MS) return;
+    const known = works.get(item.work_id) ?? { id: item.work_id, title: item.work.title, picture: pictureOf(item), likes: 0 };
+    known.likes += item.amount ?? 1;
+    works.set(item.work_id, known);
+  });
+  return [...works.values()].sort((a, b) => b.likes - a.likes);
+}
 
 export default function Notifications() {
   const { guest } = useRequireAuth({ guests: true });
@@ -48,23 +66,22 @@ export default function Notifications() {
   }, [user?.id]);
 
   const now = Date.now();
-  const fresh = items?.filter((item) => !item.read_at) ?? [];
-  const week = items?.filter((item) => item.read_at && now - new Date(item.created_at).getTime() < WEEK_MS) ?? [];
-  const older = items?.filter((item) => item.read_at && now - new Date(item.created_at).getTime() >= WEEK_MS) ?? [];
-  // With nothing newer, the old ones are all there is: shown open.
-  const showOlder = olderOpen || (fresh.length === 0 && week.length === 0);
+  const midnight = new Date().setHours(0, 0, 0, 0);
+  const at = (item: AppNotification) => new Date(item.created_at).getTime();
+  const today = items?.filter((item) => at(item) >= midnight) ?? [];
+  const week = items?.filter((item) => at(item) < midnight && now - at(item) < WEEK_MS) ?? [];
+  const older = items?.filter((item) => at(item) < midnight && now - at(item) >= WEEK_MS) ?? [];
+  // With nothing newer the old ones are all there is; and what was not seen yet is never folded away.
+  const showOlder = olderOpen || older.some((item) => !item.read_at);
+  const liked = useMemo(() => likedThisWeek(items ?? []), [items]);
 
   return (
     <div className="min-h-screen bg-[hsl(var(--background))] relative">
       <div id="notifications-stars-background" className="absolute inset-0 z-0 stars-background" />
       <div className="relative z-10">
-        <Header showSearchCentered hideSearch breadcrumb={es ? 'Notificaciones' : 'Notifications'} />
-        <main className="max-w-2xl mx-auto px-4 sm:px-8 pt-5 pb-10 phone:pt-3 page-enter">
-          <PageTitle
-            icon={<Bell />}
-            title={es ? 'Notificaciones' : 'Notifications'}
-            subtitle={es ? 'Lo que pasa con tus obras, tus seguidores y tu cuenta' : 'What happens with your works, your followers and your account'}
-          />
+        <div className="contents phone:hidden"><Header showSearchCentered hideSearch breadcrumb={es ? 'Novedades' : 'News'} /></div>
+        <main className="app-page max-w-2xl mx-auto px-4 sm:px-8 pb-10 page-enter">
+          <AppHead title={es ? 'Novedades' : 'News'} />
 
           {guest ? (
             <GuestView es={es} />
@@ -85,13 +102,36 @@ export default function Notifications() {
             </div>
           ) : (
             <div className="notif-sections">
-              {fresh.length > 0 && <Section title={es ? 'Nuevas' : 'New'} items={fresh} es={es} language={language} />}
-              {week.length > 0 && <Section title={es ? 'Esta semana' : 'This week'} items={week} es={es} language={language} delay={fresh.length} />}
+              {liked.length > 0 && (
+                <section className="notif-section">
+                  <h2 className="notif-section-title">{es ? 'Tus obras esta semana' : 'Your works this week'}</h2>
+                  <ul className="liked-strip thumb-strip">
+                    {liked.map((work, i) => (
+                      <li key={work.id} style={{ ['--i' as string]: Math.min(i, 8) }}>
+                        <Link
+                          to={`/work/${work.id}`}
+                          onClick={(event) => rememberOpening(work.id, event.currentTarget.querySelector('.liked-picture'))}
+                          aria-label={es ? `${work.title}: ${work.likes} me gusta` : `${work.title}: ${work.likes} likes`}
+                          className="ios-press"
+                        >
+                          <span className="liked-picture">
+                            {work.picture ? <img {...smallImage(work.picture)} alt="" loading="lazy" decoding="async" draggable={false} /> : <span className="liked-words">{work.title}</span>}
+                            <span className="liked-count"><Heart />{work.likes.toLocaleString(es ? 'es-ES' : 'en-US')}</span>
+                          </span>
+                          <span className="liked-title">{work.title}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {today.length > 0 && <Section title={es ? 'Hoy' : 'Today'} items={today} es={es} language={language} delay={1} />}
+              {week.length > 0 && <Section title={es ? 'Esta semana' : 'This week'} items={week} es={es} language={language} delay={today.length + 1} />}
               {older.length > 0 && (
-                fresh.length === 0 && week.length === 0 ? (
+                today.length === 0 && week.length === 0 ? (
                   <Section title={es ? 'Anteriores' : 'Earlier'} items={older} es={es} language={language} />
                 ) : (
-                  <section className="notif-section" style={{ ['--i' as string]: Math.min(fresh.length + week.length, 10) }}>
+                  <section className="notif-section" style={{ ['--i' as string]: Math.min(today.length + week.length, 10) }}>
                     <button
                       type="button"
                       className="notif-list notif-older"
@@ -182,22 +222,69 @@ function Row({ item, index, es, language }: { item: AppNotification; index: numb
   const picture = pictureOf(item);
   const when = whenFor(item.created_at, language);
   const warm = item.kind === 'work_liked' || item.kind === 'work_milestone';
+  const actor = item.actor;
+  const words = withNamesInBold(title, [actor?.display_name || actor?.username, item.work?.title ?? item.title]);
+  const follower = item.kind === 'new_follower' && actor?.id ? actor.id : null;
 
-  const body = (
-    <>
-      <span className={`notif-icon ${warm ? 'notif-icon-warm' : ''}`}><Icon /></span>
-      <span className="min-w-0 flex-1">
-        <span className="notif-title">{title}</span>
-        <span className="notif-meta">{detail ? `${detail} · ${when}` : when}</span>
-      </span>
-      {picture && <img {...smallImage(picture)} alt="" loading="lazy" decoding="async" draggable={false} className="notif-picture" />}
-      {!item.read_at && <span aria-label={es ? 'Nueva' : 'New'} className="notif-dot" />}
-    </>
-  );
-  const look = `notif-body ${item.read_at ? '' : 'notif-body-new'}`;
   return (
-    <li className="notif-row" style={{ ['--i' as string]: Math.min(index, 12) }}>
-      {to ? <Link to={to} className={look}>{body}</Link> : <div className={look}>{body}</div>}
+    <li className={`notif-row ${item.read_at ? '' : 'notif-row-new'}`} style={{ ['--i' as string]: Math.min(index, 12) }}>
+      <div className="notif-body">
+        {actor ? (
+          <span className="notif-face">
+            {actor.avatar_url
+              ? <img src={actor.avatar_url} referrerPolicy="no-referrer" alt="" loading="lazy" decoding="async" />
+              : <span>{(actor.display_name || actor.username).charAt(0).toUpperCase()}</span>}
+            <span className={`notif-badge ${warm ? 'notif-badge-warm' : ''}`}><Icon /></span>
+          </span>
+        ) : (
+          <span className={`notif-icon ${warm ? 'notif-icon-warm' : ''}`}><Icon /></span>
+        )}
+        <span className="min-w-0 flex-1">
+          {/* The link covers the whole row; the button beside it stays its own. */}
+          {to ? <Link to={to} className="notif-title notif-link">{words}</Link> : <span className="notif-title">{words}</span>}
+          <span className="notif-meta">{!item.read_at && <span className="sr-only">{es ? 'Nueva. ' : 'New. '}</span>}{detail && !follower ? `${detail} · ${when}` : when}</span>
+        </span>
+        {follower && <FollowBack id={follower} es={es} />}
+        {picture && <img {...smallImage(picture)} alt="" loading="lazy" decoding="async" draggable={false} className="notif-picture" />}
+      </div>
     </li>
+  );
+}
+
+/** The person and the work stand out from the rest of the sentence. */
+function withNamesInBold(sentence: string, names: (string | null | undefined)[]): ReactNode {
+  let parts: ReactNode[] = [sentence];
+  names.forEach((name, n) => {
+    if (!name) return;
+    parts = parts.flatMap((part): ReactNode[] => {
+      if (typeof part !== 'string') return [part];
+      const at = part.indexOf(name);
+      return at < 0 ? [part] : [part.slice(0, at), <b key={n}>{name}</b>, part.slice(at + name.length)];
+    });
+  });
+  return parts;
+}
+
+/** Following back without leaving the page. */
+function FollowBack({ id, es }: { id: string; es: boolean }) {
+  const { isFollowing, setFollowing } = useFollow();
+  const [busy, setBusy] = useState(false);
+  const following = isFollowing(id);
+  const toggle = async (event: MouseEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    try {
+      await setFollowing(id, !following);
+    } catch {
+      toast.error(es ? 'No se pudo actualizar. Inténtalo de nuevo.' : 'Could not update. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button type="button" onClick={toggle} aria-pressed={following} className={`notif-follow tap-area pill-button pill-button--small ios-press ${following ? '' : 'pill-button--main'}`}>
+      {following ? (es ? 'Siguiendo' : 'Following') : (es ? 'Seguir' : 'Follow')}
+    </button>
   );
 }

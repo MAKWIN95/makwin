@@ -57,9 +57,11 @@
 
 ## 🔔 Siguiendo, Guardados y Notificaciones (desde v1.1.38)
 
-- Las tres páginas empiezan igual, con `client/components/PageTitle.tsx`, en una sola línea pequeña (desde v1.1.39): icono pequeño, el nombre de la página, un punto y qué hay («Siguiendo · Las obras de los artistas que sigues»). Así sabes dónde estás aunque hayas llegado tocando un icono sin palabras.
-- Siguiendo y Guardados usan la misma rejilla que la galería (2 columnas en el móvil) y el mismo aviso cuando no hay nada (`.page-empty`).
-- **Notificaciones** (`client/pages/Notifications.tsx`): cristal transparente sobre las estrellas y una fila corta por aviso (icono, texto en 2 líneas como mucho, quién o qué y cuándo en una sola línea).
+- **Páginas como de app (desde v1.1.50):** perfil, Novedades, Siguiendo y Nueva obra. En el móvil no llevan la barra de arriba: empiezan con `client/components/AppHead.tsx` (título grande y un botón a la derecha). `phone-only` esconde en el ordenador lo que ya está en la barra.
+- **Perfil:** `CanvasStage.tsx` son las obras como lienzos 3D que se deslizan (lado fino, difuminado y con esquinas suaves: nunca debe parecer una caja). Debajo, una línea con nombre, «Portfolio» y el lápiz; `WorkChips.tsx` filtra.
+- **Siguiendo:** por artista (`ArtistWall.tsx`). `client/lib/fit-wall.ts` decide el reparto según la forma de cada obra: prueba todas las combinaciones y elige la que menos corta; si una no cabe, va entera sobre su propio difuminado. `picture-ratio.ts` mide las imágenes antes de colgarlas.
+- **Nueva obra:** fotos de objetos 3D en `client/assets/nueva-obra/`, cada una en versión oscura y clara.
+- **Novedades** (`client/pages/Notifications.tsx`): arriba, las obras propias con me gusta de los últimos 7 días; debajo, Hoy, Esta semana y Anteriores, una fila por aviso con la cara de la persona. Guardados sigue con `PageTitle.tsx`.
   - Van por grupos: «Nuevas» (sin leer), «Esta semana» y, plegadas en una sola fila, «Anteriores» (más de 7 días), que se abre al tocarla, como en TikTok.
   - Si solo hay antiguas, salen abiertas.
   - No se pueden borrar: el dueño lo descartó.

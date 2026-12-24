@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Camera, Check, ChevronLeft, Clapperboard, Feather, ImagePlus, Images, Loader2, Mic, Music, X } from 'lucide-react';
+import { Check, ChevronLeft, CircleHelp, Clapperboard, ImagePlus, Images, Loader2, Mic, Music, X } from 'lucide-react';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 import { prepareImage, readImage } from '@/lib/compress-image';
 import { DEFAULT_FRAME, framePhoto, frameRatio, needsFraming, NO_EDIT, type FrameStyle, type PhotoEdit } from '@/lib/frame-photo';
@@ -14,6 +14,17 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import AuthModal from '@/components/AuthModal';
 import GuestActions from '@/components/GuestActions';
+import AppHead from '@/components/AppHead';
+import photosDark from '@/assets/nueva-obra/fotos-oscuro.webp';
+import photosLight from '@/assets/nueva-obra/fotos-claro.webp';
+import cameraDark from '@/assets/nueva-obra/camara-oscuro.webp';
+import cameraLight from '@/assets/nueva-obra/camara-claro.webp';
+import poemDark from '@/assets/nueva-obra/poema-oscuro.webp';
+import poemLight from '@/assets/nueva-obra/poema-claro.webp';
+import poemWideDark from '@/assets/nueva-obra/poema-ancho-oscuro.webp';
+import poemWideLight from '@/assets/nueva-obra/poema-ancho-claro.webp';
+import videoDark from '@/assets/nueva-obra/video-oscuro.webp';
+import videoLight from '@/assets/nueva-obra/video-claro.webp';
 import PhotoEditor from '@/components/PhotoEditor';
 import UploadThumbs, { type UploadMedia } from '@/components/UploadThumbs';
 import { Switch } from '@/components/ui/switch';
@@ -436,7 +447,8 @@ export default function UploadWork() {
 
   return (
     <div className="min-h-screen bg-[hsl(var(--background))]">
-      <Header hideSearch />
+      {/* On a phone, choosing what to upload is an app-like page; once chosen, the bar is back. */}
+      <div className={kind ? 'contents' : 'contents phone:hidden'}><Header hideSearch /></div>
       <input
         ref={pickInput}
         type="file"
@@ -467,34 +479,33 @@ export default function UploadWork() {
               onDrop={handleDrop}
               className={cn('create-start mx-auto max-w-2xl', dragOver && 'create-start--over')}
             >
-              <div className="create-head">
-                <h1>{es ? 'Nueva obra' : 'New work'}</h1>
-                <p>{es ? '¿Qué quieres compartir hoy?' : 'What would you like to share today?'}</p>
-              </div>
+              <AppHead title={es ? 'Nueva obra' : 'New work'}>
+                <button type="button" className="ios-press" onClick={() => setShowRules(true)} aria-haspopup="dialog" aria-label={es ? '¿Qué puedo subir?' : 'What can I share?'}>
+                  <CircleHelp />
+                </button>
+              </AppHead>
 
-              <button type="button" onClick={() => pickInput.current?.click()} className="create-tile create-tile--main" style={{ ['--i' as string]: 0 }}>
-                <span className="create-tile-art" aria-hidden="true">
-                  <span /><span /><span><Images strokeWidth={1.5} /></span>
-                </span>
-                <span className="create-tile-words">
-                  <span className="create-tile-title">{es ? 'Galería' : 'Gallery'}</span>
-                  <span className="create-tile-sub">{es ? `Fotos de tu obra (hasta ${MAX_PHOTOS})` : `Photos of your work (up to ${MAX_PHOTOS})`}</span>
-                </span>
-              </button>
-
-              <div className="create-row">
+              {/* Our own objects, photographed in 3D (v1.1.50), each on its light and its dark table. */}
+              <div className="create-tiles">
+                <button type="button" onClick={() => pickInput.current?.click()} className="create-tile create-tile--photos" style={{ ['--i' as string]: 0 }}>
+                  <TilePicture dark={photosDark} light={photosLight} />
+                  <span className="create-tile-title">{es ? 'Fotos de tu obra' : 'Photos of your work'}</span>
+                  <span className="create-tile-sub">{es ? `Hasta ${MAX_PHOTOS}` : `Up to ${MAX_PHOTOS}`}</span>
+                </button>
                 <button type="button" onClick={() => cameraInput.current?.click()} className="create-tile create-tile-camera" style={{ ['--i' as string]: 1 }}>
-                  <Camera strokeWidth={1.5} />
+                  <TilePicture dark={cameraDark} light={cameraLight} />
                   <span className="create-tile-title">{es ? 'Cámara' : 'Camera'}</span>
                 </button>
-                <button type="button" onClick={startPoem} className="create-tile" style={{ ['--i' as string]: 2 }}>
-                  <Feather strokeWidth={1.5} />
+                <button type="button" onClick={startPoem} className="create-tile create-tile--poem" style={{ ['--i' as string]: 2 }}>
+                  <TilePicture dark={poemDark} light={poemLight} className="create-tile-tall" />
+                  <TilePicture dark={poemWideDark} light={poemWideLight} className="create-tile-wide" />
                   <span className="create-tile-title">{es ? 'Poema' : 'Poem'}</span>
                 </button>
                 {/* Cinema, not everyday clips: the rules show up with the video itself (v1.1.46). */}
-                <button type="button" onClick={() => startVideoInput.current?.click()} className="create-tile" style={{ ['--i' as string]: 3 }}>
-                  <Clapperboard strokeWidth={1.5} />
+                <button type="button" onClick={() => startVideoInput.current?.click()} className="create-tile create-tile--video" style={{ ['--i' as string]: 3 }}>
+                  <TilePicture dark={videoDark} light={videoLight} />
                   <span className="create-tile-title">{es ? 'Vídeo' : 'Video'}</span>
+                  <span className="create-tile-sub">{es ? 'Corto, videoclip o videoarte' : 'Short film, music video or video art'}</span>
                 </button>
               </div>
 
@@ -838,6 +849,16 @@ export default function UploadWork() {
       {showRules && <WhatToUploadSheet onClose={closeRules} />}
       <Footer />
     </div>
+  );
+}
+
+/** A tile's object on both tables, dark and light: changing the theme melts one into the other. */
+function TilePicture({ dark, light, className }: { dark: string; light: string; className?: string }) {
+  return (
+    <span className={cn('create-tile-picture', className)} aria-hidden="true">
+      <img src={dark} alt="" className="create-tile-dark" decoding="async" draggable={false} />
+      <img src={light} alt="" className="create-tile-light" decoding="async" draggable={false} />
+    </span>
   );
 }
 

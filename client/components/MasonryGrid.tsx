@@ -46,6 +46,8 @@ interface Props<T> {
   getKey: (item: T) => string;
   renderItem: (item: T, index: number) => ReactNode;
   className?: string;
+  /** Room between columns. */
+  gap?: string;
 }
 
 /**
@@ -56,15 +58,15 @@ interface Props<T> {
  * effect changes, which pushed the footer down or teleported cards to another
  * column. Separate columns keep hover effects from affecting the layout at all.
  */
-export default function MasonryGrid<T>({ items, columns, getKey, renderItem, className = '' }: Props<T>) {
+export default function MasonryGrid<T>({ items, columns, getKey, renderItem, className = '', gap = '1rem' }: Props<T>) {
   const count = useColumnCount(columns);
   const shares = Math.min(count, Math.max(items.length, FEWEST_SHARES));
   const grid = Array.from({ length: Math.min(shares, Math.max(items.length, 1)) }, () => [] as { item: T; index: number }[]);
   items.forEach((item, index) => grid[index % grid.length].push({ item, index }));
-  const columnWidth = `calc((100% - ${shares - 1}rem) / ${shares})`;
+  const columnWidth = `calc((100% - ${shares - 1} * ${gap}) / ${shares})`;
 
   return (
-    <div className={`flex items-start justify-center gap-4 ${className}`}>
+    <div className={`flex items-start justify-center ${className}`} style={{ gap }}>
       {grid.map((column, columnIndex) => (
         <div key={columnIndex} className="flex min-w-0 flex-col" style={{ flex: `0 0 ${columnWidth}` }}>
           {column.map(({ item, index }) => (

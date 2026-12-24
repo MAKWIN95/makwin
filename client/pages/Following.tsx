@@ -1,24 +1,24 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { supabase, Work } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthContext';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import WorkCard from '@/components/WorkCard';
+import ArtistWall, { byArtist } from '@/components/ArtistWall';
 import MasonryGrid, { type MasonryColumns } from '@/components/MasonryGrid';
-import { Loader2, Heart } from 'lucide-react';
+import { Loader2, Heart, Search } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useWorks } from '@/lib/WorksContext';
 import { useStarsBackground } from '@/hooks/use-stars-background';
 import EmptyWall from '@/components/EmptyWall';
 import GuestActions from '@/components/GuestActions';
-import PageTitle from '@/components/PageTitle';
-import { Link } from 'react-router-dom';
+import AppHead from '@/components/AppHead';
+import { Link, useNavigate } from 'react-router-dom';
 
 const PAGE_SIZE = 40;
 
-// The same grid as Guardados and the gallery.
-const GRID_COLUMNS: MasonryColumns = { base: 2, sm: 3, lg: 4, xl: 5, '2xl': 6 };
+// Artist by artist (v1.1.50): one under another, in two columns on a computer.
+const ARTIST_COLUMNS: MasonryColumns = { base: 1, lg: 2 };
 
 export default function Following() {
   const { guest } = useRequireAuth({ guests: true });
@@ -32,6 +32,12 @@ export default function Following() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [showItems, setShowItems] = useState(false);
   const loaderRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  // Each page of the feed is grouped on its own: what is already on screen never moves.
+  const groups = useMemo(() => {
+    const pages = Array.from({ length: Math.ceil(works.length / PAGE_SIZE) }, (_, i) => works.slice(i * PAGE_SIZE, (i + 1) * PAGE_SIZE));
+    return pages.flatMap((list, i) => byArtist(list, i));
+  }, [works]);
 
   useStarsBackground('following-stars-background');
 
@@ -139,14 +145,22 @@ export default function Following() {
     <div className="min-h-screen bg-[hsl(var(--background))]">
       <div id="following-stars-background" className="fixed inset-0 pointer-events-none z-0 stars-background" />
 
-        <Header showSearchCentered breadcrumb={currentLang === 'es' ? 'Siguiendo' : 'Following'} />
+      <div className="contents phone:hidden"><Header showSearchCentered breadcrumb={currentLang === 'es' ? 'Siguiendo' : 'Following'} /></div>
 
-      <main className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 pt-5 pb-10 phone:pt-3 page-enter">
-        <PageTitle
-          icon={<Heart />}
-          title={currentLang === 'es' ? 'Siguiendo' : 'Following'}
-          subtitle={currentLang === 'es' ? 'Las obras de los artistas que sigues' : 'Works by the artists you follow'}
-        />
+      <main className="app-page relative z-10 max-w-6xl mx-auto px-4 sm:px-8 pb-10 page-enter">
+        <AppHead title={currentLang === 'es' ? 'Siguiendo' : 'Following'}>
+          <button
+            type="button"
+            className="ios-press phone-only"
+            aria-label={currentLang === 'es' ? 'Buscar obras y artistas' : 'Search works and artists'}
+            onClick={() => {
+              navigate('/');
+              setTimeout(() => document.getElementById('site-search-input')?.focus(), 350);
+            }}
+          >
+            <Search />
+          </button>
+        </AppHead>
 
         {guest && (
           <EmptyWall
@@ -177,14 +191,11 @@ export default function Following() {
 
         {showItems && works.length > 0 && (
           <MasonryGrid
-            items={works}
-            columns={GRID_COLUMNS}
-            getKey={(work) => work.id}
-            renderItem={(work) => (
-              <div className="mb-4 phone:mb-3">
-                <WorkCard work={work} onWorkDeleted={() => fetchFollowingFeed(0, true)} />
-              </div>
-            )}
+            items={groups}
+            columns={ARTIST_COLUMNS}
+            gap="2.5rem"
+            getKey={(group) => group.key}
+            renderItem={(group, index) => <ArtistWall works={group.works} index={index} />}
           />
         )}
 

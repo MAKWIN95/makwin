@@ -15,12 +15,17 @@ import WorkCard from '@/components/WorkCard';
 import AuthModal from '@/components/AuthModal';
 import EmptyWall from '@/components/EmptyWall';
 import MasonryGrid, { type MasonryColumns } from '@/components/MasonryGrid';
-import ProfileWorksBar, { type WorksChoice } from '@/components/ProfileWorksBar';
+import WorkChips, { type WorksChoice } from '@/components/WorkChips';
+import CanvasStage, { stagePicture, worksForStage } from '@/components/CanvasStage';
+import GlassSheet from '@/components/GlassSheet';
+import { useBareTop } from '@/components/AppHead';
+import { useTheme } from '@/hooks/use-theme';
+import { shareLink } from '@/lib/shareWork';
 import type { TranslationKey } from '@/lib/i18n/translations';
 import FollowersModal from '@/components/FollowersModal';
-import { Briefcase, Camera, Check, X, ExternalLink, Loader2, Pencil, Plus, Bookmark } from 'lucide-react';
+import { ArrowLeft, Bookmark, Briefcase, Camera, ExternalLink, Loader2, Menu, Moon, Pencil, Settings, Share, Sun } from 'lucide-react';
 import { loadPortfolio } from '@/lib/portfolio';
-import { CACHE_FOR_A_YEAR } from '@/lib/small-photo';
+import { CACHE_FOR_A_YEAR, smallImage } from '@/lib/small-photo';
 import AvatarCropModal from '@/components/AvatarCropModal';
 import { cachedProfile, fetchProfile, rememberProfile, type ProfileSnapshot } from '@/lib/profile-cache';
 
@@ -75,6 +80,12 @@ export default function UserProfile() {
   const [followerCount, setFollowerCount] = useState(kept?.followers ?? 0);
   const [followingCount, setFollowingCount] = useState(kept?.following ?? 0);
   const [editing, setEditing] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [bioOpen, setBioOpen] = useState(false);
+  const { isDark, toggleTheme } = useTheme();
+  useBareTop();
+  // The light behind the canvases is the colour of the one in front; the last two, so one melts into the other.
+  const [glow, setGlow] = useState<string[]>([]);
   const [editForm, setEditForm] = useState({ username: '', display_name: '', bio: '', website: '', instagram_url: '', tiktok_url: '' });
   const [editError, setEditError] = useState('');
   const [askAccount, setAskAccount] = useState(false);
@@ -124,11 +135,18 @@ export default function UserProfile() {
   const shown = choices.some((choice) => choice.value === wanted) ? wanted : '';
   const visible = shown === TAKEN_DOWN ? takenDown : shown ? standing.filter((work) => work.work_type === shown) : standing;
   const standingCount = standing.length;
+  const onStage = useMemo(() => worksForStage(standing).length > 0, [standing]);
+  const onFront = (work: Work) => {
+    const picture = stagePicture(work);
+    setGlow((before) => (picture && before[before.length - 1] !== picture ? [...before.slice(-1), picture] : before));
+  };
 
   useEffect(() => {
     if (!username) return;
     loadProfile();
   }, [username, user?.id]);
+
+  useEffect(() => { setGlow([]); setBioOpen(false); }, [username]);
 
   useEffect(() => {
     if (!username) return;
@@ -210,7 +228,7 @@ export default function UserProfile() {
     }
   };
 
-  const handleSaveEdit = async () => {
+  const handleSaveEdit = async (close: () => void) => {
     setSaving(true);
     setEditError('');
 
@@ -280,7 +298,7 @@ export default function UserProfile() {
     setSaving(false);
     if (error) { setEditError(getAuthErrorMessage(error, language)); return; }
     await refreshProfile();
-    setEditing(false);
+    close();
     toast.success(es ? 'Perfil actualizado' : 'Profile updated');
 
     // If username changed, redirect to new profile URL
@@ -369,7 +387,7 @@ export default function UserProfile() {
     <div className="min-h-screen bg-[hsl(var(--background))] relative">
       <div id="profile-stars-background" className="stars-background" />
       <div className="relative z-10">
-      <Header showSearchCentered hideSearch />
+      <div className="contents phone:hidden"><Header showSearchCentered hideSearch /></div>
       <main key="waiting" className="min-h-[60vh] flex items-center justify-center">
         <span className="profile-wait"><Loader2 className="w-8 h-8 animate-spin text-[hsl(var(--muted-foreground))]" /></span>
       </main>
@@ -390,233 +408,100 @@ export default function UserProfile() {
     </div>
   );
 
+  const name = profile.display_name ?? profile.username;
+  const goBack = () => {
+    if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
+    else navigate('/', { replace: true });
+  };
+  const face = profile.avatar_url
+    ? <img src={profile.avatar_url} referrerPolicy="no-referrer" alt={name} />
+    : <span>{name.charAt(0).toUpperCase()}</span>;
+
   return (
-    <div className="min-h-screen bg-[hsl(var(--background))] relative">
+    <div className="min-h-screen bg-[hsl(var(--background))] relative overflow-x-clip">
       <div id="profile-stars-background" className="stars-background" />
+      <div className="profile-glow" aria-hidden="true">
+        {glow.map((picture) => <img key={picture} {...smallImage(picture)} alt="" />)}
+      </div>
       <div className="relative z-10">
-      <Header showSearchCentered hideSearch />
+      <div className="contents phone:hidden"><Header showSearchCentered hideSearch /></div>
 
-      <main key="profile" className="max-w-4xl mx-auto px-4 sm:px-8 py-10 max-sm:pt-4 page-enter">
+      <main key="profile" className="profile-page max-w-4xl mx-auto px-4 sm:px-8 pb-10 page-enter">
 
-        {/* Profile header */}
-        <div className="profile-head flex flex-col sm:flex-row items-center sm:items-start gap-6 mb-10">
-
-          {/* Avatar */}
-          <div className="profile-head-avatar relative shrink-0">
-            <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-2xl overflow-hidden bg-[hsl(var(--muted))] border-2 border-[hsl(var(--border))]">
-              {profile.avatar_url
-                ? <img src={profile.avatar_url} referrerPolicy="no-referrer" alt={profile.display_name ?? profile.username} className="w-full h-full object-cover" />
-                : <div className="w-full h-full flex items-center justify-center text-3xl font-light text-[hsl(var(--muted-foreground))]">
-                    {(profile.display_name ?? profile.username).charAt(0).toUpperCase()}
-                  </div>
-              }
-            </div>
-            {isOwnProfile && (
-              <label className="tap-area absolute -bottom-1 -right-1 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[hsl(var(--foreground))] text-[hsl(var(--background))] flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity">
-                {avatarUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
-                <input type="file" accept=".jpg,.jpeg,.png,.webp" onChange={handleAvatarChange} className="hidden" aria-label={es ? 'Cambiar foto de perfil' : 'Change profile photo'} />
-              </label>
-            )}
-            {/* On a phone, following is the same corner of the photo where your own has its camera */}
-            {!isOwnProfile && (
-              <button
-                type="button"
-                onClick={handleFollow}
-                aria-pressed={isFollowing}
-                aria-label={isFollowing ? (es ? 'Dejar de seguir' : 'Unfollow') : (es ? 'Seguir' : 'Follow')}
-                className={`profile-follow-badge tap-area sm:hidden absolute -bottom-1 -right-1 w-7 h-7 rounded-full flex items-center justify-center transition-colors duration-200 ${isFollowing
-                  ? 'bg-[hsl(var(--muted))] text-[hsl(var(--foreground))] border border-[hsl(var(--border))]'
-                  : 'bg-[hsl(var(--foreground))] text-[hsl(var(--background))]'}`}
-              >
-                {isFollowing
-                  ? <Check key="on" className="icon-pop w-4 h-4" />
-                  : <Plus key="off" className="icon-pop w-4 h-4" />}
-              </button>
-            )}
-          </div>
-
-          {/* Info */}
-          <div className="profile-head-info flex-1 min-w-0 text-center sm:text-left">
-            {editing ? (
-              <div className="profile-head-edit space-y-3 max-w-sm text-left">
-                <div>
-                  <label className="text-xs font-medium text-[hsl(var(--muted-foreground))] mb-1 block">
-                    {es ? 'Nombre de usuario' : 'Username'}
-                  </label>
-                  <div className="flex items-center border border-[hsl(var(--border))] rounded-lg overflow-hidden bg-[hsl(var(--input))]">
-                    <span className="px-3 py-2 text-sm text-[hsl(var(--muted-foreground))] font-medium">@</span>
-                    <input value={editForm.username} onChange={e => setEditForm(p => ({ ...p, username: e.target.value.toLowerCase() }))}
-                      placeholder={es ? 'tu_usuario' : 'your_username'}
-                      className="flex-1 px-0 py-2 bg-transparent text-sm border-0 focus:outline-none" />
-                  </div>
-                </div>
-                <input value={editForm.display_name} onChange={e => setEditForm(p => ({ ...p, display_name: e.target.value }))}
-                  placeholder={es ? 'Nombre visible' : 'Display name'}
-                  className="w-full px-3 py-2 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] text-sm" />
-                <textarea value={editForm.bio} onChange={e => setEditForm(p => ({ ...p, bio: e.target.value }))}
-                  placeholder={es ? 'Bio (opcional)' : 'Bio (optional)'} rows={3}
-                  className="w-full px-3 py-2 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] text-sm resize-none" />
-                <input value={editForm.website} onChange={e => setEditForm(p => ({ ...p, website: e.target.value }))}
-                  placeholder={es ? 'Tu web (https://...)' : 'Your website (https://...)'} type="url"
-                  className="w-full px-3 py-2 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] text-sm" />
-                <input value={editForm.instagram_url} onChange={e => setEditForm(p => ({ ...p, instagram_url: e.target.value }))}
-                  placeholder="https://instagram.com/..." type="url"
-                  className="w-full px-3 py-2 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] text-sm" />
-                <input value={editForm.tiktok_url} onChange={e => setEditForm(p => ({ ...p, tiktok_url: e.target.value }))}
-                  placeholder="https://tiktok.com/..." type="url"
-                  className="w-full px-3 py-2 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] text-sm" />
-                {editError && <p className="text-xs text-red-500">{editError}</p>}
-                <div className="flex gap-2">
-                  <button onClick={handleSaveEdit} disabled={saving}
-                    className="glass-button glass-button--primary disabled:opacity-50">
-                    <Check className="w-4 h-4" /> {es ? 'Guardar' : 'Save'}
-                  </button>
-                  <button onClick={() => setEditing(false)}
-                    className="phone:min-h-11 flex items-center gap-1 px-4 py-2 rounded-lg border border-[hsl(var(--border))] text-sm hover:bg-[hsl(var(--muted))]">
-                    <X className="w-4 h-4" /> {es ? 'Cancelar' : 'Cancel'}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <div className="profile-head-name max-sm:relative max-sm:max-w-[calc(100%-4.5rem)]">
-                  <h1 className="text-xl sm:text-2xl font-light text-[hsl(var(--foreground))] break-words phone:line-clamp-2 sm:mb-1" title={profile.display_name ?? profile.username}>
-                    {profile.display_name ?? profile.username}
-                    {profile.is_verified && <span className="ml-2 text-blue-500 text-sm">✓</span>}
-                  </h1>
-                  <p className="max-sm:hidden text-sm text-[hsl(var(--muted-foreground))] truncate sm:mb-2">@{profile.username || username}</p>
-                  {isOwnProfile && (
-                    <button
-                      type="button"
-                      onClick={() => setEditing(true)}
-                      aria-label={es ? 'Editar perfil' : 'Edit profile'}
-                      className="tap-area sm:hidden !absolute left-full top-1/2 -translate-y-1/2 ml-2 w-6 h-6 flex items-center justify-center text-[hsl(var(--muted-foreground))]"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-                <div className="profile-head-about">
-                {profile.bio && <p className="text-sm text-[hsl(var(--foreground))] mb-2 max-w-md max-sm:mx-auto break-words">{profile.bio}</p>}
-                {profile.website && websiteUrl && (
-                  <a 
-                    href={websiteUrl}
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="text-xs text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] flex items-center max-sm:justify-center gap-1 mb-2"
-                  >
-                    <ExternalLink className="w-3 h-3" /> {profile.website.replace(/^https?:\/\//, '')}
-                  </a>
-                )}
-
-                {/* Social Media Links */}
-                {(instagramUrl || tiktokUrl) && (
-                <div className="flex max-sm:justify-center gap-3 mb-3 phone:mb-0">
-                  {instagramUrl && (
-                    <a 
-                      href={instagramUrl}
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      title="Instagram"
-                      className="text-xs text-[hsl(var(--muted-foreground))] hover:text-pink-500 transition-colors"
-                    >
-                      📷 Instagram
-                    </a>
-                  )}
-                  {tiktokUrl && (
-                    <a 
-                      href={tiktokUrl}
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      title="TikTok"
-                      className="text-xs text-[hsl(var(--muted-foreground))] hover:text-black dark:hover:text-white transition-colors"
-                    >
-                      🎵 TikTok
-                    </a>
-                  )}
-                </div>
-                )}
-                {(hasPortfolio || isOwnProfile) && (
-                  <div className="page-enter flex flex-wrap gap-2 max-sm:justify-center mt-1 mb-3 phone:mb-1">
-                    {(hasPortfolio || (isOwnProfile && hasPortfolio === false)) && (
-                    <Link
-                      to={`/p/${profile.username}`}
-                      className="ios-press inline-flex items-center gap-2 min-h-9 px-3.5 rounded-full border border-[hsl(var(--foreground)/0.16)] text-xs font-medium text-[hsl(var(--foreground))] hover:bg-[hsl(var(--foreground)/0.06)] transition-colors"
-                    >
-                      <Briefcase className="w-3.5 h-3.5" />
-                      {hasPortfolio
-                        ? (isOwnProfile ? (es ? 'Mi portfolio' : 'My portfolio') : 'Portfolio')
-                        : (es ? 'Crear mi portfolio' : 'Create my portfolio')}
-                    </Link>
-                    )}
-                    {/* What you saved lives in your own profile, like on Instagram: always at hand, out of the bar. */}
-                    {isOwnProfile && (
-                      <Link
-                        to="/favoritos"
-                        className="ios-press inline-flex items-center gap-2 min-h-9 px-3.5 rounded-full border border-[hsl(var(--foreground)/0.16)] text-xs font-medium text-[hsl(var(--foreground))] hover:bg-[hsl(var(--foreground)/0.06)] transition-colors"
-                      >
-                        <Bookmark className="w-3.5 h-3.5" />
-                        {es ? 'Guardados' : 'Saved'}
-                      </Link>
-                    )}
-                  </div>
-                )}
-                </div>
-
-                <div className="profile-head-side">
-                {/* Stats */}
-                <div className="flex items-center max-sm:justify-center gap-5 sm:gap-6 text-sm sm:mb-4">
-                  <span className="max-sm:hidden"><strong>{standingCount}</strong> <span className="text-[hsl(var(--muted-foreground))]">{standingCount === 1 ? (es ? 'obra' : 'work') : (es ? 'obras' : 'works')}</span></span>
-                  <button onClick={() => setShowFollowersModal('followers')} className="tap-area group transition-all duration-200 ease-out cursor-pointer">
-                    <strong className="group-hover:text-[hsl(var(--foreground))] text-[hsl(var(--foreground))] transition-colors">{followerCount}</strong> <span className="text-[hsl(var(--muted-foreground))] group-hover:text-[hsl(var(--foreground))] transition-colors">{followerCount === 1 ? (es ? 'seguidor' : 'follower') : (es ? 'seguidores' : 'followers')}</span>
-                  </button>
-                  <button onClick={() => setShowFollowersModal('following')} className="tap-area group transition-all duration-200 ease-out cursor-pointer">
-                    <strong className="group-hover:text-[hsl(var(--foreground))] text-[hsl(var(--foreground))] transition-colors">{followingCount}</strong> <span className="text-[hsl(var(--muted-foreground))] group-hover:text-[hsl(var(--foreground))] transition-colors">{es ? 'siguiendo' : 'following'}</span>
-                  </button>
-                </div>
-
-                {/* Actions */}
-                <div className="flex gap-2 max-sm:hidden">
-                  {isOwnProfile ? (
-                    <button onClick={() => setEditing(true)}
-                      className="phone:min-h-11 px-4 py-2 rounded-lg border border-[hsl(var(--border))] text-sm hover:bg-[hsl(var(--muted))] transition-colors">
-                      {es ? 'Editar perfil' : 'Edit profile'}
-                    </button>
-                  ) : (
-                    <button onClick={handleFollow}
-                      className={`glass-button ${isFollowing
-                        ? ''
-                        : 'glass-button--primary'}`}>
-                      {isFollowing ? (es ? 'Siguiendo' : 'Following') : (es ? 'Seguir' : 'Follow')}
-                    </button>
-                  )}
-                </div>
-
-                </div>
-
-                {/* Social Media Suggestion Banner */}
-                {isOwnProfile && !profile?.instagram_url && !profile?.tiktok_url && (
-                  <div className="profile-head-hint mt-4 phone:mt-2 p-4 phone:px-3 phone:py-2.5 phone:flex phone:items-center phone:justify-between phone:gap-3 rounded-lg bg-[hsl(var(--foreground)/0.04)] border border-[hsl(var(--foreground)/0.12)] text-[hsl(var(--muted-foreground))] text-xs">
-                    <p className="font-medium mb-2 phone:mb-0">
-                      {es ? 'Enlaza tus redes' : 'Link your social media'}
-                    </p>
-                    <p className="mb-3 phone:hidden">
-                      {es 
-                        ? 'Pon tu Instagram o TikTok y quien descubra tu obra sabrá dónde seguirte.'
-                        : 'Add your Instagram or TikTok, so whoever finds your work knows where to follow you.'}
-                    </p>
-                    <button 
-                      onClick={() => setEditing(true)}
-                      className="tap-area shrink-0 text-xs underline hover:opacity-80 transition-opacity"
-                    >
-                      {es ? 'Editar perfil →' : 'Edit profile →'}
-                    </button>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
+        {/* The top of a profile (v1.1.50): the works as canvases right away, then one line with who it is. */}
+        <div className="profile-corner profile-corner--left">
+          {!isOwnProfile && (
+            <button type="button" onClick={goBack} aria-label={es ? 'Atrás' : 'Back'} className="round-button ios-press phone-only"><ArrowLeft /></button>
+          )}
+          {isOwnProfile ? (
+            <label className="profile-face ios-press cursor-pointer" title={es ? 'Cambiar foto de perfil' : 'Change profile photo'}>
+              {face}
+              <span className="profile-face-camera">{avatarUploading ? <Loader2 className="animate-spin" /> : <Camera />}</span>
+              <input type="file" accept=".jpg,.jpeg,.png,.webp" onChange={handleAvatarChange} className="sr-only" aria-label={es ? 'Cambiar foto de perfil' : 'Change profile photo'} />
+            </label>
+          ) : (
+            <span className="profile-face">{face}</span>
+          )}
         </div>
+        <div className="profile-corner profile-corner--right">
+          <button type="button" onClick={() => shareLink(`${name} · MAKWIN`, `/u/${profile.username}`, es)} aria-label={es ? 'Compartir perfil' : 'Share profile'} className="round-button ios-press"><Share /></button>
+          {isOwnProfile && (
+            <button type="button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" aria-label={es ? 'Menú' : 'Menu'} className="round-button ios-press phone-only"><Menu /></button>
+          )}
+        </div>
+        {onStage ? <CanvasStage works={standing} onFront={onFront} /> : <div className="profile-no-stage" />}
+
+        <div className="profile-line">
+          <div className="min-w-0 flex-1">
+            <h1 title={name}>
+              {name}
+              {profile.is_verified && <span className="ml-1.5 text-blue-500 text-sm">✓</span>}
+            </h1>
+            <div className="profile-counts">
+              <span className="max-sm:hidden"><b>{standingCount}</b> {standingCount === 1 ? (es ? 'obra' : 'work') : (es ? 'obras' : 'works')}</span>
+              <button type="button" className="tap-area" onClick={() => setShowFollowersModal('followers')}>
+                <b>{followerCount}</b> {followerCount === 1 ? (es ? 'seguidor' : 'follower') : (es ? 'seguidores' : 'followers')}
+              </button>
+              <button type="button" className="tap-area" onClick={() => setShowFollowersModal('following')}>
+                <b>{followingCount}</b> {es ? 'siguiendo' : 'following'}
+              </button>
+            </div>
+          </div>
+          {isOwnProfile ? (
+            <>
+              {hasPortfolio !== null && (
+                <Link to={`/p/${profile.username}`} className="pill-button pill-button--main ios-press page-enter">
+                  Portfolio
+                </Link>
+              )}
+              <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" aria-label={es ? 'Editar perfil' : 'Edit profile'} className="round-button round-button--flat ios-press"><Pencil /></button>
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={handleFollow} aria-pressed={isFollowing} className={`pill-button ios-press ${isFollowing ? '' : 'pill-button--main'}`}>
+                {isFollowing ? (es ? 'Siguiendo' : 'Following') : (es ? 'Seguir' : 'Follow')}
+              </button>
+              {hasPortfolio && (
+                <Link to={`/p/${profile.username}`} aria-label="Portfolio" title="Portfolio" className="round-button round-button--flat ios-press page-enter"><Briefcase /></Link>
+              )}
+            </>
+          )}
+        </div>
+
+        {(profile.bio || websiteUrl || instagramUrl || tiktokUrl) && (
+          <div className="profile-about">
+            {profile.bio && (
+              <p className={bioOpen ? '' : 'line-clamp-2'} onClick={() => setBioOpen((open) => !open)}>{profile.bio}</p>
+            )}
+            {(websiteUrl || instagramUrl || tiktokUrl) && (
+              <div className="profile-links">
+                {websiteUrl && <a href={websiteUrl} target="_blank" rel="noopener noreferrer"><ExternalLink />{profile.website!.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a>}
+                {instagramUrl && <a href={instagramUrl} target="_blank" rel="noopener noreferrer">Instagram</a>}
+                {tiktokUrl && <a href={tiktokUrl} target="_blank" rel="noopener noreferrer">TikTok</a>}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Works grid */}
         {works.length === 0 ? (
@@ -636,7 +521,9 @@ export default function UserProfile() {
           </EmptyWall>
         ) : (
           <>
-            <ProfileWorksBar choices={choices} value={shown} onChange={setView} />
+            <WorkChips choices={choices} value={shown} onChange={setView}>
+              {isOwnProfile && <Link to="/favoritos" className="work-chip">{es ? 'Guardados' : 'Saved'}</Link>}
+            </WorkChips>
             {visible.length === 0 ? (
               <p className="py-16 text-center text-sm text-[hsl(var(--muted-foreground))]">
                 {es ? 'Aquí no hay obras ahora mismo.' : 'There are no works here right now.'}
@@ -647,9 +534,11 @@ export default function UserProfile() {
                 items={visible}
                 columns={GRID_COLUMNS}
                 getKey={work => work.id}
+                gap="0.5rem"
                 renderItem={work => (
-                  <div className="mb-4 phone:mb-3 w-full">
+                  <div className="mb-2 w-full">
                     <WorkCard
+                      bare
                       work={work}
                       onWorkChange={() => loadProfile(true)}
                     />
@@ -669,6 +558,65 @@ export default function UserProfile() {
         description={es ? 'Verás sus obras nuevas en tu página de siguiendo.' : 'You will see their new works on your following page.'}
         returnTo={`/u/${profile.username}`}
       />
+      {editing && (
+        <GlassSheet
+          title={es ? 'Editar perfil' : 'Edit profile'}
+          onClose={() => { setEditing(false); setEditError(''); }}
+          footer={(close) => (
+            <button type="button" onClick={() => handleSaveEdit(close)} disabled={saving} className="glass-button glass-button--primary w-full justify-center disabled:opacity-50">
+              {saving && <Loader2 className="w-4 h-4 animate-spin" />} {es ? 'Guardar' : 'Save'}
+            </button>
+          )}
+        >
+          {() => (
+            <div className="space-y-3 text-left">
+            <div>
+              <label className="text-xs font-medium text-[hsl(var(--muted-foreground))] mb-1 block">
+                {es ? 'Nombre de usuario' : 'Username'}
+              </label>
+              <div className="flex items-center border border-[hsl(var(--border))] rounded-lg overflow-hidden bg-[hsl(var(--input))]">
+                <span className="px-3 py-2 text-sm text-[hsl(var(--muted-foreground))] font-medium">@</span>
+                <input value={editForm.username} onChange={e => setEditForm(p => ({ ...p, username: e.target.value.toLowerCase() }))}
+                  placeholder={es ? 'tu_usuario' : 'your_username'}
+                  className="flex-1 px-0 py-2 bg-transparent text-sm border-0 focus:outline-none" />
+              </div>
+            </div>
+            <input value={editForm.display_name} onChange={e => setEditForm(p => ({ ...p, display_name: e.target.value }))}
+              placeholder={es ? 'Nombre visible' : 'Display name'}
+              className="w-full px-3 py-2 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] text-sm" />
+            <textarea value={editForm.bio} onChange={e => setEditForm(p => ({ ...p, bio: e.target.value }))}
+              placeholder={es ? 'Bio (opcional)' : 'Bio (optional)'} rows={3}
+              className="w-full px-3 py-2 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] text-sm resize-none" />
+            <input value={editForm.website} onChange={e => setEditForm(p => ({ ...p, website: e.target.value }))}
+              placeholder={es ? 'Tu web (https://...)' : 'Your website (https://...)'} type="url"
+              className="w-full px-3 py-2 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] text-sm" />
+            <input value={editForm.instagram_url} onChange={e => setEditForm(p => ({ ...p, instagram_url: e.target.value }))}
+              placeholder="https://instagram.com/..." type="url"
+              className="w-full px-3 py-2 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] text-sm" />
+            <input value={editForm.tiktok_url} onChange={e => setEditForm(p => ({ ...p, tiktok_url: e.target.value }))}
+              placeholder="https://tiktok.com/..." type="url"
+              className="w-full px-3 py-2 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] text-sm" />
+            {editError && <p className="text-xs text-red-500">{editError}</p>}
+            </div>
+          )}
+        </GlassSheet>
+      )}
+
+      {menuOpen && (
+        <GlassSheet title={name} onClose={() => setMenuOpen(false)}>
+          {(close) => (
+            <div className="profile-menu">
+              <Link to={`/p/${profile.username}`}><Briefcase />{es ? 'Mi portfolio' : 'My portfolio'}</Link>
+              <Link to="/favoritos"><Bookmark />{es ? 'Guardados' : 'Saved'}</Link>
+              <button type="button" onClick={() => { toggleTheme(); close(); }}>
+                {isDark ? <Sun /> : <Moon />}{isDark ? (es ? 'Modo claro' : 'Light mode') : (es ? 'Modo oscuro' : 'Dark mode')}
+              </button>
+              <Link to="/configuracion"><Settings />{es ? 'Configuración y cerrar sesión' : 'Settings and sign out'}</Link>
+            </div>
+          )}
+        </GlassSheet>
+      )}
+
       {avatarFile && profile && (
         <AvatarCropModal
           file={avatarFile}
