@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
+import { keepTabInside } from '@/hooks/use-dialog';
 import { useI18n } from '@/lib/i18n';
 
 const CLOSE_MS = 260;
@@ -32,7 +33,7 @@ export default function GlassSheet({ title, onClose, children, wide = false, foo
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') close(); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') close(); else keepTabInside(event, panel.current); };
     window.addEventListener('keydown', onKey);
     const t = window.setTimeout(() => {
       const first = panel.current?.querySelector<HTMLElement>('[data-autofocus], input, button:not([data-sheet-x])');

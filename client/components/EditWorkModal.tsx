@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useI18n } from '@/lib/i18n';
 import { normalizeHashtags, formatHashtagsForInput } from '@/lib/utils';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
+import { useDialog } from '@/hooks/use-dialog';
 import { cn } from '@/lib/utils';
 import { prepareImage, readImage } from '@/lib/compress-image';
 import { DEFAULT_FRAME, framePhoto, needsFraming, NO_EDIT, type FrameStyle, type PhotoEdit } from '@/lib/frame-photo';
@@ -235,6 +236,7 @@ export default function EditWorkModal({ isOpen, onClose, work, onSuccess }: Prop
   };
 
   useBodyScrollLock(isOpen);
+  const panel = useDialog(isOpen, onClose);
 
   useEffect(() => {
     if (isOpen && isPoem) POEM_FONTS.forEach((item) => loadPoemFont(item.id));
@@ -249,7 +251,7 @@ export default function EditWorkModal({ isOpen, onClose, work, onSuccess }: Prop
   // effects must not clip or reposition this fixed overlay.
   return createPortal(
     <div className="glass-overlay fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain glass-panel max-w-md w-full" onClick={(e) => e.stopPropagation()}>
+      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={es ? 'Editar obra' : 'Edit work'} className="outline-none max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain glass-panel max-w-md w-full" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between p-6 border-b border-[rgba(120,120,120,0.25)]">
           <h2 className="text-lg font-light text-[hsl(var(--foreground))]">
             {es ? 'Editar obra' : 'Edit work'}

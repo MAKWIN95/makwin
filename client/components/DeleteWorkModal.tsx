@@ -4,6 +4,7 @@ import { AlertTriangle, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useI18n } from '@/lib/i18n';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
+import { useDialog } from '@/hooks/use-dialog';
 
 interface Props {
   isOpen: boolean;
@@ -44,6 +45,7 @@ export default function DeleteWorkModal({ isOpen, onClose, workId, workTitle, on
   };
 
   useBodyScrollLock(isOpen);
+  const panel = useDialog(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -51,7 +53,7 @@ export default function DeleteWorkModal({ isOpen, onClose, workId, workTitle, on
   // effects must not clip or reposition this fixed overlay.
   return createPortal(
     <div className="glass-overlay fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain glass-panel max-w-sm w-full" onClick={(e) => e.stopPropagation()}>
+      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={es ? 'Eliminar obra' : 'Delete work'} className="outline-none max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain glass-panel max-w-sm w-full" onClick={(e) => e.stopPropagation()}>
         <div className="p-6">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center">
@@ -69,7 +71,7 @@ export default function DeleteWorkModal({ isOpen, onClose, workId, workTitle, on
             {es ? 'Esta acción no se puede deshacer.' : 'This action cannot be undone.'}
           </p>
 
-          {error && <p className="text-sm text-red-500 mb-4">{error}</p>}
+          {error && <p role="alert" className="text-sm text-red-500 mb-4">{error}</p>}
 
           <div className="flex gap-2">
             <button

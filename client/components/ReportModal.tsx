@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { authHeaders } from '@/lib/adminApi';
 import { toast } from 'sonner';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
+import { useDialog } from '@/hooks/use-dialog';
 import { track } from '@/lib/analytics';
 
 interface ReportModalProps {
@@ -44,6 +45,7 @@ export default function ReportModal({
   const [submitted, setSubmitted] = useState(false);
 
   useBodyScrollLock(isOpen);
+  const panel = useDialog(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -97,7 +99,7 @@ export default function ReportModal({
   // This ensures it's truly fixed and not constrained by parent grid
   const modalContent = (
     <div className="glass-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={onClose}>
-      <div className="relative glass-panel max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain p-6" onClick={(e) => e.stopPropagation()}>
+      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={currentLang === 'es' ? 'Reportar obra' : 'Report work'} className="outline-none relative glass-panel max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain p-6" onClick={(e) => e.stopPropagation()}>
         {/* Close button */}
         <button
           onClick={onClose}

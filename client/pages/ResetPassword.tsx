@@ -236,6 +236,8 @@ export default function ResetPassword() {
                 {es ? 'Nueva contraseña' : 'New password'}
               </label>
               <Input
+                aria-label={es ? 'Nueva contraseña' : 'New password'}
+                autoComplete="new-password"
                 type="password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
@@ -250,6 +252,8 @@ export default function ResetPassword() {
                 {es ? 'Confirmar contraseña' : 'Confirm password'}
               </label>
               <Input
+                aria-label={es ? 'Repite la nueva contraseña' : 'Repeat the new password'}
+                autoComplete="new-password"
                 type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}

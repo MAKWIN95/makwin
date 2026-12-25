@@ -141,7 +141,7 @@ export default function GoogleOnboardingPage() {
     }
 
     if (availability === 'invalid') {
-      setError(es ? 'Formato de username no válido.' : 'Invalid username format.');
+      setError(es ? 'Solo letras, números, puntos y guion bajo.' : 'Invalid username format.');
       return;
     }
 
@@ -151,7 +151,7 @@ export default function GoogleOnboardingPage() {
     }
 
     if (availability === 'error') {
-      setError(es ? 'No se pudo verificar el username. Inténtalo de nuevo.' : 'Could not verify username availability. Try again.');
+      setError(es ? 'No hemos podido comprobar el nombre de usuario. Inténtalo de nuevo.' : 'Could not verify username availability. Try again.');
       return;
     }
 
@@ -173,10 +173,10 @@ export default function GoogleOnboardingPage() {
     if (res.error) {
       if (res.error === 'USERNAME_TAKEN') {
         setAvailability('taken');
-        setError(es ? 'Este username ya está ocupado.' : 'This username is already taken.');
+        setError(es ? 'Este nombre de usuario ya está en uso.' : 'This username is already taken.');
       } else if (res.error === 'USERNAME_CHECK_FAILED') {
         setAvailability('error');
-        setError(es ? 'No se pudo verificar el username. Inténtalo de nuevo.' : 'Could not verify username availability. Try again.');
+        setError(es ? 'No hemos podido comprobar el nombre de usuario. Inténtalo de nuevo.' : 'Could not verify username availability. Try again.');
       } else {
         setError(getAuthErrorMessage(res.error, es ? 'es' : 'en'));
       }
@@ -205,12 +205,15 @@ export default function GoogleOnboardingPage() {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="mb-2 block text-sm font-medium text-[hsl(var(--foreground))]">{es ? 'Username' : 'Username'}</label>
+              <label className="mb-2 block text-sm font-medium text-[hsl(var(--foreground))]">{es ? 'Nombre de usuario' : 'Username'}</label>
               <div className="mb-2 inline-flex items-center rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] px-2.5 py-1.5 text-xs text-[hsl(var(--muted-foreground))]">
                 @
                 <span className="ml-1">{username || suggested || (es ? 'usuario' : 'username')}</span>
               </div>
               <input
+                aria-label={es ? 'Nombre de usuario' : 'Username'}
+                autoCapitalize="off"
+                spellCheck={false}
                 value={username}
                 onChange={(e) => {
                   usernameEditedRef.current = true;
@@ -220,22 +223,22 @@ export default function GoogleOnboardingPage() {
                 className="w-full rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] px-3 py-2.5 text-sm outline-none ring-0 transition focus:border-[hsl(var(--ring))]"
                 placeholder={es ? 'tu_usuario' : 'your_handle'}
               />
-              {availability === 'invalid' && <div className="mt-2 text-xs text-red-500">{es ? 'Formato de username no válido.' : 'Invalid username format.'}</div>}
-              {availability === 'taken' && <div className="mt-2 text-xs text-red-500">{es ? 'Este username ya está ocupado.' : 'This username is already taken.'}</div>}
-              {availability === 'available' && <div className="mt-2 text-xs text-emerald-400">{es ? 'Username disponible.' : 'Username available.'}</div>}
-              {availability === 'checking' && <div className="mt-2 text-xs text-[hsl(var(--muted-foreground))]">{es ? 'Verificando username…' : 'Checking username…'}</div>}
-              {availability === 'error' && <div className="mt-2 text-xs text-amber-400">{es ? 'No se pudo verificar el username.' : 'Username availability could not be verified.'}</div>}
+              {availability === 'invalid' && <div className="mt-2 text-xs text-red-500">{es ? 'Solo letras, números, puntos y guion bajo.' : 'Invalid username format.'}</div>}
+              {availability === 'taken' && <div className="mt-2 text-xs text-red-500">{es ? 'Este nombre de usuario ya está en uso.' : 'This username is already taken.'}</div>}
+              {availability === 'available' && <div className="mt-2 text-xs text-emerald-400">{es ? 'Está libre.' : 'Username available.'}</div>}
+              {availability === 'checking' && <div className="mt-2 text-xs text-[hsl(var(--muted-foreground))]">{es ? 'Comprobando…' : 'Checking username…'}</div>}
+              {availability === 'error' && <div className="mt-2 text-xs text-amber-400">{es ? 'No hemos podido comprobarlo.' : 'Username availability could not be verified.'}</div>}
             </div>
 
             <div>
               <label className="mb-2 block text-sm font-medium text-[hsl(var(--foreground))]">{es ? 'Nombre a mostrar' : 'Display name'}</label>
-              <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="w-full rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] px-3 py-2.5 text-sm outline-none transition focus:border-[hsl(var(--ring))]" placeholder={es ? 'Tu nombre' : 'Your name'} />
+              <input aria-label={es ? 'Nombre a mostrar' : 'Display name'} autoComplete="name" maxLength={60} value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="w-full rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] px-3 py-2.5 text-sm outline-none transition focus:border-[hsl(var(--ring))]" placeholder={es ? 'Tu nombre' : 'Your name'} />
             </div>
 
             <div>
               <label className="mb-2 block text-sm font-medium text-[hsl(var(--foreground))]">{es ? 'Establece una contraseña' : 'Set a password'}</label>
               <div className="relative">
-                <input type={showPw ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] px-3 py-2.5 pr-10 text-sm outline-none transition focus:border-[hsl(var(--ring))]" placeholder={es ? '••••••••' : '••••••••'} />
+                <input aria-label={es ? 'Contraseña' : 'Password'} autoComplete="new-password" type={showPw ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] px-3 py-2.5 pr-10 text-sm outline-none transition focus:border-[hsl(var(--ring))]" placeholder={es ? '••••••••' : '••••••••'} />
                 <button type="button" aria-label={showPw ? (es ? 'Ocultar contraseña' : 'Hide password') : (es ? 'Mostrar contraseña' : 'Show password')} onClick={() => setShowPw(s => !s)} className="absolute inset-y-0 right-3 flex items-center text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]">
                   {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -252,7 +255,7 @@ export default function GoogleOnboardingPage() {
             <div>
               <label className="mb-2 block text-sm font-medium text-[hsl(var(--foreground))]">{es ? 'Repite la contraseña' : 'Confirm password'}</label>
               <div className="relative">
-                <input type={showConfirm ? 'text' : 'password'} value={confirm} onChange={(e) => setConfirm(e.target.value)} className="w-full rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] px-3 py-2.5 pr-10 text-sm outline-none transition focus:border-[hsl(var(--ring))]" placeholder={es ? '••••••••' : '••••••••'} />
+                <input aria-label={es ? 'Repite la contraseña' : 'Confirm password'} autoComplete="new-password" type={showConfirm ? 'text' : 'password'} value={confirm} onChange={(e) => setConfirm(e.target.value)} className="w-full rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] px-3 py-2.5 pr-10 text-sm outline-none transition focus:border-[hsl(var(--ring))]" placeholder={es ? '••••••••' : '••••••••'} />
                 <button type="button" aria-label={showConfirm ? (es ? 'Ocultar confirmación' : 'Hide confirmation') : (es ? 'Mostrar confirmación' : 'Show confirmation')} onClick={() => setShowConfirm(s => !s)} className="absolute inset-y-0 right-3 flex items-center text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]">
                   {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>

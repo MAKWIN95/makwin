@@ -5,25 +5,20 @@ import "@fontsource/inter/700.css";
 import "@fontsource/inter/800.css";
 import "./global.css";
 
-import { Toaster } from "@/components/ui/toaster";
 import TabBar from "./components/TabBar";
 import NavDrawer from "./components/NavDrawer";
 import SaveToast from "./components/SaveToast";
 import { createRoot } from "react-dom/client";
 import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigationType, useParams, type Location } from "react-router-dom";
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 // Global components
 import GlobalStars from "./components/GlobalStars";
+import SomethingBroke from "./components/SomethingBroke";
 
 // Pages
-import Landing from "./pages/Landing";
 import Gallery from "./pages/Gallery";
-import Merch from "./pages/Merch";
-import Marketplace from "./pages/Marketplace";
 import WorkDetail from "./pages/WorkDetail";
 import UploadWork from "./pages/UploadWork";
 import UserProfile from "./pages/UserProfile";
@@ -31,14 +26,16 @@ import Saved from "./pages/Saved";
 import Notifications from "./pages/Notifications";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
-import ResetPassword from "./pages/ResetPassword";
 import Settings from "./pages/Settings";
 import Following from "./pages/Following";
 import NotFound from "./pages/NotFound";
-import Admin from "./pages/Admin";
 import Legal from "./pages/Legal";
-// Only whoever opens a portfolio downloads it.
+// Only whoever opens one of these downloads it: the first visit carries what everybody uses.
 const Portfolio = lazy(() => import("./pages/Portfolio"));
+const Merch = lazy(() => import("./pages/Merch"));
+const Marketplace = lazy(() => import("./pages/Marketplace"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const Admin = lazy(() => import("./pages/Admin"));
 import { startAnalytics } from "@/lib/analytics";
 import { LEGAL_DOCS } from "@/lib/legal-texts";
 import { titleForPath } from "@/lib/page-title";
@@ -53,8 +50,6 @@ import { WorksProvider } from "@/lib/WorksContext";
 import { FollowProvider } from "@/lib/FollowContext";
 import { PageShown, rememberHeader } from "@/lib/header-morph";
 import { swapToNewerVersionIfReady, watchForUpdates } from "@/lib/app-update";
-
-const queryClient = new QueryClient();
 
 const BeatsPage = () => {
   const [hash, setHash] = useState(window.location.hash);
@@ -230,13 +225,17 @@ const RoutesWrapper = () => {
     <>
     {galleryLocation.current && (
       <div style={onGallery ? undefined : { display: 'none' }}>
+        <SomethingBroke where={location.pathname} es={language === 'es'}>
         <PageShown.Provider value={onGallery}>
           <Routes location={galleryLocation.current}>
             <Route path="*" element={<Gallery />} />
           </Routes>
         </PageShown.Provider>
+        </SomethingBroke>
       </div>
     )}
+    <SomethingBroke where={location.pathname} es={language === 'es'}>
+    <Suspense fallback={null}>
     <Routes>
       {/* Main: Gallery is now home, kept alive above */}
       <Route path="/" element={null} />
@@ -261,7 +260,7 @@ const RoutesWrapper = () => {
       <Route path="/siguiendo" element={<Following />} />
       <Route path="/configuracion" element={<Settings />} />
       <Route path="/u/:username" element={<UserProfile />} />
-      <Route path="/p/:username" element={<Suspense fallback={null}><Portfolio /></Suspense>} />
+      <Route path="/p/:username" element={<Portfolio />} />
       <Route path="/portfolio" element={<MyPortfolio />} />
       <Route path="/beats/*" element={<BeatsPage />} />
 
@@ -275,6 +274,8 @@ const RoutesWrapper = () => {
       {/* 404 */}
       <Route path="*" element={<NotFound />} />
     </Routes>
+    </Suspense>
+    </SomethingBroke>
     <TabBar />
     <NavDrawer />
     <SaveToast />
@@ -286,24 +287,19 @@ const App = () => {
   useEffect(() => { watchForUpdates(); }, []);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <I18nProvider>
-          <AuthProvider>
-              <FollowProvider>
-                <WorksProvider>
-                  <Toaster />
-                  <Sonner />
-                  <BrowserRouter>
-                    <GlobalStars />
-                    <AppLayout />
-                  </BrowserRouter>
-                </WorksProvider>
-              </FollowProvider>
-          </AuthProvider>
-        </I18nProvider>
-      </TooltipProvider>
-    </QueryClientProvider>
+    <I18nProvider>
+      <AuthProvider>
+        <FollowProvider>
+          <WorksProvider>
+            <Sonner />
+            <BrowserRouter>
+              <GlobalStars />
+              <AppLayout />
+            </BrowserRouter>
+          </WorksProvider>
+        </FollowProvider>
+      </AuthProvider>
+    </I18nProvider>
   );
 };
 
