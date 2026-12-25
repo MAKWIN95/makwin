@@ -6,6 +6,7 @@ import { LEGAL_PATHS, paginaLegal } from './server/espera/legal';
 import { cardFor } from './server/compartir/tarjeta';
 import type { LegalDoc } from './client/lib/legal-texts';
 import { GUIAS_FILES, guiasEn } from './server/guias/pagina';
+import { CONVOCATORIAS_PATH, paginaConvocatorias } from './server/convocatorias/pagina';
 import { historiasEn } from './server/historias/pagina';
 import { mapaDelSitio, paginaParaBuscador } from './server/buscadores/buscadores';
 
@@ -322,6 +323,7 @@ async function siempreAbierto(req: Request): Promise<Response | null> {
     new Response(req.method === 'HEAD' ? null : body, { status, headers: { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'public, max-age=0, must-revalidate', ...extra } });
   if (path === '/sitemap.xml') return answer(200, 'application/xml', await mapaDelSitio(cuenta(), estaCerrada()));
   if (GUIAS_FILES.includes(path)) return null;
+  if (path === CONVOCATORIAS_PATH) return answer(200, 'text/html', paginaConvocatorias({ cerrada: estaCerrada() }));
   const historia = historiasEn(path, { cerrada: estaCerrada() });
   if (historia) return answer(historia.status, 'text/html', historia.html);
   const guia = guiasEn(path, { cerrada: estaCerrada() });
@@ -375,12 +377,14 @@ export default async function middleware(req: Request): Promise<Response> {
   if (path.startsWith('/api/')) return json(401, { error: 'La web está cerrada hasta el lanzamiento.', code: 'espera' });
   if (!wantsPage) return new Response('La web está cerrada hasta el lanzamiento.', { status: 401, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
 
-  return new Response(req.method === 'HEAD' ? null : paginaEspera(LANZAMIENTO, cuenta(), { acceso: url.searchParams.has('acceso'), dentro: pass === 'ok' }), {
+  // Only the plain front page may be kept by search engines; every other address says the same.
+  const portada = path === '/' && !url.search;
+  return new Response(req.method === 'HEAD' ? null : paginaEspera(LANZAMIENTO, cuenta(), { acceso: url.searchParams.has('acceso'), dentro: pass === 'ok', portada }), {
     status: 200,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store, private',
-      'X-Robots-Tag': 'noindex',
+      ...(portada ? {} : { 'X-Robots-Tag': 'noindex' }),
     },
   });
 }

@@ -66,6 +66,22 @@ describe('sin contraseña no se ve nada', () => {
   });
 });
 
+describe('los buscadores mientras está cerrada', () => {
+  it('solo la portada se puede guardar, con el nombre de la web', async () => {
+    const front = await middleware(get('/'));
+    expect(front.headers.get('x-robots-tag')).toBeNull();
+    const html = await front.text();
+    expect(html).not.toContain('noindex');
+    expect(html).toContain('<link rel="canonical" href="https://www.makwin.art/" />');
+    expect(() => JSON.parse(html.match(/ld\+json">([\s\S]*?)<\/script>/)![1])).not.toThrow();
+    for (const other of ['/galeria', '/?acceso', '/?t=c1', '/work/123']) {
+      const res = await middleware(get(other));
+      expect(res.headers.get('x-robots-tag'), other).toBe('noindex');
+      expect(await res.text(), other).toContain('content="noindex"');
+    }
+  });
+});
+
 describe('el pase', () => {
   it('la contraseña buena da un pase que abre toda la web', async () => {
     const res = await enter('lienzo-azul');

@@ -8,6 +8,7 @@
 
 import { GUIAS, GRUPOS } from '../guias/indice';
 import { GUIAS_PATH, SITE } from '../guias/pagina';
+import { abiertas, CONVOCATORIAS_PATH } from '../convocatorias/pagina';
 import { HISTORIAS } from '../historias/indice';
 import { HISTORIAS_PATH } from '../historias/pagina';
 
@@ -113,7 +114,7 @@ async function homePage(source: Source): Promise<Page> {
     path: '/',
     image: null,
     data: [],
-    body: `<h1>MAKWIN, la red social para artistas</h1><p>Pintura, ilustración, fotografía, música, poesía y vídeo. Sube tus obras, monta tu portfolio y descubre a otros artistas. Todo tu arte, en un enlace.</p><p><a href="/registro">Crea tu cuenta</a></p><h2>Últimas obras</h2><ul>${works.map((w) => workItem(w, w.profiles!)).join('')}</ul><h2>Guías para artistas</h2>${GRUPOS.map((g) => `<ul>${GUIAS.filter((x) => x.grupo === g.id).map((x) => `<li><a href="${GUIAS_PATH}/${x.slug}">${esc(x.titulo)}</a></li>`).join('')}</ul>`).join('')}`,
+    body: `<h1>MAKWIN, la red social para artistas</h1><p>Pintura, ilustración, fotografía, música, poesía y vídeo. Sube tus obras, monta tu portfolio y descubre a otros artistas. Todo tu arte, en un enlace.</p><p><a href="/registro">Crea tu cuenta</a></p><h2>Últimas obras</h2><ul>${works.map((w) => workItem(w, w.profiles!)).join('')}</ul><p><a href="/convocatorias">Convocatorias de arte abiertas</a></p><h2>Guías para artistas</h2>${GRUPOS.map((g) => `<ul>${GUIAS.filter((x) => x.grupo === g.id).map((x) => `<li><a href="${GUIAS_PATH}/${x.slug}">${esc(x.titulo)}</a></li>`).join('')}</ul>`).join('')}`,
   };
 }
 
@@ -176,6 +177,7 @@ const entry = ({ path, lastmod }: Entry) => `<url><loc>${esc(SITE + path)}</loc>
 const guides = (): Entry[] => [
   { path: GUIAS_PATH, lastmod: GUIAS.map((g) => g.actualizada).sort().reverse()[0] },
   ...GUIAS.map((g) => ({ path: `${GUIAS_PATH}/${g.slug}`, lastmod: g.actualizada })),
+  ...(abiertas().length ? [{ path: CONVOCATORIAS_PATH }] : []),
   ...(HISTORIAS.length ? [{ path: HISTORIAS_PATH }] : []),
   ...HISTORIAS.map((h) => ({ path: `${HISTORIAS_PATH}/${h.slug}`, lastmod: h.publicada })),
 ];

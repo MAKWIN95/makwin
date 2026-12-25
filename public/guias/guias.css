@@ -43,7 +43,7 @@ h1, h2, h3, strong { color: var(--ink); }
 .cabecera { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
 .marca { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 20px; letter-spacing: -0.03em; text-decoration: none; }
 .marca-m { width: 24px; height: 24px; }
-.secciones { display: flex; gap: 20px; }
+.secciones { display: flex; gap: clamp(14px, 4vw, 20px); }
 .secciones a { padding: 10px 0; font-size: 15px; font-weight: 600; text-decoration: none; }
 
 h1 { margin: 40px 0 12px; font-size: clamp(30px, 7.4vw, 44px); font-weight: 800; line-height: 1.1; letter-spacing: -0.035em; text-wrap: balance; }
@@ -192,6 +192,34 @@ h1 { margin: 40px 0 12px; font-size: clamp(30px, 7.4vw, 44px); font-weight: 800;
 .grupo a span { display: block; margin-top: 3px; font-size: 15px; line-height: 1.5; color: var(--soft); }
 .siguientes a, .grupo a strong { transition: transform 0.35s var(--ease); }
 @media (hover: hover) { .siguientes a:hover, .grupo a:hover strong { transform: translateX(6px); } }
+
+/* Open calls. */
+.a-convos { margin: 0 0 48px; }
+.a-convos a { display: block; padding: 20px; border-radius: 18px; background: var(--raise); text-decoration: none; transition: transform 0.35s var(--ease); }
+.a-convos a:active { transform: scale(0.985); }
+.a-convos strong { display: block; font-size: 18px; font-weight: 600; }
+.a-convos span { display: block; margin-top: 3px; font-size: 15px; line-height: 1.5; color: var(--soft); }
+.filtro { display: flex; gap: 8px; margin: 0 -16px 12px; padding: 4px 16px; overflow-x: auto; scrollbar-width: none; }
+.filtro::-webkit-scrollbar { display: none; }
+.filtro button { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: background-color 0.3s var(--ease), color 0.3s var(--ease), transform 0.25s var(--ease); }
+.filtro button:active { transform: scale(0.96); }
+.filtro button[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
+.convocatorias .entrada { margin-bottom: 16px; }
+.convos { margin: 0; padding: 0; list-style: none; }
+.convo { display: grid; grid-template-rows: 1fr; border-top: 1px solid var(--line); padding: 28px 0; transition: opacity 0.35s var(--ease), transform 0.45s var(--ease); }
+.convos.cambia .convo { opacity: 0; transform: translateY(8px); }
+.convo[hidden] { display: none; }
+.convo h2 { margin: 6px 0 8px; font-size: 22px; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
+.convo p { margin: 0 0 14px; }
+.convo .convo-dia { display: flex; align-items: baseline; justify-content: space-between; margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
+.convo-dia span { font-weight: 400; color: var(--soft); }
+.convo dl { margin: 0 0 14px; font-size: 15px; line-height: 1.5; }
+.convo dl div { display: grid; grid-template-columns: 104px 1fr; gap: 12px; padding: 7px 0; }
+.convo dt { color: var(--soft); }
+.convo dd { margin: 0; color: var(--ink); }
+.convo .convo-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 0; font-size: 15px; }
+.convo-pie a { padding: 8px 0; font-weight: 600; }
+.convo-pie span { color: var(--soft); }
 
 /* The story of a work: the work first, whole, and the artist speaking. */
 .historia .obra-sola { margin: 24px 0 28px; }

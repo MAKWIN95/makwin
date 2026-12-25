@@ -207,7 +207,25 @@
     window.addEventListener('afterprint', pinta);
   }
 
+  /* ---------- the open calls: only one art ---------- */
+  function filtro(caja) {
+    var lista = document.querySelector('.convos');
+    caja.addEventListener('click', function (e) {
+      var boton = e.target.closest('button');
+      if (!boton || boton.getAttribute('aria-pressed') === 'true') return;
+      caja.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b === boton)); });
+      boton.scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
+      lista.classList.add('cambia');
+      setTimeout(function () {
+        lista.querySelectorAll('.convo').forEach(function (c) { c.hidden = !!boton.dataset.arte && c.dataset.artes.split(' ').indexOf(boton.dataset.arte) < 0; });
+        requestAnimationFrame(function () { lista.classList.remove('cambia'); });
+      }, quieto ? 0 : 260);
+      cuenta('convocatorias-filtro');
+    });
+  }
+
   document.querySelectorAll('.util form').forEach(function (f) { f.addEventListener('submit', function (e) { e.preventDefault(); }); });
+  if (document.querySelector('.filtro')) filtro(document.querySelector('.filtro'));
   if (document.querySelector('[data-util="calculadora"]')) calculadora();
   if (document.querySelector('[data-util="ficha"]')) ficha();
   if (document.querySelector('[data-util="certificado"]')) certificado();

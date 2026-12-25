@@ -54,7 +54,7 @@ export function marco(o: { titulo: string; descripcion: string; path: string; ti
 ${o.datos.map(jsonLd).join('\n')}
 </head>
 <body class="${o.clase}">
-<header class="cabecera"><a class="marca" href="/">${MARK}<span>makwin</span></a><nav class="secciones" aria-label="Secciones">${HISTORIAS.length ? '<a href="/historias">Historias</a>' : ''}<a href="${GUIAS_PATH}">Guías</a></nav></header>
+<header class="cabecera"><a class="marca" href="/">${MARK}<span>makwin</span></a><nav class="secciones" aria-label="Secciones">${HISTORIAS.length ? '<a href="/historias">Historias</a>' : ''}<a href="/convocatorias">Convocatorias</a><a href="${GUIAS_PATH}">Guías</a></nav></header>
 ${o.cuerpo}
 <footer class="pie">
   <p>MAKWIN, la red social para artistas. Todo tu arte, en un enlace.</p>
@@ -137,6 +137,7 @@ export function paginaIndice(opciones: GuiasOpciones): string {
 <main>
   <h1>Guías para artistas</h1>
   <p class="entrada">Cuánto pedir por un cuadro, qué poner en tu portfolio o qué hacer si te copian. Corto, con ejemplos y con herramientas para hacerlo aquí mismo.</p>
+  <p class="a-convos"><a href="/convocatorias"><strong>Convocatorias abiertas</strong><span>Concursos y premios comprobados uno a uno, con lo que cedes si te presentas.</span></a></p>
   ${GRUPOS.map((grupo) => `<section class="grupo"><h2>${grupo.titulo}</h2><ul>${GUIAS.filter((g) => g.grupo === grupo.id)
     .map((g) => `<li><a href="${GUIAS_PATH}/${g.slug}"><strong>${esc(g.corto)}</strong><span>${esc(g.descripcion)}</span></a></li>`).join('')}</ul></section>`).join('\n  ')}
   ${invitacion(opciones)}

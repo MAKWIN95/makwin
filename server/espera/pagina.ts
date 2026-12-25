@@ -19,6 +19,13 @@ export const PISTA_EN_VIDEOS = false;
 
 const DESCRIPTION = 'MAKWIN, la red social para artistas, abre muy pronto. Todo tu arte, en un enlace.';
 
+// What a search engine needs to show «MAKWIN» by its name. Data, not code.
+const BUSCADORES = `<link rel="canonical" href="https://www.makwin.art/" />
+<script type="application/ld+json">${JSON.stringify([
+    { '@context': 'https://schema.org', '@type': 'WebSite', name: 'MAKWIN', alternateName: ['makwin', 'makwin.art'], url: 'https://www.makwin.art/', inLanguage: ['es', 'en'], description: DESCRIPTION },
+    { '@context': 'https://schema.org', '@type': 'Organization', name: 'MAKWIN', url: 'https://www.makwin.art/', logo: 'https://www.makwin.art/icon-512.png', sameAs: ['https://www.tiktok.com/@makwin.art', 'https://www.instagram.com/makwin.art', 'https://ko-fi.com/makwin'] },
+  ])}</script>`;
+
 /** Public address and public key of the accounts service (the site's code carries the same). */
 export type CuentaConfig = { url: string; key: string };
 
@@ -111,8 +118,10 @@ function entrarHtml(dentro: boolean): string {
  * `acceso`: the address asked for the password box (/?acceso), even with the hint off.
  * `dentro`: whoever asks already has a pass (they came to look at the countdown): no password
  * box, just the way back in.
+ * `portada`: the front page itself, the only one search engines may keep while the site is closed:
+ * whoever hears of MAKWIN and looks for the name has to find it.
  */
-export function paginaEspera(launchIso: string, cuenta: CuentaConfig | null = null, opciones: { acceso?: boolean; dentro?: boolean } = {}): string {
+export function paginaEspera(launchIso: string, cuenta: CuentaConfig | null = null, opciones: { acceso?: boolean; dentro?: boolean; portada?: boolean } = {}): string {
   const unit = (name: string, label: string) =>
     `<div class="unit"><div class="digits" data-u="${name}"><span class="d">00</span></div><div class="label">${label}</div></div>`;
   return `<!doctype html>
@@ -122,7 +131,7 @@ export function paginaEspera(launchIso: string, cuenta: CuentaConfig | null = nu
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>makwin · Abrimos muy pronto</title>
 <meta name="description" content="${DESCRIPTION}" />
-<meta name="robots" content="noindex" />
+${opciones.portada ? BUSCADORES : '<meta name="robots" content="noindex" />'}
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfaf8" />
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b0c" />
 <meta property="og:site_name" content="MAKWIN" />
