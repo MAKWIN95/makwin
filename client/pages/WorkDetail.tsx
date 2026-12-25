@@ -5,12 +5,12 @@ import { supabase, Work, Profile } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorks } from '@/lib/WorksContext';
 import { useFollow } from '@/lib/FollowContext';
-import { shareWork } from '@/lib/shareWork';
 import { useStarsBackground } from '@/hooks/use-stars-background';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import AuthModal from '@/components/AuthModal';
 import ReportModal from '@/components/ReportModal';
+import ShareSheet from '@/components/ShareSheet';
 import LikeBurst from '@/components/LikeBurst';
 import WorkCarousel from '@/components/WorkCarousel';
 import MoreFromArtist from '@/components/MoreFromArtist';
@@ -25,7 +25,7 @@ import Comments, { useMedia, usePhone } from '@/components/comments/Comments';
 import { useComments } from '@/lib/use-comments';
 import FollowButton from '@/components/FollowButton';
 import { Button } from '@/components/ui/button';
-import { Heart, MessageCircle, Bookmark, Share2, Flag, Loader2, ArrowLeft, Pencil, Trash2 } from 'lucide-react';
+import { Heart, MessageCircle, Bookmark, Share2, Ellipsis, Flag, Loader2, ArrowLeft, Pencil, Trash2 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { usePageTitle } from '@/lib/page-title';
 import { FirstWorkSealLine } from '@/components/FirstWorkSeal';
@@ -155,6 +155,7 @@ export default function WorkDetail() {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authModalAction, setAuthModalAction] = useState<'like' | 'save' | 'report' | 'comment' | 'report_comment' | null>(null);
   const [showReportModal, setShowReportModal] = useState(false);
+  const [showShare, setShowShare] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [recheck, setRecheck] = useState(0);
@@ -385,6 +386,8 @@ export default function WorkDetail() {
       onGuest={(why) => { setAuthModalAction(why === 'comment' ? 'comment' : 'report_comment'); setShowAuthModal(true); }}
     />
   );
+  // Someone else would find nothing behind the link of a work that is not published.
+  const canSend = !work.status || work.status === 'published';
   // On a phone they rise in their sheet; on a computer they are already in sight, so you go straight to writing.
   const openComments = () => {
     if (phone) return setCommentsOpen(true);
@@ -424,25 +427,9 @@ export default function WorkDetail() {
       >
         <Bookmark className={`w-5 h-5 ${popping === 'save' ? 'icon-pop' : ''} ${saved ? 'fill-current' : ''}`} />
       </button>
-      <button type="button" onClick={() => (isMine && author && work.status === 'published' ? setWall('compartir') : shareWork(work, es))} aria-label={es ? 'Compartir' : 'Share'} title={es ? 'Compartir' : 'Share'}>
-        <Share2 className="w-5 h-5" />
+      <button type="button" onClick={() => setShowShare(true)} aria-haspopup="dialog" aria-label={canSend ? (es ? 'Compartir y más' : 'Share and more') : es ? 'Opciones' : 'Options'} title={canSend ? (es ? 'Compartir y más' : 'Share and more') : es ? 'Opciones' : 'Options'}>
+        {canSend ? <Share2 className="w-5 h-5" /> : <Ellipsis className="w-5 h-5" />}
       </button>
-      {isMine ? (
-        <>
-          {!takenDown && (
-            <button type="button" onClick={() => setShowEditModal(true)} aria-label={es ? 'Editar' : 'Edit'} title={es ? 'Editar' : 'Edit'}>
-              <Pencil className="w-5 h-5" />
-            </button>
-          )}
-          <button type="button" onClick={() => setShowDeleteModal(true)} aria-label={es ? 'Eliminar' : 'Delete'} title={es ? 'Eliminar' : 'Delete'} className="work-danger">
-            <Trash2 className="w-5 h-5" />
-          </button>
-        </>
-      ) : (
-        <button type="button" onClick={handleReport} aria-label={es ? 'Denunciar' : 'Report'} title={es ? 'Denunciar' : 'Report'}>
-          <Flag className="w-5 h-5" />
-        </button>
-      )}
     </div>
   );
   const carouselImages = work.file_url ? [work.file_url, ...(work.extra_images ?? [])] : [];
@@ -609,6 +596,22 @@ export default function WorkDetail() {
         {/* Not before its check has passed: a work in review has no opening night. */}
         {wall && author && work.status === 'published' && (
           <Inauguracion work={work} artist={author} fresh={wall === 'estreno'} es={es} onClose={() => setWall(null)} />
+        )}
+
+        {showShare && (
+          <ShareSheet
+            work={work}
+            artistName={author ? author.display_name || `@${author.username}` : null}
+            canSend={canSend}
+            onPicture={isMine && author ? () => setWall('compartir') : undefined}
+            extras={isMine
+              ? [
+                  ...(takenDown ? [] : [{ label: es ? 'Editar' : 'Edit', icon: <Pencil />, onSelect: () => setShowEditModal(true) }]),
+                  { label: es ? 'Eliminar' : 'Delete', icon: <Trash2 />, onSelect: () => setShowDeleteModal(true), danger: true },
+                ]
+              : [{ label: es ? 'Denunciar' : 'Report', icon: <Flag />, onSelect: handleReport }]}
+            onClose={() => setShowShare(false)}
+          />
         )}
 
         {/* Report Modal */}

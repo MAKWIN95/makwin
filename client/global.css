@@ -757,10 +757,6 @@ html.has-tabbar .work-actions--under { bottom: calc(82px + env(safe-area-inset-b
   color: rgb(244 63 94);
 }
 
-.work-actions > button.work-danger {
-  color: rgb(239 68 68);
-}
-
 .work-actions > button:active {
   background: hsl(var(--foreground) / 0.1);
   transform: scale(0.94);
@@ -3080,6 +3076,19 @@ html:not(.dark) .profile-glow { opacity: 0.5; }
 .profile-menu > *:active { background: hsl(var(--foreground) / 0.07); }
 .profile-menu > * + * { box-shadow: 0 -1px 0 hsl(var(--foreground) / 0.07); }
 .profile-menu svg { width: 20px; height: 20px; }
+/* Behind «Compartir»: the ways to send a work, and apart and quieter, what is seldom needed. */
+.share-ways { display: flex; justify-content: space-between; gap: 4px; padding: 4px 0 2px; }
+.share-ways > * { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 0; font-size: 12px; line-height: 16px; text-align: center; color: hsl(var(--foreground)); -webkit-tap-highlight-color: transparent; }
+.share-ways i { display: flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 9999px; background: hsl(var(--foreground) / 0.08); transition: background-color 0.25s ease, color 0.25s ease, transform 0.2s cubic-bezier(0.32, 0.72, 0, 1); }
+.share-ways svg { width: 22px; height: 22px; }
+.share-ways > *:active i { transform: scale(0.92); }
+.share-ways > [data-done] i { background: hsl(var(--foreground)); color: hsl(var(--background)); }
+@media (hover: hover) { .share-ways > *:not([data-done]):hover i { background: hsl(var(--foreground) / 0.14); } }
+.share-extras { margin-top: 16px; padding-top: 6px; border-top: 1px solid hsl(var(--foreground) / 0.08); }
+.share-extras[data-alone] { margin-top: 0; padding-top: 0; border-top: 0; }
+.share-extras > button { font-size: 15px; border-radius: 0; color: hsl(var(--foreground) / 0.72); }
+.share-extras > button[data-danger] { color: rgb(239 68 68); }
+@media (hover: hover) { .share-extras > button:not([data-danger]):hover { color: hsl(var(--foreground)); } }
 .work-chips { position: relative; display: flex; gap: 7px; margin: 14px -16px 12px; padding: 0 16px; overflow-x: auto; }
 .work-chip { flex: none; display: inline-flex; align-items: center; height: 36px; padding: 0 15px; border-radius: 9999px; font-size: 14px; font-weight: 500; color: hsl(var(--foreground)); background: hsl(var(--foreground) / 0.09); transition: background-color 0.3s ease, color 0.3s ease; -webkit-tap-highlight-color: transparent; }
 .work-chip[aria-pressed='true'] { color: hsl(var(--background)); background: hsl(var(--foreground)); }

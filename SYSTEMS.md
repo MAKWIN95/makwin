@@ -70,7 +70,8 @@
 
 ## 🖼️ La página de una obra (orden desde v1.1.75)
 
-- **Todo a mano sin deslizar:** me gusta, comentar, guardar, compartir y denunciar (o editar y eliminar) van en `.work-actions`, justo debajo de la obra y nunca encima de ella. `--art-room` (`client/global.css`) da a la obra el alto justo para que quepan la obra, la fila y la barra de abajo. Si la obra es más larga que la pantalla (un poema), la fila espera pegada abajo hasta que llega su final.
+- **Todo a mano sin deslizar:** me gusta, comentar, guardar y compartir van en `.work-actions`, justo debajo de la obra y nunca encima de ella. `--art-room` (`client/global.css`) da a la obra el alto justo para que quepan la obra, la fila y la barra de abajo. Si la obra es más larga que la pantalla (un poema), la fila espera pegada abajo hasta que llega su final.
+- **Compartir lo guarda todo (v1.1.76), como TikTok:** `ShareSheet.tsx` abre una ventana con copiar enlace, WhatsApp, Telegram y «Más» (la ventana del móvil, si existe); debajo y aparte, denunciar. En tus obras, además la imagen para compartir, editar y eliminar. Una obra sin publicar solo enseña sus opciones.
 - **Orden en una columna:** obra, acciones, título, descripción, hashtags pequeños, último comentario, perfil y más obras. **En dos columnas (desde 1024 px):** título, acciones, descripción, hashtags, perfil, comentarios y más obras.
 
 ## 💬 Comentarios en las obras (desde v1.1.74)
