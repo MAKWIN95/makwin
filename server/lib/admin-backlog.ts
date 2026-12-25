@@ -15,7 +15,9 @@ export async function countPendingItems(): Promise<number> {
   const [messages, reports, held] = await Promise.all([
     supabaseAdmin.from('help_messages').select('id', { count: 'exact', head: true }).eq('status', 'new'),
     supabaseAdmin.from('policy_reports').select('id', { count: 'exact', head: true }).eq('reviewed', false),
-    supabaseAdmin.from('works').select('id', { count: 'exact', head: true }).contains('policy_flags', ['pending_review']),
+    supabaseAdmin.from('works').select('id', { count: 'exact', head: true }).contains('policy_flags', ['pending_review'])
+      // A work still going through its automatic check is not waiting for anyone: on a busy night they are many.
+      .not('policy_flags', 'cs', '{checking}'),
   ]);
   const failed = messages.error || reports.error || held.error;
   if (failed) throw failed;

@@ -370,6 +370,22 @@ Cada versión sale entera de golpe (Vercel) y quien tiene la web abierta sigue c
   - API: aceptar lo que mandaba la versión anterior (campos nuevos siempre opcionales). Los motivos de denuncia nuevos ya van en los detalles por esto.
   - Archivos de los usuarios: nunca se borran ni se mueven en una actualización.
 
+### Cuando algo falla (desde v1.1.59)
+- **«No ha llegado» nunca es «no hay nada».** Una lista o un perfil que falla enseña `LoadFailed` (con «Reintentar»). Quien lee de la base mira siempre `error` antes de decidir que está vacío.
+- **Tras un fallo no se insiste solo.** El scroll sin fin se para hasta que la persona pulsa: antes cada galería abierta pedía 60 veces por segundo a una base caída.
+- **Página rota:** `SomethingBroke` rodea las páginas; la barra sigue viva. Si lo que falta es un trozo de una versión anterior, recarga una sola vez.
+- **Entrar y volver:** `client/lib/return-to.ts` recuerda una hora la página de la que venías. `AuthModal` vuelve a la página actual si no se le dice otra.
+- **Obra a medias:** al ir a iniciar sesión desde «Subir», la obra espera en memoria (`waiting` en `UploadWork.tsx`) y no se cambia de versión mientras.
+- **Publicar dos veces lo mismo** en 15 minutos (se perdió la respuesta) devuelve la obra que ya existe.
+- **Ventanas:** usa `useDialog` (`client/hooks/use-dialog.ts`): foco dentro, Tab en círculo, Escape, y el foco vuelve a su sitio.
+- **Dentro de TikTok o Instagram** Google no deja iniciar sesión: `client/lib/in-app-browser.ts` y la misma lista en `public/espera/espera.js`.
+
+### Denuncias y revisión (desde v1.1.63)
+- Con 3 denuncias la base esconde la obra; el servidor la pone en la cola del panel (`pending_review` + `reported`) y avisa a su artista. Editarla no la devuelve: decide una persona. Al aprobarla, sus denuncias quedan contestadas.
+- Un archivo que ya existe no se puede volver a escribir: así nadie cambia una foto después de pasar la revisión.
+- Nombres reservados (`makwin`, `soporte`, `admin`…) en `shared/username.ts`.
+- Palabras corrientes que esconden un insulto inglés («analógica», «cumpleaños», «Pissarro») van en `ORDINARY_WORDS` de `server/lib/moderation-text.ts`.
+
 ### Manejo de Errores de Carga
 - Si work no existe inmediatamente:
   - Mostrador "Cargando obra…"
