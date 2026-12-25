@@ -65,6 +65,41 @@
     if (soon) soon.hidden = left > 0;
     clearTimeout(timer);
     if (left > 0) timer = setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+    else waitForDoor();
+  }
+
+  /* ---------- the opening ---------- */
+  // At zero the page keeps knocking until the site answers, then goes in by itself. Everybody's
+  // clock and moment differ a little, so not all of them arrive in the same second. Whoever is
+  // halfway through making an account is not taken away from it: they get the way in instead.
+  var knocking = false;
+  function waitForDoor() {
+    if (knocking) return;
+    knocking = true;
+    setTimeout(knock, Math.random() * 3000);
+  }
+  function knock() {
+    if (document.hidden) { setTimeout(knock, 4000); return; }
+    fetch('/version.json', { cache: 'no-store', credentials: 'same-origin' })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (body) { if (body && body.build) opened(); else setTimeout(knock, 4000 + Math.random() * 4000); })
+      .catch(function () { setTimeout(knock, 6000 + Math.random() * 4000); });
+  }
+  function goIn() {
+    document.documentElement.classList.add('opening');
+    setTimeout(function () { location.replace(location.pathname + location.search.replace(/([?&])(contador|acceso)(=[^&]*)?(?=&|$)/g, '$1').replace(/[?&]+$/, '') + location.hash); }, 480);
+  }
+  function opened() {
+    var busy = Array.prototype.some.call(room.querySelectorAll('.acc-form input:not([type="checkbox"])'), function (i) { return i.value; });
+    if (!busy) { goIn(); return; }
+    var soon = room.querySelector('.soon');
+    if (!soon) return;
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'soon-in';
+    button.textContent = 'Ya hemos abierto. Entrar';
+    button.addEventListener('click', goIn);
+    soon.replaceChildren(button);
   }
   // Back to the page (app switched back, or Safari restoring it from memory): put every
   // number straight in place, then carry on rolling from there.

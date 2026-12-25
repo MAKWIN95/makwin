@@ -13,7 +13,18 @@ export const ESPERA_ACTIVA = true;
 /** The first works stay at the top of the home page for the first week after opening. */
 export const PRIMERAS_ARRIBA_HASTA = '2027-01-17T19:00:00Z';
 
+/**
+ * While true the site opens by itself the second LANZAMIENTO arrives, with nobody having to
+ * publish anything. ESPERA_ACTIVA = false still opens it before; moving LANZAMIENTO still delays it.
+ */
+export const SE_ABRE_SOLA = true;
+
 const OPENS = Date.parse(LANZAMIENTO);
+
+/** Whether the site is closed at this moment. */
+export function estaCerrada(now: number = Date.now()): boolean {
+  return ESPERA_ACTIVA && !(SE_ABRE_SOLA && now >= OPENS);
+}
 
 /** True for a work uploaded before the opening: one of the first works of MAKWIN. */
 export function esPrimeraObra(createdAt: string | null | undefined): boolean {

@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { LANZAMIENTO, PRIMERAS_ARRIBA_HASTA, esPrimeraObra, primerasArriba } from './lanzamiento';
-import { LANZAMIENTO as GATE_LANZAMIENTO } from '../middleware';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LANZAMIENTO, PRIMERAS_ARRIBA_HASTA, esPrimeraObra, estaCerrada, primerasArriba } from './lanzamiento';
+import middleware, { LANZAMIENTO as GATE_LANZAMIENTO } from '../middleware';
 
 describe('first works of MAKWIN', () => {
   it('the waiting room counts down to the same moment', () => {
@@ -20,5 +20,35 @@ describe('first works of MAKWIN', () => {
     expect(primerasArriba(Date.parse('2027-01-10T20:00:00Z'))).toBe(true);
     expect(primerasArriba(Date.parse(PRIMERAS_ARRIBA_HASTA) - 1)).toBe(true);
     expect(primerasArriba(Date.parse(PRIMERAS_ARRIBA_HASTA))).toBe(false);
+  });
+});
+
+describe('the site opens by itself', () => {
+  afterEach(() => vi.useRealTimers());
+  const at = async (when: string, path = '/') => {
+    vi.useRealTimers();
+    vi.useFakeTimers({ now: Date.parse(when), toFake: ['Date'] });
+    return middleware(new Request(`https://www.makwin.art${path}`));
+  };
+
+  it('is closed one second before and open at the very second', async () => {
+    expect(estaCerrada(Date.parse(LANZAMIENTO) - 1)).toBe(true);
+    expect(estaCerrada(Date.parse(LANZAMIENTO))).toBe(false);
+    expect(await (await at('2027-01-10T18:59:59Z')).text()).toContain('Abrimos en');
+    expect((await at('2027-01-10T19:00:00Z')).headers.get('x-middleware-next')).toBe('1');
+  });
+
+  it('what the waiting page asks to know it is open: refused before, served after', async () => {
+    expect((await at('2027-01-10T18:59:59Z', '/version.json')).status).toBe(401);
+    expect((await at('2027-01-10T19:00:00Z', '/version.json')).headers.get('x-middleware-next')).toBe('1');
+  });
+
+  it('the printed cards keep working after opening', async () => {
+    expect((await at('2027-01-10T19:00:05Z', '/?t=c1')).headers.get('x-middleware-next')).toBe('1');
+  });
+
+  it('the guides stop saying when it opens', async () => {
+    expect(await (await at('2027-01-10T18:00:00Z', '/guias')).text()).toContain('Abrimos el domingo 10 de enero');
+    expect(await (await at('2027-01-10T19:00:00Z', '/guias')).text()).toContain('href="/registro"');
   });
 });

@@ -85,6 +85,11 @@ body {
 .label { margin-top: 8px; font-size: 13px; color: var(--soft); }
 
 .soon { margin: 4px 0 0; font-size: 20px; font-weight: 600; }
+/* Opening: the room fades and the site comes in behind it. */
+.room { transition: opacity 0.45s var(--ease), transform 0.45s var(--ease); }
+html.opening .room { opacity: 0; transform: scale(1.015); }
+.soon-in { height: 48px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--ink); color: var(--bg); font: inherit; font-size: 16px; cursor: pointer; animation: arrive 0.6s var(--ease) both; transition: transform 0.25s var(--ease); }
+.soon-in:active { transform: scale(0.96); }
 .slogan { margin: 26px 0 0; font-size: 17px; color: var(--soft); }
 
 .early { width: 100%; max-width: 420px; }

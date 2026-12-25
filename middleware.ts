@@ -1,4 +1,4 @@
-import { ESPERA_ACTIVA, LANZAMIENTO } from './shared/lanzamiento';
+import { ESPERA_ACTIVA, LANZAMIENTO, estaCerrada } from './shared/lanzamiento';
 import { DIA_SECONDS, ENTRADAS_KEY, FALLOS_KEY, diaMadrid } from './shared/entradas';
 import { next } from '@vercel/functions/middleware';
 import { paginaEspera, type CuentaConfig } from './server/espera/pagina';
@@ -18,7 +18,7 @@ import { mapaDelSitio, paginaParaBuscador } from './server/buscadores/buscadores
 // dated; changing a letter or the date breaks the signature. The password is only compared
 // here, on the server, and each address gets a few tries per 10 minutes.
 //
-// To open the site for everyone: set ESPERA_ACTIVA (in shared/lanzamiento.ts) to false and publish.
+// It opens by itself at LANZAMIENTO. To open it before: set ESPERA_ACTIVA (in shared/lanzamiento.ts) to false and publish.
 //
 // Since v1.1.45 the pass in the browser lasts 24 hours, and an account that has once got in
 // (with the password, the invitation link, or by being inside with a pass) keeps the access:
@@ -26,7 +26,7 @@ import { mapaDelSitio, paginaParaBuscador } from './server/buscadores/buscadores
 
 export { ESPERA_ACTIVA };
 
-/** When the countdown reaches zero: Sun 10 Jan 2027, 20:00 in Madrid. Shown only; the site stays closed until ESPERA_ACTIVA is false. */
+/** When the countdown reaches zero: Sun 10 Jan 2027, 20:00 in Madrid. The site opens by itself then (SE_ABRE_SOLA). */
 export { LANZAMIENTO };
 
 export const COOKIE = 'makwin_acceso';
@@ -319,9 +319,9 @@ async function siempreAbierto(req: Request): Promise<Response | null> {
   const path = new URL(req.url).pathname;
   const answer = (status: number, type: string, body: string, extra: HeadersInit = {}) =>
     new Response(req.method === 'HEAD' ? null : body, { status, headers: { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'public, max-age=0, must-revalidate', ...extra } });
-  if (path === '/sitemap.xml') return answer(200, 'application/xml', await mapaDelSitio(cuenta(), ESPERA_ACTIVA));
+  if (path === '/sitemap.xml') return answer(200, 'application/xml', await mapaDelSitio(cuenta(), estaCerrada()));
   if (GUIAS_FILES.includes(path)) return null;
-  const guia = guiasEn(path, { cerrada: ESPERA_ACTIVA });
+  const guia = guiasEn(path, { cerrada: estaCerrada() });
   if (!guia) return null;
   return answer(guia.status, 'text/html', guia.html, guia.a ? { Location: guia.a } : {});
 }
@@ -330,7 +330,7 @@ export default async function middleware(req: Request): Promise<Response> {
   const abierto = await siempreAbierto(req);
   if (abierto) return abierto;
   // Shared links show the work itself (v1.1.48). While the site is closed the countdown answers, as to anyone.
-  if (!ESPERA_ACTIVA) return (await cardFor(req, cuenta())) ?? (await paginaParaBuscador(req, cuenta())) ?? next();
+  if (!estaCerrada()) return (await cardFor(req, cuenta())) ?? (await paginaParaBuscador(req, cuenta())) ?? next();
   const url = new URL(req.url);
   const path = url.pathname;
 

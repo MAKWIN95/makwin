@@ -110,7 +110,7 @@ Mientras `ESPERA_ACTIVA` sea `true` en `shared/lanzamiento.ts` (desde v1.1.45; `
 - **Qué sigue abierto:**
   - solo los archivos exactos de `OPEN_FILES` (iconos, imagen para compartir, `theme-boot.js` y `/espera/*`);
   - la copia nocturna (`/api/reports` con `CRON_SECRET`).
-- **Contador:** `LANZAMIENTO` en `shared/lanzamiento.ts`. Solo se enseña; la web sigue cerrada hasta poner `ESPERA_ACTIVA = false`.
+- **Contador y apertura:** `LANZAMIENTO` en `shared/lanzamiento.ts`. Con `SE_ABRE_SOLA = true` la web se abre sola en ese segundo: `middleware.ts` pregunta a `estaCerrada()` en cada petición, sin publicar nada. `ESPERA_ACTIVA = false` la abre antes; mover `LANZAMIENTO` la retrasa. La página de espera, al llegar a cero, prueba `/version.json` cada pocos segundos (repartido al azar) y entra sola; a quien esté a medias de crear la cuenta le sale un botón en vez de moverlo.
 - **Correos de cuenta:** `POST /api/auth-email` pasa sin pase (desde v1.1.40). Es el gancho de Supabase que manda los correos de confirmar cuenta y de nueva contraseña; comprueba la firma de Supabase él mismo. Antes la espera lo bloqueaba y esos correos no salían.
 - **Pista de la contraseña apagada** (desde v1.1.43): `PISTA_EN_VIDEOS = false` en `server/espera/pagina.ts`. La página no menciona la contraseña escondida en los vídeos ni enseña la casilla, porque aún no ha salido ningún vídeo con ella. El equipo entra con `/?acceso`, que enseña solo la casilla («Escribe la contraseña para entrar.»). Cuando salga el vídeo, se pone `true` (lo dice el dueño) y vuelve el texto de los vídeos. El enlace a TikTok va siempre debajo del recuadro de cuenta.
 - **Enlace de invitación** (desde v1.1.44): `www.makwin.art/?clave=<contraseña>` hace lo mismo que escribirla: mismo límite de intentos, misma cuenta de entradas y el mismo pase (24 horas desde v1.1.45). Después redirige (303) a la misma dirección sin la contraseña. Si la contraseña es mala, sale la sala de espera normal. Es para que el dueño invite a alguien a mano; quien tenga el enlace tiene la contraseña.
@@ -132,6 +132,13 @@ Mientras `ESPERA_ACTIVA` sea `true` en `shared/lanzamiento.ts` (desde v1.1.45; `
 - **Textos legales sin pase:** `/condiciones`, `/privacidad`, `/cookies` y `/aviso-legal` se sirven como HTML estático (`server/espera/legal.ts`), con los mismos textos de `client/lib/legal-texts.ts`. Son necesarios porque crear cuenta exige aceptarlos. Con pase se ve la página normal de la web.
 - **Tarjetas QR** (`?t=c1`, `?t=c2`): la página de espera cuenta la visita en Umami y la guarda para el registro de esa visita. Los QR impresos abren `https://makwin.art/?t=c1` y `?t=c2`, que redirigen a `www` sin perder `?t`. Lo protegen `espera.test.ts` y `analytics.test.ts`: no cambiarlos nunca.
 - **Límite conocido:** la base de datos (Supabase) se consulta desde el navegador con la clave pública. Quien ya la tuviera de antes podría leer datos públicos directamente. Cerrarlo del todo exige cambiar esa clave (decisión del dueño).
+
+## 🔎 Google y las guías
+
+- **Guías** (`/guias`, `server/guias/`): once páginas con lo que buscan los artistas (portfolio, precio de un cuadro, certificado…). HTML puro servido por `middleware.ts`, abierto también con la web cerrada. Textos en `server/guias/textos/` (Markdown pequeño y estricto, `texto.ts`), herramientas en `herramientas.ts` y `public/guias/guias.js` (calculadora, cartela y certificado: nada sale del navegador). Al cambiar de verdad un texto, cambiar su `actualizada`. No hacer guías en serie: Google lo castiga.
+- **Buscadores** (`server/buscadores/buscadores.ts`): con la web abierta, los robots de búsqueda (y solo ellos) reciben la misma página con la obra, el perfil o la portada ya escritos dentro, y un 404 de verdad si no existe. Si la base no contesta, reciben la web normal. Las cuentas `ejemplo_*` no salen.
+- **Mapa** (`/sitemap.xml`): lo escribe el middleware. Cerrada, solo portada y guías; abierta, también obras y artistas.
+- **IA:** `robots.txt` cierra el paso a los robots que entrenan modelos (no a los de búsqueda) y se reserva el derecho de minería de datos (`/.well-known/tdmrep.json` y la cabecera `tdm-reservation`).
 
 ## ⚡ Primeras obras (desde v1.1.41)
 
