@@ -19,7 +19,7 @@ export interface LegalText {
 export const LEGAL_DOCS: LegalDoc[] = ['condiciones', 'privacidad', 'cookies', 'aviso-legal'];
 
 /** Day the texts were last changed, shown at the top of each page. */
-export const LEGAL_UPDATED = '2026-12-04';
+export const LEGAL_UPDATED = '2026-12-25';
 
 const OWNER_ES: LegalBlock = {
   ul: ['Titular: {name}', 'NIF: {taxId}', 'Domicilio: {address}', 'Correo electrónico: {email}', 'Sitio web: makwin.art'],
@@ -64,7 +64,7 @@ export const LEGAL_TEXTS: Record<'es' | 'en', Record<LegalDoc, LegalText>> = {
           'Tu cuenta: correo electrónico, nombre de usuario, nombre visible, idioma y contraseña. La contraseña se guarda cifrada y nadie de MAKWIN puede verla.',
           'Si entras con Google: el nombre, el correo y la foto de perfil que Google nos facilita. Nunca vemos tu contraseña de Google.',
           'Tu perfil y lo que publicas: foto de perfil, biografía, enlaces, tus obras (imágenes, audio, vídeo y texto) con su título y descripción.',
-          'Tu actividad: a quién sigues, qué te gusta y qué guardas, tus notificaciones y tus puntuaciones en los juegos de MAKWIN.',
+          'Tu actividad: a quién sigues, qué te gusta y qué guardas, los comentarios que escribes, tus notificaciones y tus puntuaciones en los juegos de MAKWIN.',
           'Lo que nos escribes: mensajes de ayuda y denuncias, con tu correo para poder responderte.',
           'Datos técnicos: la dirección IP y los datos del navegador quedan unos días en los registros del servidor, por seguridad. Las estadísticas de visitas son anónimas y no usan cookies.',
         ] },
@@ -85,7 +85,7 @@ export const LEGAL_TEXTS: Record<'es' | 'en', Record<LegalDoc, LegalText>> = {
           'Registros técnicos del servidor: unos pocos días.',
         ] },
         { h: '5. Qué es público' },
-        { p: 'Tu perfil (nombre de usuario, nombre visible, foto, biografía y enlaces) y las obras que publicas los puede ver cualquier persona, también sin cuenta. Tu correo nunca se muestra.' },
+        { p: 'Tu perfil (nombre de usuario, nombre visible, foto, biografía y enlaces) y las obras y los comentarios que publicas los puede ver cualquier persona, también sin cuenta. Tu correo nunca se muestra.' },
         { h: '6. Con quién compartimos datos' },
         { p: 'Solo con los proveedores que necesitamos para que MAKWIN funcione. Actúan por encargo nuestro, con contrato y sin poder usar tus datos para nada más:' },
         { ul: [
@@ -179,7 +179,7 @@ export const LEGAL_TEXTS: Record<'es' | 'en', Record<LegalDoc, LegalText>> = {
           'Intentar dañar la web, saltarse sus límites o acceder a cuentas ajenas.',
         ] },
         { h: '8. Revisión y denuncias' },
-        { p: 'Las obras pasan por una revisión automática al subirlas, y algunas las revisa una persona antes de publicarse. Si ves algo que incumple estas reglas, usa el botón «Denunciar» de la obra o escríbenos a {email}. Revisamos cada denuncia con rapidez y objetividad.' },
+        { p: 'Los comentarios con insultos o enlaces no se publican, y el artista puede quitar los de su obra o cerrarlos. Las obras pasan por una revisión automática al subirlas, y algunas las revisa una persona antes de publicarse. Si ves algo que incumple estas reglas, usa el botón «Denunciar» de la obra o del comentario, o escríbenos a {email}. Revisamos cada denuncia con rapidez y objetividad.' },
         { p: 'Si retiramos o retenemos una obra tuya, o limitamos tu cuenta, te explicaremos el motivo y podrás responder a {email} para que lo revisemos de nuevo. Si alguien incumple las reglas de forma grave o repetida, podemos suspender su cuenta. También podemos ignorar a quien haga denuncias falsas de forma repetida.' },
         { h: '9. Derechos de autor' },
         { p: 'Si alguien ha publicado una obra tuya sin permiso, pulsa la bandera «Reportar» de esa obra y elige «Es una copia», o escríbenos a {email}. Danos el enlace a tu original o una prueba de que es tuya, y la retiraremos.' },
@@ -233,7 +233,7 @@ export const LEGAL_TEXTS: Record<'es' | 'en', Record<LegalDoc, LegalText>> = {
           'Your account: email address, username, display name, language and password. The password is stored encrypted and nobody at MAKWIN can see it.',
           'If you sign in with Google: the name, email and profile photo Google gives us. We never see your Google password.',
           'Your profile and what you publish: profile photo, bio, links, and your works (images, audio, video and text) with their title and description.',
-          'Your activity: who you follow, what you like and save, your notifications and your scores in MAKWIN’s games.',
+          'Your activity: who you follow, what you like and save, the comments you write, your notifications and your scores in MAKWIN’s games.',
           'What you write to us: help messages and reports, with your email so we can reply.',
           'Technical data: your IP address and browser details stay in the server logs for a few days, for security. Visit statistics are anonymous and use no cookies.',
         ] },
@@ -254,7 +254,7 @@ export const LEGAL_TEXTS: Record<'es' | 'en', Record<LegalDoc, LegalText>> = {
           'Technical server logs: a few days.',
         ] },
         { h: '5. What is public' },
-        { p: 'Your profile (username, display name, photo, bio and links) and the works you publish can be seen by anyone, even without an account. Your email is never shown.' },
+        { p: 'Your profile (username, display name, photo, bio and links) and the works and comments you publish can be seen by anyone, even without an account. Your email is never shown.' },
         { h: '6. Who we share data with' },
         { p: 'Only with the providers MAKWIN needs to work. They act on our behalf, under contract, and cannot use your data for anything else:' },
         { ul: [
@@ -348,7 +348,7 @@ export const LEGAL_TEXTS: Record<'es' | 'en', Record<LegalDoc, LegalText>> = {
           'Trying to harm the website, get around its limits or access other people’s accounts.',
         ] },
         { h: '8. Review and reports' },
-        { p: 'Works go through an automatic check when uploaded, and some are reviewed by a person before they are published. If you see something that breaks these rules, use the work’s “Report” button or write to {email}. We review every report quickly and objectively.' },
+        { p: 'Comments with insults or links are not published, and artists can remove those on their work or close them. Works go through an automatic check when uploaded, and some are reviewed by a person before they are published. If you see something that breaks these rules, use the “Report” button of the work or the comment, or write to {email}. We review every report quickly and objectively.' },
         { p: 'If we remove or hold back one of your works, or restrict your account, we will tell you why and you can reply to {email} so we look at it again. If someone breaks the rules seriously or repeatedly, we may suspend their account. We may also ignore people who repeatedly make false reports.' },
         { h: '9. Copyright' },
         { p: 'If someone has published a work of yours without permission, press the "Report" flag on that work and choose "It\'s a copy", or write to {email}. Give us the link to your original or proof that it is yours, and we will remove it.' },

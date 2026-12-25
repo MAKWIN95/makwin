@@ -68,6 +68,17 @@
   - Si solo hay antiguas, salen abiertas.
   - No se pueden borrar: el dueño lo descartó.
 
+## 💬 Comentarios en las obras (desde v1.1.74)
+
+- **Dónde:** `client/components/comments/` (`Comments`, `CommentList`, `Composer`, `CommentsSheet`), `client/comments.css`, `client/lib/use-comments.ts`, `shared/comments.ts`. En móvil (la regla `phone:`) una línea bajo la obra abre una hoja y la obra sube con ella, pequeña y entera. En ordenador están siempre a la vista en la columna de la derecha, y las pinturas y fotos se quedan quietas al bajar.
+- **Leer:** directamente de la base de datos (RLS), 8 primeros y luego de 20 en 20; las respuestas solo al abrirlas. Una obra sin comentarios no hace ninguna pregunta.
+- **Escribir:** solo el servidor, `server/comments/handler.ts`, en `/api/reports?area=comentarios` (en `api/` ya hay 12 archivos, el máximo). 300 letras, sin enlaces, filtro propio (`findBlockedInComment`, más estricto que el de las obras), 5 por minuto y 60 por hora, no repetir lo mismo.
+- **Respuestas:** un solo nivel; responder a una respuesta queda en la misma conversación y dice a quién (`reply_to`).
+- **Quién puede quitar:** quien lo escribió, el artista de la obra y un administrador. Hay 5 segundos para deshacer. El artista puede cerrar los comentarios de su obra; los que había se quedan.
+- **Avisos:** `work_commented` y `comment_reply`, con lo que se ha dicho; llevan a `/work/ID?comentario=ID`. Se van con el comentario.
+- **Denuncias:** a la tercera persona distinta se esconde solo hasta que alguien lo mire. En Administración, pestaña «Comentarios»: los denunciados y las obras nuevas que nadie ha comentado, para contestar desde ahí.
+- **Borrar una obra o una cuenta** se lleva sus comentarios, denuncias y avisos (en cadena).
+
 ## 📁 Carpetas en Guardados (desde v1.1.39)
 
 Como las colecciones de TikTok. Cada persona hace las carpetas que quiera, con el nombre que quiera, y mete en ellas sus obras guardadas.

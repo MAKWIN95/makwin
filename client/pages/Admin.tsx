@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AdminHeldWorks, { type HeldWork } from '@/components/AdminHeldWorks';
 import AdminHelpMessages, { type HelpMessage } from '@/components/AdminHelpMessages';
 import AdminReports, { type Report } from '@/components/AdminReports';
+import AdminComments, { type ReportedComment, type SilentWork } from '@/components/AdminComments';
 import AdminAccess from '@/components/AdminAccess';
 import AdminEspera from '@/components/AdminEspera';
 import type { EsperaStats } from '@shared/entradas';
@@ -20,6 +21,9 @@ interface PanelData {
   role: 'owner' | 'admin';
   /** Null when the numbers could not be read (or an older server answered). */
   espera?: EsperaStats | null;
+  /** New works nobody has said a word about, and comments somebody has reported (v1.1.74). */
+  silent?: SilentWork[];
+  reportedComments?: ReportedComment[];
 }
 
 // Kept while the app is open, so coming back to the panel shows it at once.
@@ -113,7 +117,7 @@ export default function Admin() {
                 {es ? 'Administración' : 'Administration'}
               </h1>
               <p className="text-sm text-[hsl(var(--muted-foreground))]">
-                {es ? 'Obras retenidas, mensajes de ayuda y reportes' : 'Held works, help messages and reports'}
+                {es ? 'Obras retenidas, mensajes de ayuda, reportes y comentarios' : 'Held works, help messages, reports and comments'}
               </p>
             </div>
 
@@ -137,6 +141,9 @@ export default function Admin() {
                 <TabsTrigger value="reports">
                   {es ? 'Reportes' : 'Reports'} ({openReports})
                 </TabsTrigger>
+                <TabsTrigger value="comments">
+                  {es ? 'Comentarios' : 'Comments'} ({(panel.silent?.length ?? 0) + (panel.reportedComments?.length ?? 0)})
+                </TabsTrigger>
                 {panel.role === 'owner' && (
                   <TabsTrigger value="access">{es ? 'Administradores' : 'Admins'}</TabsTrigger>
                 )}
@@ -150,6 +157,9 @@ export default function Admin() {
               </TabsContent>
               <TabsContent value="reports">
                 <AdminReports reports={panel.reports} setReports={setter('reports')} />
+              </TabsContent>
+              <TabsContent value="comments">
+                <AdminComments silent={panel.silent ?? []} setSilent={setter('silent')} reported={panel.reportedComments ?? []} setReported={setter('reportedComments')} />
               </TabsContent>
               {panel.role === 'owner' && (
                 <TabsContent value="access">

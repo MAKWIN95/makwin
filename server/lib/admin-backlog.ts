@@ -12,16 +12,17 @@ const supabaseAdmin = createClient(
 export const BACKLOG_ALERT_AT = 5;
 
 export async function countPendingItems(): Promise<number> {
-  const [messages, reports, held] = await Promise.all([
+  const [messages, reports, held, comments] = await Promise.all([
     supabaseAdmin.from('help_messages').select('id', { count: 'exact', head: true }).eq('status', 'new'),
     supabaseAdmin.from('policy_reports').select('id', { count: 'exact', head: true }).eq('reviewed', false),
     supabaseAdmin.from('works').select('id', { count: 'exact', head: true }).contains('policy_flags', ['pending_review'])
       // A work still going through its automatic check is not waiting for anyone: on a busy night they are many.
       .not('policy_flags', 'cs', '{checking}'),
+    supabaseAdmin.from('comment_reports').select('comment_id', { count: 'exact', head: true }),
   ]);
   const failed = messages.error || reports.error || held.error;
   if (failed) throw failed;
-  return (messages.count ?? 0) + (reports.count ?? 0) + (held.count ?? 0);
+  return (messages.count ?? 0) + (reports.count ?? 0) + (held.count ?? 0) + (comments.error ? 0 : comments.count ?? 0);
 }
 
 // Fires only when one new item crosses the line, so a long queue sends one email.

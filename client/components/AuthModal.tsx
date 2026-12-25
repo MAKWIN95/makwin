@@ -53,7 +53,7 @@ export default function AuthModal({
   // Rendered on <body>: opened from inside work cards, whose stacking and hover
   // effects must not clip or reposition this fixed overlay.
   return createPortal(
-    <div className="glass-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={onClose}>
+    <div className="glass-overlay fixed inset-0 flex items-center justify-center z-[90] p-4" onClick={onClose}>
       <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title ?? (es ? 'Inicia sesión para continuar' : 'Sign in to continue')} className="outline-none glass-panel relative max-w-[22rem] w-full max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain px-6 pt-8 pb-6 text-center" onClick={(e) => e.stopPropagation()}>
         <button
           onClick={onClose}

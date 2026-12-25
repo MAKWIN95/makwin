@@ -1,7 +1,7 @@
 import { initialOf } from '@/lib/utils';
 import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, CheckCircle2, ChevronDown, Heart, Loader2, UserPlus } from 'lucide-react';
+import { Bell, CheckCircle2, ChevronDown, Heart, Loader2, MessageCircle, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
@@ -98,7 +98,7 @@ export default function Notifications() {
             <div className="page-empty">
               <Bell className="w-10 h-10 text-[hsl(var(--muted-foreground))] mx-auto mb-3" />
               <p className="text-[hsl(var(--muted-foreground))] text-sm">
-                {es ? 'Todo tranquilo por ahora. Cuando a alguien le guste una obra tuya o empiece a seguirte, lo verás aquí.' : 'All quiet for now. When someone likes a work of yours or starts following you, you will see it here.'}
+                {es ? 'Todo tranquilo por ahora. Cuando a alguien le guste una obra tuya, la comente o empiece a seguirte, lo verás aquí.' : 'All quiet for now. When someone likes a work of yours, comments on it or starts following you, you will see it here.'}
               </p>
             </div>
           ) : (
@@ -172,10 +172,11 @@ export default function Notifications() {
   );
 }
 
-/** Without an account: what this page is for, with three made-up rows that say so. */
+/** Without an account: what this page is for, with four made-up rows that say so. */
 function GuestView({ es }: { es: boolean }) {
   const examples = [
     { Icon: Heart, title: es ? 'A alguien le gusta tu obra' : 'Someone likes your work', meta: es ? 'Es su primer me gusta' : 'Its very first like' },
+    { Icon: MessageCircle, title: es ? 'Alguien ha comentado tu obra' : 'Someone commented on your work', meta: es ? 'Lee lo que dice y contesta' : 'Read what they say and answer' },
     { Icon: UserPlus, title: es ? 'Alguien ha empezado a seguirte' : 'Someone started following you', meta: es ? 'Verá tus obras nuevas' : 'They will see your new works' },
     { Icon: CheckCircle2, title: es ? 'Tu obra ya está publicada' : 'Your work is now published', meta: es ? 'Ya cuelga en la galería' : 'It is up in the gallery' },
   ];
@@ -243,6 +244,7 @@ function Row({ item, index, es, language }: { item: AppNotification; index: numb
         <span className="min-w-0 flex-1">
           {/* The link covers the whole row; the button beside it stays its own. */}
           {to ? <Link to={to} className="notif-title notif-link">{words}</Link> : <span className="notif-title">{words}</span>}
+          {item.comment && <span className="notif-said">{item.comment.body}</span>}
           <span className="notif-meta">{!item.read_at && <span className="sr-only">{es ? 'Nueva. ' : 'New. '}</span>}{detail && !follower ? `${detail} · ${when}` : when}</span>
         </span>
         {follower && <FollowBack id={follower} es={es} />}

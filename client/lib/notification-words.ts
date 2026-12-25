@@ -1,7 +1,7 @@
 // How each notification reads, which icon and picture it shows, and where it leads:
 // shared by the notifications page and the bell's window.
 import type { ComponentType } from 'react';
-import { CheckCircle2, Clock, Heart, Shield, Sparkles, UserPlus, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, Heart, MessageCircle, Reply, Shield, Sparkles, UserPlus, XCircle } from 'lucide-react';
 import type { AppNotification } from '@/lib/notifications';
 
 export const ICONS: Record<AppNotification['kind'], ComponentType<{ className?: string }>> = {
@@ -13,9 +13,11 @@ export const ICONS: Record<AppNotification['kind'], ComponentType<{ className?: 
   new_follower: UserPlus,
   work_liked: Heart,
   work_milestone: Sparkles,
+  work_commented: MessageCircle,
+  comment_reply: Reply,
 };
 
-const SHOWS_THE_WORK: AppNotification['kind'][] = ['work_liked', 'work_milestone'];
+const SHOWS_THE_WORK: AppNotification['kind'][] = ['work_liked', 'work_milestone', 'work_commented', 'comment_reply'];
 
 export function pictureOf(item: AppNotification): string | null {
   if (!item.work || !SHOWS_THE_WORK.includes(item.kind)) return null;
@@ -60,6 +62,12 @@ export function wordsFor(item: AppNotification, es: boolean): { title: string; d
       if (others === 1) return { title: es ? `A ${name} y a otra persona les ha gustado «${work}»` : `${name} and 1 other liked "${work}"`, detail: '' };
       return { title: es ? `A ${name} y a ${number(others)} personas más les ha gustado «${work}»` : `${name} and ${number(others)} others liked "${work}"`, detail: '' };
     }
+    case 'work_commented':
+    case 'comment_reply': {
+      const name = item.actor?.display_name || item.actor?.username || (es ? 'Alguien' : 'Someone');
+      if (item.kind === 'work_commented') return { title: es ? `${name} ha comentado «${work}»` : `${name} commented on "${work}"`, detail: '' };
+      return { title: es ? `${name} te ha respondido en «${work}»` : `${name} answered you on "${work}"`, detail: '' };
+    }
     case 'work_milestone':
       return {
         title: es ? `¡«${work}» ya tiene ${number(item.amount ?? 0)} me gusta!` : `"${work}" just reached ${number(item.amount ?? 0)} likes!`,
@@ -81,6 +89,8 @@ export function wordsFor(item: AppNotification, es: boolean): { title: string; d
 export function linkFor(item: AppNotification): string | null {
   if (item.kind === 'admin_granted') return '/admin';
   if (item.kind === 'new_follower') return item.actor ? `/u/${item.actor.username}` : null;
+  // Straight to those words, with their conversation open.
+  if (item.comment_id && item.work_id) return `/work/${item.work_id}?comentario=${item.comment_id}`;
   return item.kind !== 'admin_revoked' && item.work_id ? `/work/${item.work_id}` : null;
 }
 

@@ -6,6 +6,7 @@ import { alertIfBacklogReached } from '../server/lib/admin-backlog.js';
 import { HELP_ADDRESS, requestBaseUrl, sendEmail } from '../server/lib/email.js';
 import { notify } from '../server/lib/notify.js';
 import { keyOf, r2Config, removeObjects } from '../server/lib/r2.js';
+import { commentsHandler, loadCommentsPanel } from '../server/comments/handler.js';
 import { runBackup } from '../server/lib/backup.js';
 import { forgetWork } from '../server/lib/forget-work.js';
 import { sweepOrphanFiles } from '../server/lib/orphan-files.js';
@@ -174,9 +175,9 @@ async function loadEspera(): Promise<EsperaStats> {
 
 // Everything the admin panel shows, in one request: one cold start and one
 // session check instead of three, and the tabs then open instantly.
-async function loadPanel(res: VercelResponse, role: AdminRole) {
+async function loadPanel(res: VercelResponse, role: AdminRole, userId: string) {
   await deleteOldReviewedReports();
-  const [messages, reports, held, espera] = await Promise.all([
+  const [messages, reports, held, espera, talk] = await Promise.all([
     supabaseAdmin.from('help_messages').select('*').order('created_at', { ascending: false }),
     supabaseAdmin.from('policy_reports').select(REPORTS_QUERY).order('created_at', { ascending: false }),
     supabaseAdmin
@@ -186,13 +187,15 @@ async function loadPanel(res: VercelResponse, role: AdminRole) {
       .contains('policy_flags', [PENDING_REVIEW_FLAG])
       .order('created_at', { ascending: false }),
     loadEspera().catch((err) => { console.warn('[REPORTS] Early-access numbers failed:', err); return null; }),
+    // The rest of the panel must open even if this part fails.
+    loadCommentsPanel(userId).catch((err) => { console.warn('[REPORTS] Comments failed:', err?.message || err); return { silent: [], reportedComments: [] }; }),
   ]);
   const failed = messages.error || reports.error || held.error;
   if (failed) throw failed;
   const decided = (held.data ?? []).filter((work) => (
     !work.policy_flags?.includes(CHECKING_FLAG) || Date.now() - Date.parse(work.updated_at ?? work.created_at) > CHECK_GIVEN_UP_MS
   ));
-  return res.status(200).json({ role, messages: messages.data, reports: reports.data, held: decided, espera });
+  return res.status(200).json({ role, messages: messages.data, reports: reports.data, held: decided, espera, ...talk });
 }
 
 function storagePath(url: string | null): string | null {
@@ -347,6 +350,7 @@ async function backupNow(res: VercelResponse) {
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
+    if (req.query?.area === 'comentarios') return await commentsHandler(req, res);
     if (req.method === 'POST') return await createReport(req, res);
 
     const cronSecret = process.env.CRON_SECRET;
@@ -370,7 +374,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!user || !role) return res.status(401).json({ error: 'No autorizado' });
     res.setHeader('Cache-Control', 'no-store');
 
-    if (req.method === 'GET' && req.query?.scope === 'panel') return await loadPanel(res, role);
+    if (req.method === 'GET' && req.query?.scope === 'panel') return await loadPanel(res, role, user.id);
 
     if (req.method === 'GET' && req.query?.scope === 'admins') {
       if (role !== 'owner') return res.status(403).json({ error: 'No autorizado' });

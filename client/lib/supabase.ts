@@ -59,6 +59,9 @@ export interface Work {
   policy_flags?: string[];
   like_count: number;
   view_count: number;
+  /** Missing where the work was asked for without them. */
+  comment_count?: number;
+  comments_closed?: boolean;
   language: string;
   created_at: string;
   updated_at: string;

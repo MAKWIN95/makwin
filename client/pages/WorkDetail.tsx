@@ -21,6 +21,9 @@ import { fitArtwork } from '@/lib/fit-artwork';
 import { SharpImage } from '@/components/SharpImage';
 import { loadPoemFont, poemFontStyle } from '@/lib/poem-fonts';
 import { useDoubleTap } from '@/hooks/use-double-tap';
+import Comments, { usePhone } from '@/components/comments/Comments';
+import Reveal from '@/components/Reveal';
+import { useComments } from '@/lib/use-comments';
 import FollowButton from '@/components/FollowButton';
 import { Button } from '@/components/ui/button';
 import { Heart, Bookmark, Share2, Flag, Loader2, ArrowLeft, Pencil, Trash2 } from 'lucide-react';
@@ -32,6 +35,14 @@ import { esPrimeraObra } from '@shared/lanzamiento';
 
 const CHECK_POLL_MS = 2500;
 const CHECK_GIVEN_UP_MS = 3 * 60 * 1000;
+
+const WORK_FIELDS = 'id, user_id, title, description, work_type, file_url, cover_url, extra_images, poem_font, lyrics, hashtags, is_for_sale, price, status, policy_flags, like_count, view_count, language, created_at, updated_at';
+
+/** The work with its comments' numbers; without them if the database does not have comments yet. */
+async function askForWork(id: string) {
+  const full = await supabase.from('works').select(`${WORK_FIELDS}, comment_count, comments_closed`).eq('id', id).single();
+  return full.error?.code === '42703' ? supabase.from('works').select(WORK_FIELDS).eq('id', id).single() : full;
+}
 
 function AudioPlayer({ src }: { src: string }) {
   const [playing, setPlaying] = useState(false);
@@ -143,7 +154,7 @@ export default function WorkDetail() {
 
   const [error, setError] = useState('');
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [authModalAction, setAuthModalAction] = useState<'like' | 'save' | 'report' | null>(null);
+  const [authModalAction, setAuthModalAction] = useState<'like' | 'save' | 'report' | 'comment' | 'report_comment' | null>(null);
   const [showReportModal, setShowReportModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -155,6 +166,24 @@ export default function WorkDetail() {
     if ((location.state as any)?.estreno) navigate(location.pathname, { replace: true, state: null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // What people say about it (v1.1.74). A notice brings the comment it talks about in the address.
+  const phone = usePhone();
+  const focusComment = new URLSearchParams(location.search).get('comentario');
+  const comments = useComments(work?.id, work?.comment_count, focusComment);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  // From a notice they open by themselves, once the work is there to go up with them.
+  useEffect(() => {
+    if (!focusComment) return;
+    const start = Date.now();
+    const timer = window.setInterval(() => {
+      const picture = page.current?.querySelector<HTMLImageElement>('[data-work-hero] img');
+      if (Date.now() - start < 1600 && !(picture?.complete && picture.naturalWidth)) return;
+      window.clearInterval(timer);
+      setCommentsOpen(true);
+    }, 80);
+    return () => window.clearInterval(timer);
+  }, [focusComment, work?.id]);
 
   // Use context as source of truth
   const liked = id ? worksContext.isLiked(id) : false;
@@ -181,32 +210,7 @@ export default function WorkDetail() {
         setError('');
         
         // Fetch work from database only
-        const { data: workData, error: workError } = await supabase
-          .from('works')
-          .select(`
-            id,
-            user_id,
-            title,
-            description,
-            work_type,
-            file_url,
-            cover_url,
-            extra_images,
-            poem_font,
-            lyrics,
-            hashtags,
-            is_for_sale,
-            price,
-            status,
-            policy_flags,
-            like_count,
-            view_count,
-            language,
-            created_at,
-            updated_at
-          `)
-          .eq('id', id)
-          .single();
+        const { data: workData, error: workError } = await askForWork(id);
 
         if (workError || !workData) {
           console.error('[WorkDetail] Work fetch error:', workError);
@@ -329,12 +333,12 @@ export default function WorkDetail() {
     : '';
 
   const authModalTitle = currentLang === 'es'
-    ? (authModalAction === 'like' ? 'Inicia sesión para dar like' : authModalAction === 'save' ? 'Inicia sesión para guardar' : authModalAction === 'report' ? 'Inicia sesión para denunciar' : 'Inicia sesión para continuar')
-    : (authModalAction === 'like' ? 'Sign in to like this work.' : authModalAction === 'save' ? 'Sign in to save works to your profile.' : authModalAction === 'report' ? 'Sign in to report a work.' : 'Sign in to continue');
+    ? (authModalAction === 'like' ? 'Inicia sesión para dar like' : authModalAction === 'save' ? 'Inicia sesión para guardar' : authModalAction === 'report' || authModalAction === 'report_comment' ? 'Inicia sesión para denunciar' : authModalAction === 'comment' ? 'Inicia sesión para comentar' : 'Inicia sesión para continuar')
+    : (authModalAction === 'like' ? 'Sign in to like this work.' : authModalAction === 'save' ? 'Sign in to save works to your profile.' : authModalAction === 'report' ? 'Sign in to report a work.' : authModalAction === 'comment' ? 'Sign in to comment' : authModalAction === 'report_comment' ? 'Sign in to report a comment' : 'Sign in to continue');
 
   const authModalDescription = currentLang === 'es'
-    ? (authModalAction === 'like' ? 'Necesitas una cuenta para activar el like.' : authModalAction === 'save' ? 'Necesitas una cuenta para guardar obras en tu perfil.' : authModalAction === 'report' ? 'Necesitas una cuenta para denunciar esta obra.' : 'Necesitas una cuenta para hacer esto.')
-    : (authModalAction === 'like' ? 'You need an account to like this work.' : authModalAction === 'save' ? 'You need an account to save works to your profile.' : authModalAction === 'report' ? 'You need an account to report a work.' : 'You need an account to do this.');
+    ? (authModalAction === 'like' ? 'Necesitas una cuenta para activar el like.' : authModalAction === 'save' ? 'Necesitas una cuenta para guardar obras en tu perfil.' : authModalAction === 'report' ? 'Necesitas una cuenta para denunciar esta obra.' : authModalAction === 'comment' ? 'Así el artista sabrá quién se lo dice.' : 'Necesitas una cuenta para hacer esto.')
+    : (authModalAction === 'like' ? 'You need an account to like this work.' : authModalAction === 'save' ? 'You need an account to save works to your profile.' : authModalAction === 'report' ? 'You need an account to report a work.' : authModalAction === 'comment' ? 'So the artist knows who is talking.' : 'You need an account to do this.');
 
   if (loading) {
     return (
@@ -366,6 +370,21 @@ export default function WorkDetail() {
   const isMine = !!user && user.id === work.user_id;
   const takenDown = work.status === 'removed_policy' && !work.policy_flags?.includes('pending_review');
   const restClass = opening ? 'work-open-rest' : '';
+  const talk = (
+    <Comments
+      comments={comments}
+      workId={work.id}
+      artistId={work.user_id}
+      userId={user?.id}
+      closed={!!work.comments_closed}
+      onClosedChange={(closed) => setWork((current) => current && { ...current, comments_closed: closed })}
+      focusId={focusComment}
+      phone={phone}
+      open={commentsOpen && work.comment_count !== undefined}
+      onOpenChange={setCommentsOpen}
+      onGuest={(why) => { setAuthModalAction(why === 'comment' ? 'comment' : 'report_comment'); setShowAuthModal(true); }}
+    />
+  );
   const carouselImages = work.file_url ? [work.file_url, ...(work.extra_images ?? [])] : [];
 
   return (
@@ -380,7 +399,8 @@ export default function WorkDetail() {
         {/* 2-Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12">
           {/* LEFT: Media (60%) */}
-          <div className="lg:col-span-2 space-y-6">
+          {/* A picture stays in sight while you read what people say beside it. */}
+          <div className={`lg:col-span-2 space-y-6 ${work.work_type === 'pintura' || work.work_type === 'fotografia' ? 'lg:sticky lg:top-20 lg:self-start' : ''}`}>
             {/* Primary Image/Cover */}
             {work.cover_url && (
               <div data-work-hero className="flex items-start justify-center lg:pt-12 lg:min-h-[50vh]">
@@ -539,6 +559,10 @@ export default function WorkDetail() {
                 </button>
               )}
             </div>
+
+            {work.status === 'published' && (phone ? (
+              <Reveal open={work.comment_count !== undefined}>{talk}</Reveal>
+            ) : work.comment_count !== undefined && <div className="page-enter">{talk}</div>)}
 
             {author && <MoreFromArtist author={author} artistId={work.user_id} workId={work.id} isMine={isMine} />}
           </div>

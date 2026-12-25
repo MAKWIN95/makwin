@@ -115,6 +115,7 @@ export default function NotificationsPanel({ userId, open, place, es, language, 
                   <Icon className="w-4 h-4 mt-0.5 shrink-0 text-[hsl(var(--muted-foreground))]" />
                   <span className="min-w-0 flex-1">
                     <span className="notif-panel-title block text-[13px] leading-snug text-[hsl(var(--foreground))]">{title}</span>
+                    {item.comment && <span className="notif-said">{item.comment.body}</span>}
                     <span className="block mt-0.5 text-[11px] text-[hsl(var(--muted-foreground))]">{whenFor(item.created_at, language)}</span>
                   </span>
                   {picture && <img {...smallImage(picture)} alt="" loading="lazy" decoding="async" draggable={false} className="w-8 h-8 shrink-0 rounded-md object-cover" />}

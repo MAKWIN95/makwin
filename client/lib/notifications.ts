@@ -3,13 +3,16 @@ import { supabase } from '@/lib/supabase';
 
 export interface AppNotification {
   id: string;
-  kind: 'work_held' | 'work_approved' | 'work_rejected' | 'admin_granted' | 'admin_revoked' | 'new_follower' | 'work_liked' | 'work_milestone';
+  kind: 'work_held' | 'work_approved' | 'work_rejected' | 'admin_granted' | 'admin_revoked' | 'new_follower' | 'work_liked' | 'work_milestone' | 'work_commented' | 'comment_reply';
   work_id: string | null;
   title: string | null;
   read_at: string | null;
   created_at: string;
   amount?: number | null;
   actor: { id?: string; username: string; display_name: string | null; avatar_url?: string | null } | null;
+  comment_id?: string | null;
+  /** What was said, in the notices about comments. */
+  comment?: { body: string } | null;
   work: { title: string; work_type: string; cover_url: string | null; file_url: string | null; like_count?: number | null } | null;
 }
 
@@ -45,13 +48,13 @@ export async function refreshUnread(userId: string | null) {
   if (!error && asked === timesAsked) setUnread(count ?? 0);
 }
 
+const FIELDS = '*, actor:profiles!notifications_actor_id_fkey(id, username, display_name, avatar_url), work:works!notifications_work_id_fkey(title, work_type, cover_url, file_url, like_count)';
+
 export async function loadNotifications(userId: string): Promise<AppNotification[]> {
-  const { data, error } = await supabase
-    .from('notifications')
-    .select('*, actor:profiles!notifications_actor_id_fkey(id, username, display_name, avatar_url), work:works!notifications_work_id_fkey(title, work_type, cover_url, file_url, like_count)')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
-    .limit(50);
+  const ask = (fields: string) => supabase.from('notifications').select(fields).eq('user_id', userId).order('created_at', { ascending: false }).limit(50);
+  let { data, error } = await ask(`${FIELDS}, comment:comments!notifications_comment_id_fkey(body)`);
+  // The database may not have comments yet.
+  if (error?.code === 'PGRST200') ({ data, error } = await ask(FIELDS));
   if (error) throw error;
   return (data ?? []) as unknown as AppNotification[];
 }
