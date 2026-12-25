@@ -85,7 +85,8 @@ create trigger comments_count_hidden after update of hidden on public.comments
 alter table public.notifications
   drop constraint notifications_kind_check,
   add constraint notifications_kind_check check (kind in ('work_held', 'work_approved', 'work_rejected', 'admin_granted', 'admin_revoked', 'new_follower', 'work_liked', 'work_milestone', 'work_commented', 'comment_reply')),
-  add column comment_id uuid references public.comments (id) on delete cascade;
+  -- Checked at the end: a work that goes takes its comments and lets go of its notices in the same breath.
+  add column comment_id uuid references public.comments (id) on delete cascade deferrable initially deferred;
 create index notifications_by_comment on public.notifications (comment_id) where comment_id is not null;
 
 commit;
