@@ -141,7 +141,6 @@ export default function WorkDetail() {
   }, [poemFontId]);
 
   const [error, setError] = useState('');
-  const [retrying, setRetrying] = useState(0);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authModalAction, setAuthModalAction] = useState<'like' | 'save' | 'report' | null>(null);
   const [showReportModal, setShowReportModal] = useState(false);
@@ -162,7 +161,11 @@ export default function WorkDetail() {
   const likeCount = id ? worksContext.likeCounts[id] ?? (Number(work?.like_count) || 0) : 0;
 
   useEffect(() => {
+    let gone = false;
+    let tries = 0;
+    let again: ReturnType<typeof setTimeout> | undefined;
     const fetchWork = async () => {
+      let waiting = false;
       if (!id) {
         setError(currentLang === 'es' ? 'No se ha indicado una obra.' : 'No work was specified.');
         setLoading(false);
@@ -207,12 +210,17 @@ export default function WorkDetail() {
         if (workError || !workData) {
           console.error('[WorkDetail] Work fetch error:', workError);
           
-          // Retry only on real network errors, not bad queries
-          if (onScreen && workError?.code !== 'PGRST116') return;
-          if (retrying < 3 && workError?.code !== 'PGRST116') {
-            const delays = [1500, 2500, 3500];
-            setRetrying(retrying + 1);
-            setTimeout(() => fetchWork(), delays[retrying]);
+          // No such work, or an address that cannot be one: there is nothing to wait for.
+          const missing = !workError || workError.code === 'PGRST116' || workError.code === '22P02';
+          if (gone || (onScreen && !missing)) return;
+          if (!missing && tries < 3) {
+            waiting = true;
+            again = setTimeout(fetchWork, [1500, 2500, 3500][tries++]);
+            return;
+          }
+          if (!missing) {
+            setError(currentLang === 'es' ? 'No se pudo cargar la obra. Inténtalo de nuevo.' : 'The work could not be loaded. Please try again.');
+            setLoading(false);
             return;
           }
           
@@ -221,6 +229,7 @@ export default function WorkDetail() {
           return;
         }
 
+        if (gone) return;
         setWork(workData as unknown as Work);
         // Update context with like count
         worksContext.updateLikeCount(workData.id, workData.like_count || 0);
@@ -248,11 +257,12 @@ export default function WorkDetail() {
         console.error('[WorkDetail] Error:', err);
         if (!onScreen) setError(currentLang === 'es' ? 'No se pudo cargar la obra. Inténtalo de nuevo.' : 'The work could not be loaded. Please try again.');
       } finally {
-        setLoading(false);
+        if (!waiting && !gone) setLoading(false);
       }
     };
 
     fetchWork();
+    return () => { gone = true; clearTimeout(again); };
   }, [id, user, recheck]);
 
   // While its check runs, the author sees it finish without reloading.

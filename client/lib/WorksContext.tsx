@@ -44,16 +44,15 @@ export const WorksProvider = ({ children }: { children: ReactNode }) => {
   const stateRef = useRef(state);
   stateRef.current = state;
   const activeUserIdRef = useRef<string | null>(null);
-  const interactionRequestRef = useRef(0);
+  // When each work was last liked or saved here: an answer asked before that is old news about it.
+  const touchedRef = useRef(new Map<string, number>());
   const interactionMutationRef = useRef(0);
 
   const loadUserInteractions = useCallback(async (workIds: string[], userId: string, authoritativeLikeCounts?: Record<string, number>) => {
     if (!workIds.length) return;
 
     try {
-      const requestId = interactionRequestRef.current + 1;
-      interactionRequestRef.current = requestId;
-      const mutationVersion = interactionMutationRef.current;
+      const askedAt = interactionMutationRef.current;
 
       if (activeUserIdRef.current !== userId) {
         activeUserIdRef.current = userId;
@@ -82,19 +81,22 @@ export const WorksProvider = ({ children }: { children: ReactNode }) => {
 
       if (likesResult.error) throw likesResult.error;
       if (savesResult.error) throw savesResult.error;
-      if (requestId !== interactionRequestRef.current || activeUserIdRef.current !== userId || mutationVersion !== interactionMutationRef.current) return;
+      if (activeUserIdRef.current !== userId) return;
+      // Several lists ask at once (one per page of the wall): each answer counts for its own works.
+      const fresh = new Set(workIds.filter(id => (touchedRef.current.get(id) ?? 0) <= askedAt));
+      const counts = Object.fromEntries(Object.entries(authoritativeLikeCounts ?? {}).filter(([id]) => fresh.has(id)));
 
       setState(prev => ({
         ...prev,
         likedWorks: new Set([
-          ...Array.from(prev.likedWorks).filter(id => !workIds.includes(id)),
-          ...(likesResult.data?.map(l => l.work_id) || []),
+          ...Array.from(prev.likedWorks).filter(id => !fresh.has(id)),
+          ...(likesResult.data ?? []).map(l => l.work_id).filter(id => fresh.has(id)),
         ]),
         savedWorks: new Set([
-          ...Array.from(prev.savedWorks).filter(id => !workIds.includes(id)),
-          ...(savesResult.data?.map(s => s.work_id) || []),
+          ...Array.from(prev.savedWorks).filter(id => !fresh.has(id)),
+          ...(savesResult.data ?? []).map(s => s.work_id).filter(id => fresh.has(id)),
         ]),
-        likeCounts: authoritativeLikeCounts ? { ...prev.likeCounts, ...authoritativeLikeCounts } : prev.likeCounts,
+        likeCounts: { ...prev.likeCounts, ...counts },
       }));
     } catch (err) {
       console.error('[WorksContext:loadUserInteractions] Error:', err);
@@ -112,6 +114,7 @@ export const WorksProvider = ({ children }: { children: ReactNode }) => {
 
     const mutationVersion = interactionMutationRef.current + 1;
     interactionMutationRef.current = mutationVersion;
+    touchedRef.current.set(workId, mutationVersion);
 
     const previousLikeCount = stateRef.current.likeCounts[workId] || 0;
     const optimisticCount = isLiked ? Math.max(previousLikeCount - 1, 0) : previousLikeCount + 1;
@@ -179,7 +182,7 @@ export const WorksProvider = ({ children }: { children: ReactNode }) => {
         pendingLikes: new Set([...prev.pendingLikes].filter(id => id !== workId)),
       }));
 
-      if (mutationVersion !== interactionMutationRef.current || activeUserIdRef.current !== userId) {
+      if (touchedRef.current.get(workId) !== mutationVersion) {
         return { liked: !isLiked, count: actualCount };
       }
 
@@ -188,7 +191,8 @@ export const WorksProvider = ({ children }: { children: ReactNode }) => {
     } catch (err) {
       console.error('[WorksContext:toggleLike] Error:', err);
 
-      if (mutationVersion === interactionMutationRef.current && activeUserIdRef.current === userId) {
+      // Undone even if another work was liked meanwhile: each one answers for itself.
+      if (touchedRef.current.get(workId) === mutationVersion) {
         setState(prev => ({
           ...prev,
           likedWorks: new Set(isLiked
@@ -215,6 +219,7 @@ export const WorksProvider = ({ children }: { children: ReactNode }) => {
 
     const mutationVersion = interactionMutationRef.current + 1;
     interactionMutationRef.current = mutationVersion;
+    touchedRef.current.set(workId, mutationVersion);
 
     setState(prev => ({
       ...prev,
@@ -261,7 +266,7 @@ export const WorksProvider = ({ children }: { children: ReactNode }) => {
         pendingSaves: new Set([...prev.pendingSaves].filter(id => id !== workId)),
       }));
 
-      if (mutationVersion !== interactionMutationRef.current || activeUserIdRef.current !== userId) {
+      if (touchedRef.current.get(workId) !== mutationVersion) {
         return !isSaved;
       }
 
@@ -270,7 +275,8 @@ export const WorksProvider = ({ children }: { children: ReactNode }) => {
     } catch (err) {
       console.error('[WorksContext:toggleSave] Error:', err);
 
-      if (mutationVersion === interactionMutationRef.current && activeUserIdRef.current === userId) {
+      // Undone even if another work was liked meanwhile: each one answers for itself.
+      if (touchedRef.current.get(workId) === mutationVersion) {
         setState(prev => ({
           ...prev,
           savedWorks: new Set(isSaved
@@ -294,8 +300,8 @@ export const WorksProvider = ({ children }: { children: ReactNode }) => {
 
   const clearInteractions = useCallback(() => {
     activeUserIdRef.current = null;
-    interactionRequestRef.current += 1;
     interactionMutationRef.current += 1;
+    touchedRef.current.clear();
     setState({
       likedWorks: new Set(),
       savedWorks: new Set(),

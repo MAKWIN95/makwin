@@ -14,6 +14,7 @@ import { useStarsBackground } from '@/hooks/use-stars-background';
 import { PageShown, returnToPage } from '@/lib/header-morph';
 import { smallUrl } from '@/lib/small-photo';
 import { LANZAMIENTO, primerasArriba } from '@shared/lanzamiento';
+import { CARD_FIELDS, asCard, matches, useFoundWorks } from '@/lib/search-works';
 
 const PAGE_SIZE = 40;
 
@@ -53,7 +54,7 @@ const FIRST_WORKS_KEPT = 120;
 async function fetchFirstWorks(): Promise<Work[]> {
   const { data, error } = await supabase
     .from('works')
-    .select('*, profiles!user_id(id, username, display_name, avatar_url, is_banned)')
+    .select(CARD_FIELDS)
     .eq('status', 'published')
     .lt('created_at', LANZAMIENTO)
     .order('created_at', { ascending: false })
@@ -61,29 +62,7 @@ async function fetchFirstWorks(): Promise<Work[]> {
   if (error) throw error;
   return ((data ?? []) as any[])
     .filter(item => item.profiles && !item.profiles.is_banned)
-    .map(item => ({
-      ...item,
-      hashtags: item.hashtags || [],
-      policy_flags: item.policy_flags || [],
-      profiles: {
-        id: item.user_id,
-        username: item.profiles.username,
-        display_name: item.profiles.display_name,
-        bio: null,
-        avatar_url: item.profiles.avatar_url,
-        website: null,
-        instagram_url: null,
-        tiktok_url: null,
-        is_verified: false,
-        is_banned: false,
-        language_preference: 'es' as const,
-        created_at: '',
-        last_name_change: null,
-        last_username_change: null,
-      },
-      liked_by_me: false,
-      saved_by_me: false,
-    })) as Work[];
+    .map(asCard);
 }
 
 const GRID_COLUMNS: MasonryColumns = { base: 2, sm: 3, lg: 4, xl: 5, '2xl': 6 };
@@ -103,6 +82,7 @@ export default function Gallery() {
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const [deleted, setDeleted] = useState<ReadonlySet<string>>(new Set());
   // The address is the single source of the search, so it survives reloads and shared links.
   const searchTerm = (new URLSearchParams(location.search).get('search') ?? '').replace(/^#/, '').trim();
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -217,7 +197,8 @@ export default function Gallery() {
 
       if (first) setFirstWorks(first);
       else if (pageNum === 0 && !primerasArriba()) setFirstWorks([]);
-      setWorks(prev => replace ? fetched : [...prev, ...fetched]);
+      // The order changes as works arrive and get likes: one may come again on the next page.
+      setWorks(prev => replace ? fetched : [...prev, ...fetched.filter(w => !prev.some(p => p.id === w.id))]);
       setHasMore(fetched.length === limit);
       if (!silently) setPage(pageNum);
 
@@ -265,6 +246,7 @@ export default function Gallery() {
       const id = (event as CustomEvent<string>).detail;
       setWorks(current => current.filter(work => work.id !== id));
       setFirstWorks(current => current.filter(work => work.id !== id));
+      setDeleted(current => new Set(current).add(id));
     };
     document.addEventListener('workDeleted', onDeleted);
     return () => document.removeEventListener('workDeleted', onDeleted);
@@ -277,17 +259,26 @@ export default function Gallery() {
     return () => document.removeEventListener('reloadGallery', onReload as EventListener);
   }, [fetchWorks]);
 
+  // Searching or filtering: the database answers with everything there is.
+  const looking = !!(debouncedSearch || workType);
+  const found = useFoundWorks(debouncedSearch, workType);
+  useEffect(() => {
+    if (!user?.id || !found.works.length) return;
+    void loadUserInteractions(found.works.map(w => w.id), user.id, Object.fromEntries(found.works.map(w => [w.id, Number(w.like_count) || 0])));
+  }, [found.works, user?.id, loadUserInteractions]);
+
   // ── Infinite scroll ───────────────────────────────────────────────────────
   useEffect(() => {
     if (!loaderRef.current) return;
     const observer = new IntersectionObserver(entries => {
-      if (entries[0].isIntersecting && hasMore && !loadingMore && !loadingInitial) {
-        fetchWorks(page + 1);
-      }
+      if (!entries[0].isIntersecting) return;
+      if (looking) found.next();
+      else if (hasMore && !loadingMore && !loadingInitial) fetchWorks(page + 1);
     }, { threshold: 0.1 });
     observer.observe(loaderRef.current);
     return () => observer.disconnect();
-  }, [hasMore, loadingMore, loadingInitial, page, fetchWorks]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasMore, loadingMore, loadingInitial, page, fetchWorks, looking, found.next]);
 
   // ── Search debounce ────────────────────────────────────────────────────────
   useEffect(() => {
@@ -295,7 +286,6 @@ export default function Gallery() {
     return () => clearTimeout(t);
   }, [searchTerm]);
 
-  // ── Client-side filter + search (on already-fetched data) ─────────────────
   // The first works go first while they are kept at the top; the feed follows without them.
   const ordered = useMemo(() => {
     if (firstWorks.length === 0) return works;
@@ -303,20 +293,13 @@ export default function Gallery() {
     return [...firstWorks, ...works.filter(w => !pinned.has(w.id))];
   }, [works, firstWorks]);
 
+  // What is already here answers at once; what the database finds joins it below.
   const filtered = useMemo(() => {
-    const lower = debouncedSearch.toLowerCase();
-    return ordered
-      .filter(item => {
-        if (!lower) return true;
-        return (
-          item.title.toLowerCase().includes(lower) ||
-          item.profiles?.display_name?.toLowerCase().includes(lower) ||
-          item.profiles?.username?.toLowerCase().includes(lower) ||
-          (item.hashtags ?? []).some(h => h.toLowerCase().includes(lower))
-        );
-      })
-      .filter(item => !workType || item.work_type === workType);
-  }, [ordered, debouncedSearch, workType]);
+    if (!looking) return ordered;
+    const here = ordered.filter(item => matches(item, debouncedSearch, workType));
+    const shown = new Set(here.map(w => w.id));
+    return [...here, ...found.works.filter(w => !shown.has(w.id) && !deleted.has(w.id))];
+  }, [ordered, looking, debouncedSearch, workType, found.works, deleted]);
 
   // Fade on filter/search change
   useEffect(() => {
@@ -361,17 +344,17 @@ export default function Gallery() {
               />
             )}
 
-            {loadError && (
+            {(loadError || found.failed) && (
               <div role="alert" className="w-full py-12 text-center text-[hsl(var(--muted-foreground))]">
                 <p className="mb-4">{currentLang === 'es' ? 'Las obras no han llegado. Suele ser la conexión.' : 'The works did not arrive. It is usually the connection.'}</p>
-                <button type="button" onClick={() => fetchWorks(0, true)} className="rounded-lg border border-[hsl(var(--border))] px-4 py-2 text-sm hover:bg-[hsl(var(--muted))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--ring))]">
+                <button type="button" onClick={() => { if (loadError) void fetchWorks(0, true); if (found.failed) found.retry(); }} className="rounded-lg border border-[hsl(var(--border))] px-4 py-2 text-sm hover:bg-[hsl(var(--muted))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--ring))]">
                   {currentLang === 'es' ? 'Reintentar' : 'Try again'}
                 </button>
               </div>
             )}
 
             {/* No results message */}
-            {!loadingInitial && filtered.length === 0 && debouncedSearch && (
+            {!loadingInitial && !found.searching && !found.failed && filtered.length === 0 && debouncedSearch && (
               <div className="w-full py-16 text-center">
                 <p className="text-[hsl(var(--muted-foreground))] text-lg mb-4">
                   {t('search.noResults')} <span className="font-semibold text-[hsl(var(--foreground))]">"{debouncedSearch}"</span>
@@ -388,7 +371,7 @@ export default function Gallery() {
               </div>
             )}
 
-            {!loadingInitial && !loadError && filtered.length === 0 && !debouncedSearch && (
+            {!loadingInitial && !loadError && !found.searching && !found.failed && filtered.length === 0 && !debouncedSearch && (
               <EmptyWall
                 key={workType}
                 title={workType
@@ -417,7 +400,7 @@ export default function Gallery() {
             )}
 
             {/* Natural-height masonry columns keep each artwork's original ratio. */}
-            {ordered.length > 0 && filtered.length > 0 && (
+            {filtered.length > 0 && (
               <MasonryGrid
                 items={filtered}
                 columns={GRID_COLUMNS}
@@ -432,7 +415,7 @@ export default function Gallery() {
 
             {/* Infinite scroll trigger */}
             <div ref={loaderRef} className="h-8 flex items-center justify-center">
-              {loadingMore && (
+              {(loadingMore || found.searching || found.loadingMore) && (
                 <div className="w-5 h-5 border-2 border-[hsl(var(--muted-foreground))] border-t-[hsl(var(--foreground))] rounded-full animate-spin" />
               )}
             </div>
