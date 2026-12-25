@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
+import { useDialog } from '@/hooks/use-dialog';
 import { rememberReturn } from '@/lib/return-to';
 
 interface AuthModalProps {
@@ -29,6 +30,7 @@ export default function AuthModal({
   const es = currentLang === 'es';
 
   useBodyScrollLock(isOpen);
+  const panel = useDialog(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -52,7 +54,7 @@ export default function AuthModal({
   // effects must not clip or reposition this fixed overlay.
   return createPortal(
     <div className="glass-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" className="glass-panel relative max-w-[22rem] w-full max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain px-6 pt-8 pb-6 text-center" onClick={(e) => e.stopPropagation()}>
+      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title ?? (es ? 'Inicia sesión para continuar' : 'Sign in to continue')} className="outline-none glass-panel relative max-w-[22rem] w-full max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain px-6 pt-8 pb-6 text-center" onClick={(e) => e.stopPropagation()}>
         <button
           onClick={onClose}
           aria-label={es ? 'Cerrar' : 'Close'}

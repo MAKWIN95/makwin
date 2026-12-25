@@ -182,6 +182,8 @@ export default function Login() {
               <form onSubmit={handleLogin} className="space-y-4">
                 <input
                   type="email"
+                  autoComplete="email"
+                  aria-label={es ? 'Correo electrónico' : 'Email'}
                   placeholder={es ? 'Correo electrónico' : 'Email'}
                   value={email}
                   onChange={e => setEmail(e.target.value)}
@@ -190,6 +192,8 @@ export default function Login() {
                 />
                 <input
                   type="password"
+                  autoComplete="current-password"
+                  aria-label={es ? 'Contraseña' : 'Password'}
                   placeholder={es ? 'Contraseña' : 'Password'}
                   value={password}
                   onChange={e => setPassword(e.target.value)}
@@ -197,7 +201,7 @@ export default function Login() {
                   className="w-full px-4 py-3 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--input))] text-sm text-[hsl(var(--foreground))] placeholder:text-[hsl(var(--muted-foreground))] focus:outline-none focus:ring-2 focus:ring-[hsl(var(--ring))] transition-all"
                 />
 
-                {error && <p className="text-sm text-red-500">{error}</p>}
+                {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
                 {needsConfirmation && !confirmationSent && (
                   <button type="button" onClick={handleResendConfirmation} disabled={loading} className="tap-area text-sm text-[hsl(var(--foreground))] underline underline-offset-2 disabled:opacity-50">
                     {es ? 'Reenviar correo de confirmación' : 'Resend confirmation email'}
@@ -265,6 +269,8 @@ export default function Login() {
                 <form onSubmit={handleReset} className="space-y-4">
                   <input
                     type="email"
+                  autoComplete="email"
+                  aria-label={es ? 'Correo electrónico' : 'Email'}
                     placeholder={es ? 'Correo electrónico' : 'Email'}
                     value={email}
                     onChange={e => setEmail(e.target.value)}

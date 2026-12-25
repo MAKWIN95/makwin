@@ -122,11 +122,11 @@ export default function Register() {
         } else if (result === 'available') {
           setUsernameError('');
         } else {
-          setUsernameError(es ? 'No se pudo verificar el username. Inténtalo de nuevo.' : 'Could not verify username availability. Try again.');
+          setUsernameError(es ? 'No hemos podido comprobar el nombre de usuario. Inténtalo de nuevo.' : 'Could not verify username availability. Try again.');
         }
       } catch (err: any) {
         console.error('[Register] Error checking username:', err);
-        if (current) setUsernameError(es ? 'No se pudo verificar el username. Inténtalo de nuevo.' : 'Could not verify username availability. Try again.');
+        if (current) setUsernameError(es ? 'No hemos podido comprobar el nombre de usuario. Inténtalo de nuevo.' : 'Could not verify username availability. Try again.');
       }
       if (current) setCheckingUsername(false);
     };
@@ -302,12 +302,12 @@ export default function Register() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3">
-            <input type="text" name="displayName" placeholder={es ? 'Tu nombre' : 'Your name'}
+            <input type="text" name="displayName" autoComplete="name" aria-label={es ? 'Tu nombre' : 'Your name'} placeholder={es ? 'Tu nombre' : 'Your name'}
               value={form.displayName} onChange={handleChange} required maxLength={60} className={inputClass} />
 
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-[hsl(var(--muted-foreground))]">@</span>
-              <input type="text" name="username"
+              <input type="text" name="username" autoComplete="username" autoCapitalize="off" spellCheck={false} aria-label={es ? 'Nombre de usuario' : 'Username'}
                 placeholder={es ? 'nombre_usuario' : 'username'}
                 value={form.username}
                 onChange={e => setForm(prev => ({ ...prev, username: e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, '') }))}
@@ -325,7 +325,7 @@ export default function Register() {
             )}
 
             <div className="relative">
-              <input type="email" name="email" placeholder={es ? 'Correo electrónico' : 'Email'}
+              <input type="email" name="email" autoComplete="email" aria-label={es ? 'Correo electrónico' : 'Email'} placeholder={es ? 'Correo electrónico' : 'Email'}
                 value={form.email} onChange={handleChange} required className={inputClass} />
               {checkingEmail && (
                 <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-[hsl(var(--muted-foreground))]">
@@ -337,7 +337,7 @@ export default function Register() {
               <p className="text-sm text-orange-500 -mt-1">{emailError}</p>
             )}
 
-            <input type="password" name="password" placeholder={es ? 'Contraseña (mín. 8 caracteres)' : 'Password (min. 8 chars)'}
+            <input type="password" name="password" autoComplete="new-password" aria-label={es ? 'Contraseña' : 'Password'} placeholder={es ? 'Contraseña (mín. 8 caracteres)' : 'Password (min. 8 chars)'}
               value={form.password} onChange={(e) => {
                 handleChange(e);
                 calculatePasswordStrength(e.target.value);
@@ -359,10 +359,10 @@ export default function Register() {
               </div>
             )}
 
-            <input type="password" name="confirmPassword" placeholder={es ? 'Repetir contraseña' : 'Confirm password'}
+            <input type="password" name="confirmPassword" autoComplete="new-password" aria-label={es ? 'Repetir contraseña' : 'Confirm password'} placeholder={es ? 'Repetir contraseña' : 'Confirm password'}
               value={form.confirmPassword} onChange={handleChange} required className={inputClass} />
 
-            {error && <p className="text-sm text-red-500">{error}</p>}
+            {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
 
             <button
               type="submit"

@@ -328,6 +328,7 @@ export default function Gallery() {
         <Header showSearchCentered />
 
         <main ref={main} className={`w-full ${beenAway.current ? '' : 'page-enter'}`}>
+          <h1 className="sr-only">{currentLang === 'es' ? 'Galería de MAKWIN' : 'MAKWIN gallery'}</h1>
           <div className="px-4 sm:px-8 py-4 sm:py-6">
 
             {/* Loading skeleton - only show if we don't have cached data */}
