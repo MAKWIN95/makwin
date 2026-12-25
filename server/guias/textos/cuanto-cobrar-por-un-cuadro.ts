@@ -86,5 +86,5 @@ Con el cuadro, entrega un [certificado de autenticidad](/guias/certificado-de-au
     ['Cómo poner precio a las obras de arte, Format', 'https://www.format.com/es/magazine/resources/art/how-to-price-your-art/'],
     ['Condiciones para artistas de Singulart (en inglés)', 'https://www.singulart.com/en/application'],
   ],
-  relacionadas: ['vender-cuadros-por-internet', 'certificado-de-autenticidad', 'fotografiar-un-cuadro'],
+  relacionadas: ['cuanto-cobrar-por-un-dibujo', 'vender-cuadros-por-internet', 'certificado-de-autenticidad', 'medidas-de-lienzos'],
 };

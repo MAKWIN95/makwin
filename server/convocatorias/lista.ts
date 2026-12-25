@@ -189,4 +189,17 @@ export const CONVOCATORIAS: Convocatoria[] = [
     ojo: 'No basta con apuntarse: el libro tiene que salir por correo antes del 12 de abril y llegar antes del 23.',
     bases: 'https://artexarte.com.ar/premio-sur-artexarte-fotolibro-2027/', comprobada: '2026-12-25',
   },
+  {
+    nombre: 'Premio Fundación Andreani 2027', organiza: 'Fundación Andreani, Buenos Aires', artes: ['video', 'escultura', 'fotografia'],
+    que: 'Una obra inédita que cruce arte con tecnología o ciencia: arte digital, sonido, robótica, vídeo o instalación.', cierra: '2027-01-31', premio: '10.000, 7.000, 5.000 y 2.000 US$, y tres menciones de 800. Se pagan en pesos argentinos',
+    fuera: true, quien: 'Solo artistas argentinos o que lleven dos años viviendo en Argentina, mayores de 18', cedes: 'Los tres primeros premios son una compra: la fundación se queda la obra. En el cuarto premio y las menciones sigue siendo tuya.',
+    ojo: 'Inédita quiere decir que no se ha enseñado ni en tus redes. Si te eligen, la obra hay que entregarla en Buenos Aires.',
+    bases: 'https://www.fundacionandreani.org.ar/bases-y-condiciones-(e688)', comprobada: '2026-12-25',
+  },
+  {
+    nombre: 'IX Premio de Poesía Facultad de Filología', organiza: 'UNED', artes: ['poesia'],
+    que: 'Una obra inédita de 300 a 1.000 versos, en español, inglés, italiano, francés, alemán, catalán, gallego, vasco, latín o griego.', cierra: '2027-03-15', premio: '1.000 €',
+    fuera: true, quien: 'Mayores de 18, de cualquier país', cedes: 'Todo, si ganas: los derechos de publicación, para cualquier uso y por el tiempo máximo que permite la ley. A cambio, solo los 1.000 €.',
+    ia: 'Prohibida, y la pueden comprobar', bases: 'https://www.uned.es/universidad/facultades/en/dam/jcr:40656bc9-01d5-4b29-9521-43e3a74139a3/BASES_%20IX-PREMIO-DE-POESIA.pdf', comprobada: '2026-12-25',
+  },
 ];

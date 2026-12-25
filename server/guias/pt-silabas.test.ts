@@ -13,7 +13,7 @@ it.each([
 
 it.each([
   // Gonçalves Dias
-  ['Minha terra tem palmeiras,', 7], ['Onde canta o Sabiá;', 7], ['As aves, que aqui gorjeiam,', 7], ['Não gorjeiam como lá.', 7],
+  ['Minha terra tem palmeiras,', 7], ['Onde canta o Sabiá;', 7], ['As aves, que aqui gorjeiam,', 7], ['Não gorjeiam como lá.', 7], ['Meu canto de morte,', 5], ['Guerreiros, ouvi:', 5],
   // Camões
   ['Amor é fogo que arde sem se ver;', 10], ['É ferida que dói e não se sente;', 10], ['É um contentamento descontente;', 10], ['As armas e os barões assinalados', 10],
   ['Que da ocidental praia Lusitana', 10], ['Alma minha gentil, que te partiste', 10],

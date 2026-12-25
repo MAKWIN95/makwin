@@ -66,8 +66,8 @@ O contador não adivinha as duas últimas, porque dependem de como você diz. Se
 
 | Sílabas | Nome | Onde você já ouviu |
 |---|---|---|
-| 5 | Redondilha menor | Cantigas e quadrinhas |
-| 7 | Redondilha maior | *Canção do Exílio*, cordel e muita música popular |
+| 5 | Redondilha menor | «Meu canto de morte, / Guerreiros, ouvi», de Gonçalves Dias |
+| 7 | Redondilha maior | *Canção do Exílio*, quadrinhas, cordel e muita música popular |
 | 10 | Decassílabo | Os sonetos e *Os Lusíadas*, de Camões |
 | 12 | Alexandrino | Muitos poemas parnasianos |
 

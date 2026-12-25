@@ -84,5 +84,5 @@ Con la foto hecha, escribe [su ficha](/guias/ficha-tecnica-obra) y métela en tu
     ['Cómo fotografiar obras de arte, Format', 'https://www.format.com/es/magazine/resources/fotografia/photograph-artwork/'],
     ['Fotografiar pinturas y grabados con luz de copia, Envato Tuts+', 'https://photography.tutsplus.com/es/tutorials/how-to-photograph-paintings-and-prints-with-copy-lighting--cms-22925'],
   ],
-  relacionadas: ['portfolio-artistico', 'ficha-tecnica-obra', 'vender-cuadros-por-internet'],
+  relacionadas: ['tamano-para-imprimir-una-foto', 'portfolio-artistico', 'ficha-tecnica-obra', 'vender-cuadros-por-internet'],
 };

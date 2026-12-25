@@ -47,6 +47,8 @@
 /* Portuguese: the syllables after the strong one are said but not counted. */
 .verso p .sobra { font-size: inherit; color: inherit; opacity: 0.4; }
 .util:not(.con-foto) > :is(#g-como, #g-como + .util-botones) { display: none; }
+/* With a mouse a hidden strip cannot be dragged: on a computer every art is in sight. */
+@media (min-width: 720px) { .filtro { flex-wrap: wrap; } }
 /* Open calls: where you live. */
 .lugar { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; font-size: 15px; color: var(--soft); }
 .lugar .opciones { margin: 0; }

@@ -33,7 +33,7 @@ En estos sitios se cumple una regla no escrita: te comentan si comentas. Empieza
 ### Que salga en papel
 
 - **Revistas literarias.** Lee un número entero antes de enviar nada y sigue sus normas al pie de la letra: cuántos poemas, en qué formato, a qué correo.
-- **Un premio con publicación.** Es la forma más habitual de sacar un primer libro de poesía.
+- **Un premio con publicación.** Es la forma más habitual de sacar un primer libro de poesía. En [convocatorias abiertas](/convocatorias) están los que hemos leído, con lo que cedes si ganas.
 - **Autopublicarte.** Tú pagas o tú imprimes, y tú vendes. No necesitas una editorial que te cobre por «publicarte»: si te piden dinero, el cliente eres tú.
 
 ## Cómo subir un poema para que se lea
@@ -60,5 +60,5 @@ El poema es tuyo desde que lo escribes, esté registrado o no. Guarda los borrad
     ['Poemas del Alma', 'https://www.poemas-del-alma.com/'],
     ['Wattpad', 'https://www.wattpad.com/'],
   ],
-  relacionadas: ['derechos-de-autor-artistas', 'redes-sociales-para-artistas', 'statement-artistico'],
+  relacionadas: ['contador-de-silabas', 'derechos-de-autor-artistas', 'redes-sociales-para-artistas', 'statement-artistico'],
 };

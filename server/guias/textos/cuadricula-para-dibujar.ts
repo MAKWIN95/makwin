@@ -49,5 +49,5 @@ No. Es una forma muy antigua de pasar un boceto pequeño a un formato grande, y 
 Otra cosa es la foto. Si es de otra persona, pídele permiso antes de enseñar o vender el dibujo: lo explicamos en la [guía de derechos de autor](/guias/derechos-de-autor-artistas).
 `,
   fuentes: [],
-  relacionadas: ['paleta-de-colores', 'fotografiar-un-cuadro', 'firmar-un-cuadro'],
+  relacionadas: ['medidas-de-lienzos', 'paleta-de-colores', 'fotografiar-un-cuadro', 'firmar-un-cuadro'],
 };
