@@ -85,9 +85,11 @@
       .then(function (body) { if (body && body.build) opened(); else setTimeout(knock, 4000 + Math.random() * 4000); })
       .catch(function () { setTimeout(knock, 6000 + Math.random() * 4000); });
   }
+  // makwin.art//other.site is an address of ours, but «//other.site» on its own is not.
+  function samePlace(path) { return path.replace(/^[/\\]+/, '/'); }
   function goIn() {
     document.documentElement.classList.add('opening');
-    setTimeout(function () { location.replace(location.pathname + location.search.replace(/([?&])(contador|acceso)(=[^&]*)?(?=&|$)/g, '$1').replace(/[?&]+$/, '') + location.hash); }, 480);
+    setTimeout(function () { location.replace(samePlace(location.pathname) + location.search.replace(/([?&])(contador|acceso)(=[^&]*)?(?=&|$)/g, '$1').replace(/[?&]+$/, '') + location.hash); }, 480);
   }
   function opened() {
     var busy = Array.prototype.some.call(room.querySelectorAll('.acc-form input:not([type="checkbox"])'), function (i) { return i.value; });
@@ -160,7 +162,7 @@
       var u = new URL(location.href);
       u.searchParams.delete('contador');
       u.searchParams.delete('acceso');
-      return u.pathname + u.search + u.hash;
+      return samePlace(u.pathname) + u.search + u.hash;
     } catch (e) { return '/'; }
   }
   if (enterGo) enterGo.setAttribute('href', backHref());
@@ -496,12 +498,15 @@
       note.classList.toggle('bad', kind === 'bad');
       note.classList.toggle('show', !!text);
     }
+    // The same names as shared/username.ts: nobody can pass for MAKWIN itself.
+    var RESERVED = /^(makwin(art|web|app|oficial|official|soporte|support|ayuda|help|team|equipo|admin)?|admin|administrador|administrator|soporte|support|ayuda|moderador|moderacion|moderator|oficial|official)$/;
     function userProblem(u) {
       if (u.length < 3 || u.length > 24) return 'Entre 3 y 24 caracteres.';
       if (!USER_RE.test(u)) return 'Solo letras, números, puntos y guion bajo. Sin punto al principio ni al final.';
       return '';
     }
     function isTaken(u) {
+      if (RESERVED.test(u.replace(/[._]/g, ''))) return Promise.resolve(true);
       return call('GET', '/rest/v1/profiles?select=id&username=eq.' + encodeURIComponent(u) + '&limit=1')
         .then(function (r) { return r.ok && Array.isArray(r.body) && r.body.length > 0; })
         .catch(function () { return false; });

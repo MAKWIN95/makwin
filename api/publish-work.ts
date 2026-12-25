@@ -8,7 +8,7 @@ import { notify } from '../server/lib/notify.js';
 import { findBlockedTerms } from '../server/lib/moderation-text.js';
 import { withSmallCopies } from '../shared/photo-paths.js';
 import { LIMITS, allow, tooMany } from '../server/lib/rate-limit.js';
-import { keyOf, listObjects, publicUrlOf, r2Config, removeObjects, signedUpload, browserHeaders } from '../server/lib/r2.js';
+import { keyOf, listObjects, objectExists, publicUrlOf, r2Config, removeObjects, signedUpload, browserHeaders } from '../server/lib/r2.js';
 import { costOf, mayCheck } from '../server/lib/check-budget.js';
 import { forgetWork } from '../server/lib/forget-work.js';
 import { randomBytes } from 'node:crypto';
@@ -101,6 +101,10 @@ async function signUploads(req: VercelRequest, res: VercelResponse, userId: stri
     if (!valid) return res.status(400).json({ error: 'Datos no válidos' });
     uploads.push({ path, url: signedUpload(r2, path, type, size), headers: browserHeaders(type), publicUrl: publicUrlOf(r2, path) });
   }
+  // Every upload has a name of its own. One that exists has perhaps been checked and published
+  // already: letting it be written again would swap the picture behind the check's back.
+  const taken = await Promise.all(uploads.map((upload) => objectExists(r2, upload.path)));
+  if (taken.some(Boolean)) return res.status(409).json({ error: 'exists' });
   return res.status(200).json({ storage: 'r2', uploads });
 }
 

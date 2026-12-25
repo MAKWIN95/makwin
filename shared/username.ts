@@ -23,3 +23,10 @@ export function isUsernameUniqueViolation(error: { code?: string; message?: stri
 export function isPlaceholderUsername(value: unknown): boolean {
   return /^user_[0-9a-f]{32}$/.test(String(value ?? ''));
 }
+
+// Names that would pass for MAKWIN itself. Kept free so nobody can write to people «as the site».
+const RESERVED = /^(makwin(art|web|app|oficial|official|soporte|support|ayuda|help|team|equipo|admin)?|admin|administrador|administrator|soporte|support|ayuda|moderador|moderacion|moderator|oficial|official)$/;
+
+export function isReservedUsername(value: unknown): boolean {
+  return RESERVED.test(normalizeUsername(value).replace(/[._]/g, ''));
+}

@@ -24,8 +24,8 @@ function validateUsername(username: string) {
 
 async function findAvailableUsername(base: string, accessToken?: string): Promise<{ username: string | null; status: 'available' | 'taken' | 'error' }> {
   const cleanedBase = (base || '').replace(/[^a-z0-9_.]/gi, '').replace(/^[._]+|[._]+$/g, '').toLowerCase();
-  const sanitized = (cleanedBase.length >= 3 ? cleanedBase : 'makwin').slice(0, USERNAME_MAX_LENGTH);
-  const candidates = sanitized ? [sanitized, `${sanitized}1`, `${sanitized}_1`, `${sanitized}art`, `${sanitized}.art`] : ['makwin', 'makwin1'];
+  const sanitized = (cleanedBase.length >= 3 ? cleanedBase : 'artista').slice(0, USERNAME_MAX_LENGTH);
+  const candidates = sanitized ? [sanitized, `${sanitized}1`, `${sanitized}_1`, `${sanitized}art`, `${sanitized}.art`] : ['artista', 'artista1'];
 
   for (const candidate of candidates) {
     if (!candidate || !validateUsername(candidate)) continue;

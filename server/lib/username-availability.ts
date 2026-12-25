@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { isReservedUsername } from '../../shared/username.js';
 
 const supabaseAdmin = createClient(
   process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '',
@@ -17,7 +18,7 @@ export async function getUsernameAvailability(username: string, excludeUserId?: 
   if (excludeUserId) query = query.neq('id', excludeUserId);
   const { data, error } = await query;
   if (error) throw error;
-  return (data ?? []).length === 0;
+  return (data ?? []).length === 0 && !isReservedUsername(normalized);
 }
 
 export async function getUsernameAvailabilityUserId(accessToken: string): Promise<string> {

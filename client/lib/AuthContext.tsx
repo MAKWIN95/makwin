@@ -4,7 +4,7 @@ import { User, Session } from '@supabase/supabase-js';
 import { supabase, Profile, DEFAULT_USER_AVATAR } from './supabase';
 import { getPasswordPolicyError } from './passwordPolicy';
 import { captchaToken } from './captcha';
-import { isPlaceholderUsername, isValidUsername, isUsernameUniqueViolation, normalizeUsername } from '@shared/username';
+import { isPlaceholderUsername, isReservedUsername, isValidUsername, isUsernameUniqueViolation, normalizeUsername } from '@shared/username';
 
 interface AuthContextType {
   user: User | null;
@@ -403,6 +403,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     displayName: string,
     language: 'es' | 'en' = 'es'
   ) => {
+    if (isReservedUsername(username)) return { error: 'USERNAME_TAKEN' };
     // Check username uniqueness first
     const { data: existing } = await supabase
       .from('profiles')
@@ -479,6 +480,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // Validate username uniqueness if changing
     if (updates.username && updates.username !== profile?.username) {
+      if (isReservedUsername(updates.username)) return { error: 'USERNAME_TAKEN' };
       const { data: existing } = await supabase
         .from('profiles')
         .select('id')
@@ -510,6 +512,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const uname = normalizeUsername(username);
     if (!isValidUsername(uname)) return { error: 'INVALID_USERNAME' };
+    if (isReservedUsername(uname)) return { error: 'USERNAME_TAKEN' };
     const safeDisplayName = String(displayName || '').trim();
     const googleAvatar = (effectiveUser.user_metadata?.avatar_url as string | undefined) || DEFAULT_USER_AVATAR;
 

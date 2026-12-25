@@ -132,8 +132,21 @@ export function signedFor(config: R2Config, method: 'PUT' | 'HEAD' | 'GET', key:
   return sign(config, method, key, { headers, expires: 5 * 60 });
 }
 
+/** Time to start sending, not to finish: a slow phone with a big video is not cut. */
+const UPLOAD_SECONDS = 5 * 60;
+
 export function signedUpload(config: R2Config, key: string, type: string, size: number): string {
-  return sign(config, 'PUT', key, { headers: uploadHeaders(type, size), expires: 15 * 60 });
+  return sign(config, 'PUT', key, { headers: uploadHeaders(type, size), expires: UPLOAD_SECONDS });
+}
+
+/** Whether there is a file with this name already. Not knowing (the storage does not answer) counts as no. */
+export async function objectExists(config: R2Config, key: string): Promise<boolean> {
+  try {
+    const response = await fetch(signedFor(config, 'HEAD', key), { method: 'HEAD', signal: AbortSignal.timeout(3000) });
+    return response.ok;
+  } catch {
+    return false;
+  }
 }
 
 export function publicUrlOf(config: R2Config, key: string): string {

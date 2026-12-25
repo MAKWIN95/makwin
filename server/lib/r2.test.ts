@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { keyOf, presign, publicUrlOf, r2Config, signedUpload } from './r2.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { keyOf, objectExists, presign, publicUrlOf, r2Config, signedUpload } from './r2.js';
 
 const config = {
   accountId: 'acc',
@@ -44,4 +44,16 @@ describe('R2 storage', () => {
     expect(keyOf(config, 'https://evil.example/u1/a.jpg')).toBeNull();
     expect(keyOf(null, url)).toBeNull();
   });
+
+  it('knows whether a name is already in use, and does not stop anyone when it cannot tell', async () => {
+    const answers: Array<() => Promise<Response>> = [async () => new Response(null, { status: 200 }), async () => new Response(null, { status: 404 }), async () => { throw new Error('down'); }];
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', (url: string, init: RequestInit) => { asked.push(`${init.method} ${new URL(url).pathname}`); return answers[asked.length - 1](); });
+    expect(await objectExists(config, 'u1/1-0.jpg')).toBe(true);
+    expect(await objectExists(config, 'u1/2-0.jpg')).toBe(false);
+    expect(await objectExists(config, 'u1/3-0.jpg')).toBe(false);
+    expect(asked[0]).toBe('HEAD /makwin-works/u1/1-0.jpg');
+  });
 });
+
+afterEach(() => vi.unstubAllGlobals());

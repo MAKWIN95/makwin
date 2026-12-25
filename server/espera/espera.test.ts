@@ -200,6 +200,8 @@ describe('enlace de invitación con la contraseña (v1.1.44)', () => {
   });
 
   it('con una contraseña mala, o sin secreto, solo se ve la sala de espera', async () => {
+    const away = await middleware(get('//otra.web/x?clave=lienzo-azul'));
+    expect(away.headers.get('location')).toBe('/otra.web/x');
     const bad = await middleware(get('/?clave=otra'));
     expect(bad.status).toBe(200);
     expect(bad.headers.get('set-cookie')).toBeNull();

@@ -228,7 +228,8 @@ async function enterFromLink(req: Request, url: URL): Promise<Response | null> {
   return new Response(null, {
     status: 303,
     headers: {
-      Location: clean.pathname + clean.search + clean.hash,
+      // «//other.site» on its own would leave MAKWIN.
+      Location: clean.pathname.replace(/^[/\\]+/, '/') + clean.search + clean.hash,
       'Set-Cookie': passCookie(pass),
       'Cache-Control': 'no-store',
       'Referrer-Policy': 'no-referrer',
