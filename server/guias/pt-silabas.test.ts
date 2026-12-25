@@ -25,6 +25,14 @@ it.each([
   ['Quando Ismália enlouqueceu,', 7], ['Pôs-se na torre a sonhar...', 7], ['Viu uma lua no céu,', 7], ['Viu outra lua no mar.', 7],
 ])('%s tem %i', (linha, total) => expect(verso(linha).total).toBe(total));
 
+it('apóstrofo, hífen e vogal repetida', () => {
+  expect(verso("Um não sei quê, que nasce d'alma").sobram).toBe(1);
+  expect(silabasDe('alma')).toHaveLength(2);
+  expect(verso('Quem não pode experimentar').total).toBe(verso('Quem não pode experimentá-lo').total);
+  expect(verso("d'ouro").pedacos.map((p: any) => p.partes[0].t)).toEqual(["d'ou", 'ro']);
+  expect(verso('Já a manhã').total).toBe(3);
+});
+
 it('uma união pode ser separada, e uma linha vazia não é verso', () => {
   expect(verso('canta o sabiá', [0]).total).toBe(verso('canta o sabiá').total + 1);
   // Pessoa reads «se‿a | alma»: a tap away.

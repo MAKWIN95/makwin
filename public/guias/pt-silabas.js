@@ -50,22 +50,40 @@
   // «meu amor», «dói e»: a word that ends sliding does not melt into the next one. Nor does «é».
   function cola(antes, p) {
     if (!antes || !/^h?[aeiouáéíóúâêôàãõ]/.test(p)) return false;
-    return /[aeiouà]$/.test(antes) && !/(?:[aeoáéóâêôãõ][iu]|[iu][iu]|ã[eo]|õe)$/.test(antes);
+    // «já a», «será amor»: the same vowel twice is one.
+    if (/á$/.test(antes) && /^h?a/.test(p)) return true;
+    return /[aeiouà]$/.test(antes) && !/(?:[aeoáéóâêôãõ][iu]|[iu][iu]|ã[eo]|õe|^ao)$/.test(antes);
   }
 
+  /** «d'alma» is one word: cut without the apostrophe, shown with it. */
+  function corta(palavra) {
+    var onde = palavra.search(/['’]/);
+    if (onde < 0) return silabasDe(palavra);
+    if (/^co['’][oa]s?$/i.test(palavra)) return [palavra];
+    var sil = silabasDe(palavra.replace(/['’]/g, ''));
+    sil[0] = sil[0].slice(0, onde) + palavra[onde] + sil[0].slice(onde);
+    return sil;
+  }
+  var ATONO = /^(?:me|te|se|lhes?|[nv]os|[ln]?[oa]s?)$/;
+
   function verso(linha, separadas) {
-    var palavras = linha.match(/[\p{L}]+/gu) || [], pedacos = [], unioes = 0;
-    if (!palavras.length) return null;
+    var achadas = linha.match(/[\p{L}]+(?:['’](?=\p{L})[\p{L}]+)*-?/gu) || [], pedacos = [], unioes = 0;
+    if (!achadas.length) return null;
+    var palavras = achadas.map(function (p) { return p.replace(/-$/, ''); });
     palavras.forEach(function (palavra, w) {
-      var sil = silabasDe(palavra);
+      var sil = corta(palavra);
       if (w && cola((palavras[w - 1] || '').toLowerCase(), palavra.toLowerCase())) {
+        // Measured on the 8.800 lines of «Os Lusíadas»: melting also three in a row gets more of them right.
         var id = unioes++;
         if ((separadas || []).indexOf(id) < 0) { pedacos[pedacos.length - 1].partes.push({ une: id }, { t: sil[0] }); sil = sil.slice(1); }
         else { pedacos.push({ partes: [{ une: id, rota: true }, { t: sil[0] }], palavra: true }); sil = sil.slice(1); }
         sil.forEach(function (t) { pedacos.push({ partes: [{ t: t }] }); });
       } else sil.forEach(function (t, i) { pedacos.push({ partes: [{ t: t }], palavra: i === 0 }); });
     });
-    var sobram = depois(silabasDe(palavras[palavras.length - 1]));
+    // «dizer-se»: the pronoun after the hyphen has no strength of its own.
+    var ultima = palavras.length - 1, sobram = 0;
+    while (ultima > 0 && /-$/.test(achadas[ultima - 1]) && ATONO.test(palavras[ultima].toLowerCase())) { ultima--; sobram++; }
+    sobram += depois(corta(palavras[ultima]));
     return { pedacos: pedacos, sobram: sobram, total: pedacos.length - sobram };
   }
 

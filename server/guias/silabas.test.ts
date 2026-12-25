@@ -32,6 +32,8 @@ it.each([
   ['Polvo serán, mas polvo enamorado.', 11],
   ['Nuestras vidas son los ríos', 8],
   ['que van a dar en la mar', 8],
+  ['Aquí me pongo a cantar', 8],
+  ['soy la liebre o soy el galgo', 8],
 ])('%s son %i', (line, total) => expect(verso(line).total).toBe(total));
 
 it('una unión se puede separar, y una línea vacía no es un verso', () => {

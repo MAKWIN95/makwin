@@ -55,7 +55,8 @@
     var palabras = linea.match(/[\p{L}]+/gu) || [], trozos = [], uniones = [];
     palabras.forEach(function (palabra, w) {
       var sil = silabasDe(palabra), p = palabra.toLowerCase(), antes = (palabras[w - 1] || '').toLowerCase();
-      var acaba = es(VOCAL, antes[antes.length - 1]), empieza = /^(?:h?[aeiouáéíóúü]|y$)/.test(p) && !/^h?[iu][eaoéáó]/.test(p);
+      // «soy el», «hoy es»: a word that ends sliding does not melt into the next one.
+      var acaba = es(VOCAL, antes[antes.length - 1]) && !/[aeou]y$/.test(antes), empieza = /^(?:h?[aeiouáéíóúü]|y$)/.test(p) && !/^h?[iu][eaoéáó]/.test(p);
       var siguiente = (palabras[w + 1] || '').toLowerCase();
       // «cielo y agua»: that y sounds with what follows, not with what comes before.
       if (p === 'y' && /^h?[aeiouáéíóú]/.test(siguiente)) empieza = false;

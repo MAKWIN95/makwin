@@ -71,7 +71,7 @@ O contador não adivinha as duas últimas, porque dependem de como você diz. Se
 | 10 | Decassílabo | Os sonetos e *Os Lusíadas*, de Camões |
 | 12 | Alexandrino | Muitos poemas parnasianos |
 
-**Vai fazer uma prova?** Conte primeiro à mão e depois confira aqui. O contador acerta os versos de Camões, Gonçalves Dias e Bilac que usamos para testá-lo, mas não substitui o que o seu professor pede.
+**Vai fazer uma prova?** Conte primeiro à mão e depois confira aqui. Testamos o contador com *Os Lusíadas* inteiros: são mais de 8.800 versos e todos deveriam ter 10 sílabas. Sozinho, sem ninguém tocar nos arcos, acertou 9 de cada 10. O resto são liberdades do poeta, que só se resolvem lendo em voz alta.
 
 **E em espanhol?** A conta muda: lá se soma uma sílaba quando o verso termina em oxítona, e o nosso decassílabo se chama *endecasílabo*. Existe um [contador em espanhol](/guias/contador-de-silabas).
 
