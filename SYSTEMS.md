@@ -63,7 +63,7 @@
 - **Un solo menú en ordenador (v1.1.54):** tu foto abre el mismo panel que las tres líneas (`NavDrawer.tsx`, ya con «Cerrar sesión», `use-sign-out.ts`). En móvil la foto conserva su menú corto.
 - **Siguiendo:** por artista (`ArtistWall.tsx`). `client/lib/fit-wall.ts` decide el reparto según la forma de cada obra: prueba todas las combinaciones y elige la que menos corta; si una no cabe, va entera sobre su propio difuminado. `picture-ratio.ts` mide las imágenes antes de colgarlas. Con más de 3 obras (v1.1.53) la pared no crece hacia abajo: `fitStrip` la cuelga a una sola altura y sigue hacia la derecha, con la siguiente obra asomando por el borde, de 8 en 8 según se desliza, y acaba en «Ver su perfil»; con ratón salen dos botones. Al volver de una obra, la pared está donde estaba.
 - **Nueva obra:** fotos de objetos 3D en `client/assets/nueva-obra/`, cada una en versión oscura y clara.
-- **Novedades** (`client/pages/Notifications.tsx`): arriba, las obras propias con me gusta de los últimos 7 días; debajo, Hoy, Esta semana y Anteriores, una fila por aviso con la cara de la persona. Guardados sigue con `PageTitle.tsx`.
+- **Novedades** (`client/pages/Notifications.tsx`): arriba, las obras propias con me gusta de los últimos 7 días; debajo, Hoy, Esta semana y Anteriores, una fila por aviso con la cara de la persona. La ventana de la campana (`NotificationsPanel.tsx`) mide 380px desde la v1.1.74: su borde derecho sigue el de los botones y se abre naciendo del ancho de ellos. Guardados sigue con `PageTitle.tsx`.
   - Van por grupos: «Nuevas» (sin leer), «Esta semana» y, plegadas en una sola fila, «Anteriores» (más de 7 días), que se abre al tocarla, como en TikTok.
   - Si solo hay antiguas, salen abiertas.
   - No se pueden borrar: el dueño lo descartó.

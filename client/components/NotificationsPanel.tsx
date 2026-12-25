@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Bell, Loader2, X } from 'lucide-react';
 import { loadNotifications, markAllRead, type AppNotification } from '@/lib/notifications';
 import { ICONS, linkFor, pictureOf, whenFor, wordsFor } from '@/lib/notification-words';
+import { initialOf } from '@/lib/utils';
+import { withNamesInBold } from '@/components/NamesInBold';
 import { smallImage } from '@/lib/small-photo';
 
 const SHOWN = 8;
@@ -11,7 +13,7 @@ const CLOSE_MS = 200;
 interface Props {
   userId: string;
   open: boolean;
-  /** Where it sits: just under the bar, as wide as the row of buttons. */
+  /** Where it sits: just under the bar. It opens from the width of the row of buttons. */
   place: { top: number; width: number } | null;
   es: boolean;
   language: string;
@@ -72,7 +74,7 @@ export default function NotificationsPanel({ userId, open, place, es, language, 
       aria-label={es ? 'Notificaciones' : 'Notifications'}
       className="notif-panel glass-bar"
       data-state={open ? 'open' : 'closed'}
-      style={place ? { top: `calc(100% + ${place.top}px)`, width: place.width } : undefined}
+      style={place ? { top: `calc(100% + ${place.top}px)`, '--row': `${place.width}px` } as CSSProperties : undefined}
     >
       <div className="flex items-center justify-between gap-2 pl-4 pr-1.5 pt-1.5 pb-1">
         <span className="text-sm font-medium text-[hsl(var(--foreground))]">{es ? 'Notificaciones' : 'Notifications'}</span>
@@ -110,15 +112,24 @@ export default function NotificationsPanel({ userId, open, place, es, language, 
               const { title } = wordsFor(item, es);
               const to = linkFor(item);
               const picture = pictureOf(item);
+              const actor = item.actor;
+              const warm = item.kind === 'work_liked' || item.kind === 'work_milestone';
               const body = (
                 <>
-                  <Icon className="w-4 h-4 mt-0.5 shrink-0 text-[hsl(var(--muted-foreground))]" />
+                  {actor ? (
+                    <span className="notif-face">
+                      {actor.avatar_url
+                        ? <img src={actor.avatar_url} referrerPolicy="no-referrer" alt="" loading="lazy" decoding="async" />
+                        : <span>{initialOf(actor.display_name, actor.username)}</span>}
+                      <span className={`notif-badge ${warm ? 'notif-badge-warm' : ''}`}><Icon /></span>
+                    </span>
+                  ) : <span className={`notif-icon ${warm ? 'notif-icon-warm' : ''}`}><Icon /></span>}
                   <span className="min-w-0 flex-1">
-                    <span className="notif-panel-title block text-[13px] leading-snug text-[hsl(var(--foreground))]">{title}</span>
+                    <span className="notif-panel-title text-[14px] leading-snug text-[hsl(var(--foreground))]">{withNamesInBold(title, [actor?.display_name || actor?.username, item.work?.title ?? item.title])}</span>
                     {item.comment && <span className="notif-said">{item.comment.body}</span>}
-                    <span className="block mt-0.5 text-[11px] text-[hsl(var(--muted-foreground))]">{whenFor(item.created_at, language)}</span>
+                    <span className="block mt-0.5 text-[12px] text-[hsl(var(--muted-foreground))]">{whenFor(item.created_at, language)}</span>
                   </span>
-                  {picture && <img {...smallImage(picture)} alt="" loading="lazy" decoding="async" draggable={false} className="w-8 h-8 shrink-0 rounded-md object-cover" />}
+                  {picture && <img {...smallImage(picture)} alt="" loading="lazy" decoding="async" draggable={false} className="notif-panel-picture w-11 h-11 shrink-0 rounded-lg object-cover" />}
                   {!item.read_at && <span aria-label={es ? 'Nueva' : 'New'} className="w-1.5 h-1.5 mt-1.5 shrink-0 rounded-full bg-red-500" />}
                 </>
               );

@@ -111,8 +111,8 @@ export default function Header({ showSearch = true, showSearchCentered = false, 
   useEffect(() => { setShowNews(false); }, [location.pathname]);
   const closeNews = React.useCallback(() => setShowNews(false), []);
 
-  // The bell's window is exactly as wide as the row of buttons, from the first to the
-  // avatar, and starts just under the bar's glass. It is measured, never fixed, so it
+  // The bell's window opens from the width of the row of buttons, from the first to the
+  // avatar, stretches to its own (v1.1.74), and starts just under the bar's glass. It is measured, never fixed, so it
   // follows the row when buttons grow, shrink, appear or go.
   const [newsPlace, setNewsPlace] = useState<{ top: number; width: number } | null>(null);
   useLayoutEffect(() => {

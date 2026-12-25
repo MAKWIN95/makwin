@@ -1,5 +1,5 @@
 import { initialOf } from '@/lib/utils';
-import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, CheckCircle2, ChevronDown, Heart, Loader2, MessageCircle, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
@@ -14,6 +14,7 @@ import Footer from '@/components/Footer';
 import GuestActions from '@/components/GuestActions';
 import AppHead from '@/components/AppHead';
 import { useFollow } from '@/lib/FollowContext';
+import { withNamesInBold } from '@/components/NamesInBold';
 import { smallImage } from '@/lib/small-photo';
 import { rememberOpening } from '@/lib/work-opening';
 
@@ -252,20 +253,6 @@ function Row({ item, index, es, language }: { item: AppNotification; index: numb
       </div>
     </li>
   );
-}
-
-/** The person and the work stand out from the rest of the sentence. */
-function withNamesInBold(sentence: string, names: (string | null | undefined)[]): ReactNode {
-  let parts: ReactNode[] = [sentence];
-  names.forEach((name, n) => {
-    if (!name) return;
-    parts = parts.flatMap((part): ReactNode[] => {
-      if (typeof part !== 'string') return [part];
-      const at = part.indexOf(name);
-      return at < 0 ? [part] : [part.slice(0, at), <b key={n}>{name}</b>, part.slice(at + name.length)];
-    });
-  });
-  return parts;
 }
 
 /** Following back without leaving the page. */
