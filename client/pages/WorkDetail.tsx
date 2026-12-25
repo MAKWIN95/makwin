@@ -21,12 +21,11 @@ import { fitArtwork } from '@/lib/fit-artwork';
 import { SharpImage } from '@/components/SharpImage';
 import { loadPoemFont, poemFontStyle } from '@/lib/poem-fonts';
 import { useDoubleTap } from '@/hooks/use-double-tap';
-import Comments, { usePhone } from '@/components/comments/Comments';
-import Reveal from '@/components/Reveal';
+import Comments, { useMedia, usePhone } from '@/components/comments/Comments';
 import { useComments } from '@/lib/use-comments';
 import FollowButton from '@/components/FollowButton';
 import { Button } from '@/components/ui/button';
-import { Heart, Bookmark, Share2, Flag, Loader2, ArrowLeft, Pencil, Trash2 } from 'lucide-react';
+import { Heart, MessageCircle, Bookmark, Share2, Flag, Loader2, ArrowLeft, Pencil, Trash2 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { usePageTitle } from '@/lib/page-title';
 import { FirstWorkSealLine } from '@/components/FirstWorkSeal';
@@ -169,6 +168,7 @@ export default function WorkDetail() {
 
   // What people say about it (v1.1.74). A notice brings the comment it talks about in the address.
   const phone = usePhone();
+  const beside = useMedia('(min-width: 1024px)');
   const focusComment = new URLSearchParams(location.search).get('comentario');
   const comments = useComments(work?.id, work?.comment_count, focusComment);
   const [commentsOpen, setCommentsOpen] = useState(false);
@@ -385,6 +385,66 @@ export default function WorkDetail() {
       onGuest={(why) => { setAuthModalAction(why === 'comment' ? 'comment' : 'report_comment'); setShowAuthModal(true); }}
     />
   );
+  // On a phone they rise in their sheet; on a computer they are already in sight, so you go straight to writing.
+  const openComments = () => {
+    if (phone) return setCommentsOpen(true);
+    const panel = document.querySelector<HTMLElement>('.cm-panel');
+    panel?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    panel?.querySelector('textarea')?.focus({ preventScroll: true });
+  };
+  // Everything you do with a work, within reach without moving (v1.1.75): under the work, or beside it
+  // where there are two columns. Each icon says what it does aloud to whoever cannot see it.
+  const actions = (
+    <div className={`work-actions ${beside ? '' : `work-actions--under ${restClass}`}`} role="group" aria-label={es ? 'Acciones' : 'Actions'}>
+      <button
+        type="button"
+        onClick={() => { if (user && !isPendingLike) popIcon('like'); handleLike(); }}
+        disabled={isPendingLike}
+        aria-pressed={liked}
+        aria-label={es ? 'Me gusta' : 'Like'}
+        title={es ? 'Me gusta' : 'Like'}
+        className="work-like"
+      >
+        <Heart className={`w-5 h-5 ${popping === 'like' ? 'icon-pop' : ''} ${liked ? 'fill-current' : ''}`} />
+        {likeCount > 0 && <span className="text-sm font-medium tabular-nums">{likeCount.toLocaleString(es ? 'es-ES' : 'en-GB')}</span>}
+      </button>
+      {work.status === 'published' && (
+        <button type="button" onClick={openComments} aria-label={es ? 'Comentar' : 'Comment'} title={es ? 'Comentar' : 'Comment'}>
+          <MessageCircle className="w-5 h-5" />
+          {comments.count > 0 && <span className="text-sm font-medium tabular-nums">{comments.count.toLocaleString(es ? 'es-ES' : 'en-GB')}</span>}
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => { if (user && !isPendingSave) popIcon('save'); handleSave(); }}
+        disabled={isPendingSave}
+        aria-pressed={saved}
+        aria-label={es ? 'Guardar' : 'Save'}
+        title={es ? 'Guardar' : 'Save'}
+      >
+        <Bookmark className={`w-5 h-5 ${popping === 'save' ? 'icon-pop' : ''} ${saved ? 'fill-current' : ''}`} />
+      </button>
+      <button type="button" onClick={() => (isMine && author && work.status === 'published' ? setWall('compartir') : shareWork(work, es))} aria-label={es ? 'Compartir' : 'Share'} title={es ? 'Compartir' : 'Share'}>
+        <Share2 className="w-5 h-5" />
+      </button>
+      {isMine ? (
+        <>
+          {!takenDown && (
+            <button type="button" onClick={() => setShowEditModal(true)} aria-label={es ? 'Editar' : 'Edit'} title={es ? 'Editar' : 'Edit'}>
+              <Pencil className="w-5 h-5" />
+            </button>
+          )}
+          <button type="button" onClick={() => setShowDeleteModal(true)} aria-label={es ? 'Eliminar' : 'Delete'} title={es ? 'Eliminar' : 'Delete'} className="work-danger">
+            <Trash2 className="w-5 h-5" />
+          </button>
+        </>
+      ) : (
+        <button type="button" onClick={handleReport} aria-label={es ? 'Denunciar' : 'Report'} title={es ? 'Denunciar' : 'Report'}>
+          <Flag className="w-5 h-5" />
+        </button>
+      )}
+    </div>
+  );
   const carouselImages = work.file_url ? [work.file_url, ...(work.extra_images ?? [])] : [];
 
   return (
@@ -395,12 +455,12 @@ export default function WorkDetail() {
       <div className={`relative z-20 ${opening ? '' : 'page-enter'}`}>
       <Header hideSearch breadcrumb={work.title} />
 
-      <main className="w-full max-w-7xl mx-auto px-4 py-6 sm:py-8">
+      <main className="w-full max-w-7xl mx-auto px-4 pt-4 pb-6 lg:py-8">
         {/* 2-Column Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-12">
           {/* LEFT: Media (60%) */}
           {/* A picture stays in sight while you read what people say beside it. */}
-          <div className={`lg:col-span-2 space-y-6 ${work.work_type === 'pintura' || work.work_type === 'fotografia' ? 'lg:sticky lg:top-20 lg:self-start' : ''}`}>
+          <div className={`work-media lg:col-span-2 space-y-4 lg:space-y-6 ${work.work_type === 'pintura' || work.work_type === 'fotografia' ? 'lg:sticky lg:top-20 lg:self-start' : ''}`}>
             {/* Primary Image/Cover */}
             {work.cover_url && (
               <div data-work-hero className="flex items-start justify-center lg:pt-12 lg:min-h-[50vh]">
@@ -446,6 +506,8 @@ export default function WorkDetail() {
                 <p className="text-[hsl(var(--muted-foreground))] text-sm">{currentLang === 'es' ? 'El archivo de esta obra no está disponible.' : 'The file of this work is not available.'}</p>
               </div>
             )}
+
+            {!beside && actions}
           </div>
 
           {/* RIGHT: Info (40%) */}
@@ -460,17 +522,38 @@ export default function WorkDetail() {
               </p>
             )}
             <div>
-              <h1 className="text-3xl font-bold text-[hsl(var(--foreground))] leading-tight">{work.title}</h1>
+              <h1 className="text-2xl lg:text-3xl font-bold text-[hsl(var(--foreground))] leading-tight">{work.title}</h1>
               {workDate && <p className="mt-2 text-sm text-[hsl(var(--muted-foreground))]">{workDate}</p>}
               {esPrimeraObra(work.created_at) && work.status !== 'removed_policy' && <FirstWorkSealLine es={es} />}
             </div>
+
+            {beside && actions}
 
             {work.description && work.work_type !== 'poema' && (
               <p className="text-[hsl(var(--muted-foreground))] text-base leading-relaxed whitespace-pre-wrap">{work.description}</p>
             )}
 
+            {work.hashtags && work.hashtags.length > 0 && (
+              <div className="work-tags">
+                {work.hashtags.map((tag) => {
+                  const cleaned = String(tag || '').replace(/^#/, '').trim();
+                  if (!cleaned) return null;
+                  return (
+                    <Link
+                      key={tag}
+                      to={`/galeria?search=${encodeURIComponent(cleaned)}`}
+                    >
+                      #{cleaned}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+
+            {phone && work.status === 'published' && talk}
+
             {author && (
-              <div className="border-t border-b border-[rgba(120,120,120,0.25)] py-4">
+              <div className="border-t border-b phone:border-b-0 border-[rgba(120,120,120,0.25)] py-4 phone:pb-0">
                 <div className="flex items-center justify-between gap-4">
                   <Link to={`/u/${author.username}`} className="flex items-center gap-3 hover:opacity-70 transition-opacity duration-250 flex-1 min-w-0">
                     <div className="w-12 h-12 rounded-xl overflow-hidden bg-[hsl(var(--muted))] flex-shrink-0">
@@ -497,72 +580,7 @@ export default function WorkDetail() {
               </div>
             )}
 
-            {work.hashtags && work.hashtags.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {work.hashtags.map((tag) => {
-                  const cleaned = String(tag || '').replace(/^#/, '').trim();
-                  if (!cleaned) return null;
-                  return (
-                    <Link
-                      key={tag}
-                      to={`/galeria?search=${encodeURIComponent(cleaned)}`}
-                      className="phone:py-2.5 text-sm text-[hsl(var(--foreground))] bg-[hsl(var(--muted))] hover:bg-[hsl(var(--muted))]/80 px-3 py-1 rounded-full transition-all duration-200 ease-out cursor-pointer"
-                    >
-                      #{cleaned}
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* One quiet row of icons: each one says what it does without a word, and says it aloud to whoever cannot see it. */}
-            <div className="work-actions" role="group" aria-label={es ? 'Acciones' : 'Actions'}>
-              <button
-                type="button"
-                onClick={() => { if (user && !isPendingLike) popIcon('like'); handleLike(); }}
-                disabled={isPendingLike}
-                aria-pressed={liked}
-                aria-label={es ? 'Me gusta' : 'Like'}
-                title={es ? 'Me gusta' : 'Like'}
-                className="work-like"
-              >
-                <Heart className={`w-5 h-5 ${popping === 'like' ? 'icon-pop' : ''} ${liked ? 'fill-current' : ''}`} />
-                {likeCount > 0 && <span className="text-sm font-medium tabular-nums">{likeCount.toLocaleString(es ? 'es-ES' : 'en-GB')}</span>}
-              </button>
-              <button
-                type="button"
-                onClick={() => { if (user && !isPendingSave) popIcon('save'); handleSave(); }}
-                disabled={isPendingSave}
-                aria-pressed={saved}
-                aria-label={es ? 'Guardar' : 'Save'}
-                title={es ? 'Guardar' : 'Save'}
-              >
-                <Bookmark className={`w-5 h-5 ${popping === 'save' ? 'icon-pop' : ''} ${saved ? 'fill-current' : ''}`} />
-              </button>
-              <button type="button" onClick={() => (isMine && author && work.status === 'published' ? setWall('compartir') : shareWork(work, es))} aria-label={es ? 'Compartir' : 'Share'} title={es ? 'Compartir' : 'Share'}>
-                <Share2 className="w-5 h-5" />
-              </button>
-              {isMine ? (
-                <>
-                  {!takenDown && (
-                    <button type="button" onClick={() => setShowEditModal(true)} aria-label={es ? 'Editar' : 'Edit'} title={es ? 'Editar' : 'Edit'}>
-                      <Pencil className="w-5 h-5" />
-                    </button>
-                  )}
-                  <button type="button" onClick={() => setShowDeleteModal(true)} aria-label={es ? 'Eliminar' : 'Delete'} title={es ? 'Eliminar' : 'Delete'} className="work-danger">
-                    <Trash2 className="w-5 h-5" />
-                  </button>
-                </>
-              ) : (
-                <button type="button" onClick={handleReport} aria-label={es ? 'Denunciar' : 'Report'} title={es ? 'Denunciar' : 'Report'}>
-                  <Flag className="w-5 h-5" />
-                </button>
-              )}
-            </div>
-
-            {work.status === 'published' && (phone ? (
-              <Reveal open={work.comment_count !== undefined}>{talk}</Reveal>
-            ) : work.comment_count !== undefined && <div className="page-enter">{talk}</div>)}
+            {!phone && work.status === 'published' && work.comment_count !== undefined && <div className="page-enter">{talk}</div>}
 
             {author && <MoreFromArtist author={author} artistId={work.user_id} workId={work.id} isMine={isMine} />}
           </div>

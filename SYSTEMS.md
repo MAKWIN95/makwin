@@ -68,9 +68,14 @@
   - Si solo hay antiguas, salen abiertas.
   - No se pueden borrar: el dueño lo descartó.
 
+## 🖼️ La página de una obra (orden desde v1.1.75)
+
+- **Todo a mano sin deslizar:** me gusta, comentar, guardar, compartir y denunciar (o editar y eliminar) van en `.work-actions`, justo debajo de la obra y nunca encima de ella. `--art-room` (`client/global.css`) da a la obra el alto justo para que quepan la obra, la fila y la barra de abajo. Si la obra es más larga que la pantalla (un poema), la fila espera pegada abajo hasta que llega su final.
+- **Orden en una columna:** obra, acciones, título, descripción, hashtags pequeños, último comentario, perfil y más obras. **En dos columnas (desde 1024 px):** título, acciones, descripción, hashtags, perfil, comentarios y más obras.
+
 ## 💬 Comentarios en las obras (desde v1.1.74)
 
-- **Dónde:** `client/components/comments/` (`Comments`, `CommentList`, `Composer`, `CommentsSheet`), `client/comments.css`, `client/lib/use-comments.ts`, `shared/comments.ts`. En móvil (la regla `phone:`) una línea bajo la obra abre una hoja y la obra sube con ella, pequeña y entera. En ordenador están siempre a la vista en la columna de la derecha, y las pinturas y fotos se quedan quietas al bajar.
+- **Dónde:** `client/components/comments/` (`Comments`, `CommentList`, `Composer`, `CommentsSheet`), `client/comments.css`, `client/lib/use-comments.ts`, `shared/comments.ts`. En móvil (la regla `phone:`) el botón de comentar bajo la obra abre una hoja y la obra sube con ella, pequeña y entera; si ya hay comentarios, el último se ve antes del perfil. En ordenador están siempre a la vista en la columna de la derecha, y las pinturas y fotos se quedan quietas al bajar.
 - **Leer:** directamente de la base de datos (RLS), 8 primeros y luego de 20 en 20; las respuestas solo al abrirlas. Una obra sin comentarios no hace ninguna pregunta.
 - **Escribir:** solo el servidor, `server/comments/handler.ts`, en `/api/reports?area=comentarios` (en `api/` ya hay 12 archivos, el máximo). 300 letras, sin enlaces, filtro propio (`findBlockedInComment`, más estricto que el de las obras), 5 por minuto y 60 por hora, no repetir lo mismo.
 - **Respuestas:** un solo nivel; responder a una respuesta queda en la misma conversación y dice a quién (`reply_to`).

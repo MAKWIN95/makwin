@@ -71,7 +71,8 @@
 .cm-panel .cm-room { padding: 1px 1px 10px; }
 .cm-panel .cm-closed { text-align: left; }
 
-/* On a phone: the line under the work */
+/* On a phone: the last words, before the artist */
+.cm-peek-room { padding-top: 20px; }
 .cm-peek { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 14px; border-radius: 20px; background: hsl(var(--foreground) / 0.055); text-align: left; color: hsl(var(--foreground)); transition: transform 0.2s cubic-bezier(0.32, 0.72, 0, 1), background-color 0.2s ease; -webkit-tap-highlight-color: transparent; }
 .cm-peek:active { transform: scale(0.98); background: hsl(var(--foreground) / 0.09); }
 .cm-peek > svg { flex: none; width: 18px; height: 18px; color: hsl(var(--muted-foreground)); }

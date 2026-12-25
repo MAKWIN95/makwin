@@ -14,16 +14,18 @@ import { countWords } from './words';
 
 /** The same rule as Tailwind's `phone:`. */
 const PHONE = '(max-width: 640px), (pointer: coarse)';
-export function usePhone() {
-  const [phone, setPhone] = useState(() => window.matchMedia(PHONE).matches);
+export function useMedia(rule: string) {
+  const [fits, setFits] = useState(() => window.matchMedia(rule).matches);
   useEffect(() => {
-    const query = window.matchMedia(PHONE);
-    const change = () => setPhone(query.matches);
+    const query = window.matchMedia(rule);
+    const change = () => setFits(query.matches);
+    change();
     query.addEventListener('change', change);
     return () => query.removeEventListener('change', change);
-  }, []);
-  return phone;
+  }, [rule]);
+  return fits;
 }
+export const usePhone = () => useMedia(PHONE);
 
 interface Props {
   comments: CommentsState;
@@ -115,21 +117,26 @@ export default function Comments({ comments, workId, artistId, userId, closed, o
   const latest = top.find((one) => !one.leaving);
   const faces = [...new Map(top.filter((one) => !one.leaving && one.author).map((one) => [one.user_id, one.author])).values()].slice(0, 3);
   return (
-    <>
-      <button type="button" className="cm-peek" onClick={() => onOpenChange(true)} aria-haspopup="dialog" data-comments>
-        {faces.length > 0 && <span className="cm-faces">{faces.map((author) => <Face key={author!.id} author={author} />)}</span>}
-        <span className="cm-peek-words">
-          <b>{count ? countWords(count, es) : closed ? (es ? 'Comentarios cerrados' : 'Comments closed') : es ? 'Sé el primero en decir algo' : 'Be the first to say something'}</b>
-          <span key={latest?.id ?? 'none'}>{latest ? `${nameOf(latest.author, es)}: ${latest.body}` : closed ? (es ? 'Lo ha decidido el artista' : 'The artist decided so') : es ? 'Una frase basta' : 'One sentence is enough'}</span>
-        </span>
-        <ChevronRight aria-hidden="true" />
-      </button>
+    <div className="!mt-0">
+      {/* With nobody's words yet, the button under the work is enough. */}
+      <Reveal open={count > 0}>
+        <div className="cm-peek-room">
+          <button type="button" className="cm-peek" onClick={() => onOpenChange(true)} aria-haspopup="dialog" data-comments>
+            {faces.length > 0 && <span className="cm-faces">{faces.map((author) => <Face key={author!.id} author={author} />)}</span>}
+            <span className="cm-peek-words">
+              <b>{countWords(count, es)}</b>
+              <span key={latest?.id ?? 'none'}>{latest ? `${nameOf(latest.author, es)}: ${latest.body}` : ''}</span>
+            </span>
+            <ChevronRight aria-hidden="true" />
+          </button>
+        </div>
+      </Reveal>
       {open && (
         <CommentsSheet title={count ? countWords(count, es) : es ? 'Comentarios' : 'Comments'} closeLabel={es ? 'Cerrar' : 'Close'} onClose={() => { onOpenChange(false); setAnswering(null); }} footer={write}>
           {ownSwitch}
           {list}
         </CommentsSheet>
       )}
-    </>
+    </div>
   );
 }

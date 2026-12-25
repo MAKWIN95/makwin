@@ -713,6 +713,21 @@ a.work-media-link:active {
   user-select: none;
 }
 
+/* Under the work. When the work is longer than the screen (a poem, a song), it waits
+   above the tab bar until the end of the work comes up to it. */
+.work-actions--under {
+  position: sticky;
+  z-index: 45;
+  bottom: 12px;
+}
+html.has-tabbar .work-actions--under { bottom: calc(82px + env(safe-area-inset-bottom)); }
+
+/* A work's hashtags: small words under its description. */
+.work-tags { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 6px !important; margin-bottom: -6px; }
+.work-tags a { padding: 6px 0; font-size: 13px; line-height: 20px; color: hsl(var(--muted-foreground)); transition: color 0.2s ease; }
+.work-tags a:active { color: hsl(var(--foreground)); }
+@media (hover: hover) { .work-tags a:hover { color: hsl(var(--foreground)); } }
+
 .work-actions > button {
   flex: 1 1 0;
   min-width: 0;
@@ -1171,6 +1186,18 @@ a.work-media-link:active {
       --art-room: max(16rem, calc(100svh - 12rem));
     }
   }
+}
+
+/* With the tab bar, the whole work and its actions fit above it: nothing to look for further down. */
+@media (max-width: 1023px) {
+  html.has-tabbar { --art-room: max(16rem, calc(100vh - 14.5rem - env(safe-area-inset-bottom))); }
+  @supports (height: 100svh) {
+    html.has-tabbar { --art-room: max(16rem, calc(100svh - 14.5rem - env(safe-area-inset-bottom))); }
+  }
+  @media (min-width: 641px) { html.has-tabbar { --art-room: max(16rem, calc(100svh - 16.5rem - env(safe-area-inset-bottom))); } }
+  /* A deck of photos also needs room for its edges and dots. */
+  html.has-tabbar .work-media .deck { --art-room: max(14rem, calc(100svh - 16.75rem - env(safe-area-inset-bottom))); }
+  @media (min-width: 641px) { html.has-tabbar .work-media .deck { --art-room: max(14rem, calc(100svh - 18.75rem - env(safe-area-inset-bottom))); } }
 }
 
 /* Tailwind's 100vh is taller than the visible area in iOS Safari. */
