@@ -24,7 +24,7 @@ export function cuandoCierra(c: Convocatoria, hoy: string): string {
 
 function ficha(c: Convocatoria, hoy: string): string {
   const fila = (name: string, value?: string) => (value ? `<div><dt>${name}</dt><dd>${esc(value)}</dd></div>` : '');
-  return `<li class="convo" data-artes="${c.artes.join(' ')}">
+  return `<li class="convo" data-artes="${c.artes.join(' ')}"${c.fuera ? ' data-fuera' : ''}>
     <p class="convo-dia"><time datetime="${c.cierra}">${dia(c.cierra)}</time><span>${cuandoCierra(c, hoy)}</span></p>
     <h2>${esc(c.nombre)}</h2>
     <p>${esc(c.que)}</p>
@@ -41,9 +41,9 @@ export function paginaConvocatorias(opciones: GuiasOpciones, now: number = Date.
   // In December, what is open closes next year, and that is the year people look for.
   const year = (open.length ? open[open.length - 1].cierra : hoy).slice(0, 4);
   const checked = lista.map((c) => c.comprobada).sort().reverse()[0];
-  const descripcion = 'Concursos y premios abiertos para artistas en España: fecha, premio, quién puede y qué derechos cedes. Comprobados uno a uno.';
+  const descripcion = 'Concursos y premios abiertos para artistas de España y Latinoamérica: fecha, premio, quién puede y qué derechos cedes. Comprobados uno a uno.';
   const html = marco({
-    titulo: `Convocatorias de arte ${year}: concursos de pintura, ilustración, foto y vídeo abiertos`,
+    titulo: `Convocatorias de arte ${year}: concursos de pintura, poesía, música, foto y vídeo abiertos`,
     descripcion,
     path: CONVOCATORIAS_PATH,
     tipo: 'website',
@@ -58,6 +58,8 @@ export function paginaConvocatorias(opciones: GuiasOpciones, now: number = Date.
   <p class="entrada">Comprobadas una a una en sus bases o en la página de quien organiza. Con lo que casi nadie mira: qué cedes al presentarte.</p>
   <p class="fecha">Última revisión, ${dia(checked, true)}. Las que cierran desaparecen solas. Confirma siempre en las bases.</p>
   ${open.length ? `${artes.length > 1 ? `<div class="filtro" role="group" aria-label="Filtrar por arte"><button type="button" data-arte="" aria-pressed="true">Todas</button>${artes.map((a) => `<button type="button" data-arte="${a}" aria-pressed="false">${ARTES[a]}</button>`).join('')}</div>` : ''}
+  <div class="lugar" data-util="lugar"><span id="lugar-que">Vives en</span><div class="opciones" id="lugar" role="group" aria-labelledby="lugar-que"><button type="button" data-vive="aqui" aria-pressed="true">España</button><button type="button" data-vive="fuera" aria-pressed="false">Otro país</button></div></div>
+  <p class="entrada" id="lugar-nada" hidden>De ese arte no tenemos ahora ninguna abierta a tu país. Prueba con «Todas».</p>
   <ul class="convos">${open.map((c) => ficha(c, hoy)).join('\n')}</ul>
   <p class="guino">Para casi todas te pedirán el portfolio. <a href="${opciones.cerrada ? '#makwin' : '/registro'}">${opciones.cerrada ? 'En MAKWIN podrás montarlo desde el 10 de enero' : 'Móntalo en MAKWIN'}</a></p>` : '<p class="entrada">Ahora mismo no tenemos ninguna abierta que hayamos podido comprobar. Estamos leyendo las siguientes.</p>'}
   <div class="texto">

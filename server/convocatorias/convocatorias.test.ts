@@ -27,6 +27,15 @@ describe('convocatorias', () => {
     expect(cuandoCierra(c, '2027-01-01')).toBe('Quedan 6 días');
     expect(cuandoCierra({ ...c, abre: '2027-01-03' }, '2027-01-01')).toBe('Se abre el 3 de enero');
   });
+  it('quien vive fuera de España sabe cuáles le valen', () => {
+    const now = at('2026-12-26T10:00:00Z'), html = paginaConvocatorias({ cerrada: false }, now);
+    const fuera = abiertas(now).filter((c) => c.fuera);
+    expect(fuera.length).toBeGreaterThan(5);
+    expect(html.match(/ data-fuera>/g)).toHaveLength(fuera.length);
+    // «Que vivan en España» and open to people outside cannot both be true.
+    for (const c of CONVOCATORIAS) if (/viv[ae]n? en (?:España|Canarias)/.test(c.quien)) expect(c.fuera).toBeUndefined();
+    expect(html).toContain('/guias/convocatorias.js');
+  });
   it('vacía, Google no la guarda', () => {
     expect(paginaConvocatorias({ cerrada: false }, at('2030-01-01T10:00:00Z'))).toContain('content="noindex"');
     expect(paginaConvocatorias({ cerrada: false }, at('2026-12-26T10:00:00Z'))).not.toContain('content="noindex"');
