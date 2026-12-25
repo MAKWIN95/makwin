@@ -88,7 +88,9 @@ const WORK_FIELDS = 'id, user_id, title, work_type, file_url, cover_url, descrip
 export async function loadWorks(ids: string[]): Promise<Map<string, PortfolioWork>> {
   const found = new Map<string, PortfolioWork>();
   if (!ids.length) return found;
-  const { data } = await supabase.from('works').select(WORK_FIELDS).in('id', ids).eq('status', 'published');
+  const { data, error } = await supabase.from('works').select(WORK_FIELDS).in('id', ids).eq('status', 'published');
+  // Without them it would look like a portfolio with no works: better to say it did not load.
+  if (error) throw new Error(error.message);
   (data ?? []).forEach((work) => found.set(work.id, work as PortfolioWork));
   return found;
 }

@@ -49,6 +49,7 @@ import { guardarAccesoEnCuenta } from "@/lib/acceso-cuenta";
 import { WorksProvider } from "@/lib/WorksContext";
 import { FollowProvider } from "@/lib/FollowContext";
 import { PageShown, rememberHeader } from "@/lib/header-morph";
+import { rememberReturn } from "@/lib/return-to";
 import { swapToNewerVersionIfReady, watchForUpdates } from "@/lib/app-update";
 
 const BeatsPage = () => {
@@ -218,6 +219,8 @@ const RoutesWrapper = () => {
 
   // If the user needs to complete onboarding, force the onboarding page
   if (needsUsernameSetup && !location.pathname.startsWith('/completar-perfil') && !LEGAL_DOCS.some((doc) => location.pathname === `/${doc}`)) {
+    // The page they were on its way to is waited for: choosing a username is only a stop.
+    rememberReturn(location.pathname + location.search);
     return <Navigate to="/completar-perfil" replace />;
   }
 

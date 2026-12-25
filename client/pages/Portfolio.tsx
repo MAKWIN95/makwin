@@ -277,6 +277,27 @@ export default function Portfolio() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [es, user?.id]);
 
+  // Back to this tab after changing the portfolio somewhere else (the phone, another tab): the newest
+  // comes in before anything is typed here, or the next save would put the old one back over it.
+  useEffect(() => {
+    if (!mine) return;
+    const quiet = () => !dirty.current && !inFlight.current && !!lastSaved.current;
+    const back = async () => {
+      if (document.visibilityState !== 'visible' || !quiet()) return;
+      const record = await loadPortfolio(username, key).catch(() => null);
+      if (!record?.mine || !quiet()) return;
+      const now = snapshot(record.content, record.visibility);
+      if (now === lastSaved.current) return;
+      lastSaved.current = now;
+      setContent(record.content);
+      takeSaved({ visibility: record.visibility, share_key: record.share_key ?? '', checked_media: record.checked_media ?? [], held_media: record.held_media ?? [] });
+    };
+    const seen = () => void back();
+    document.addEventListener('visibilitychange', seen);
+    return () => document.removeEventListener('visibilitychange', seen);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mine, username, key]);
+
   // Back online: what is waiting goes at once.
   useEffect(() => {
     const online = () => { if (dirty.current) void saveNow(); };
