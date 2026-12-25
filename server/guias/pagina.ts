@@ -6,6 +6,7 @@ import { MARK_CENTRE, MARK_PATH, MARK_STROKE } from '../../shared/logo';
 import { GRUPOS, GUIAS, guiaPorSlug } from './indice';
 import { HERRAMIENTAS } from './herramientas';
 import { ARCHIVOS_NUEVOS, HERRAMIENTAS_NUEVAS, estiloDe, scriptsDe } from './herramientas-nuevas';
+import { alternosDe } from './idiomas';
 import { aHtml } from './texto';
 import { HISTORIAS } from '../historias/indice';
 import type { Guia } from './tipos';
@@ -37,7 +38,7 @@ export function marco(o: { titulo: string; descripcion: string; path: string; ti
 <title>${esc(o.titulo)} · MAKWIN</title>
 <meta name="description" content="${esc(o.descripcion)}" />
 <link rel="canonical" href="${url}" />
-<meta name="theme-color" content="#f7f3ea" />
+${alternosDe(o.path)}<meta name="theme-color" content="#f7f3ea" />
 <meta property="og:site_name" content="MAKWIN" />
 <meta property="og:type" content="${o.tipo}" />
 <meta property="og:locale" content="es_ES" />

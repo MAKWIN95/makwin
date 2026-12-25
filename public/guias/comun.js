@@ -131,5 +131,13 @@
     setTimeout(function () { di(antes); }, 2200);
   }
 
+  // guias.js speaks Spanish: on a Portuguese page the light button says it in Portuguese.
+  var luz = pt && $('tema');
+  if (luz) {
+    var diz = function () { luz.setAttribute('aria-label', document.documentElement.classList.contains('dark') ? 'Mudar para claro' : 'Mudar para escuro'); };
+    diz();
+    luz.addEventListener('click', diz);
+  }
+
   window.makwinUtil = { $: $, pt: pt, quieto: quieto, lee: lee, campo: campo, redondo: redondo, dinero: dinero, deAqui: deAqui, MONEDAS: MONEDAS, numero: numero, rueda: rueda, cuenta: cuenta, texto: texto, elige: elige, moneda: moneda, copia: copia };
 })(typeof window === 'undefined' ? globalThis : window);

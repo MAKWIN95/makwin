@@ -7,6 +7,7 @@ import { cardFor } from './server/compartir/tarjeta';
 import type { LegalDoc } from './client/lib/legal-texts';
 import { GUIAS_FILES, guiasEn } from './server/guias/pagina';
 import { CONVOCATORIAS_PATH, paginaConvocatorias } from './server/convocatorias/pagina';
+import { ptEn } from './server/pt/pagina';
 import { historiasEn } from './server/historias/pagina';
 import { mapaDelSitio, paginaParaBuscador } from './server/buscadores/buscadores';
 
@@ -326,7 +327,7 @@ async function siempreAbierto(req: Request): Promise<Response | null> {
   if (path === CONVOCATORIAS_PATH) return answer(200, 'text/html', paginaConvocatorias({ cerrada: estaCerrada() }));
   const historia = historiasEn(path, { cerrada: estaCerrada() });
   if (historia) return answer(historia.status, 'text/html', historia.html);
-  const guia = guiasEn(path, { cerrada: estaCerrada() });
+  const guia = guiasEn(path, { cerrada: estaCerrada() }) ?? ptEn(path, { cerrada: estaCerrada() });
   if (!guia) return null;
   return answer(guia.status, 'text/html', guia.html, guia.a ? { Location: guia.a } : {});
 }

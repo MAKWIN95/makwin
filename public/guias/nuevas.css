@@ -44,4 +44,7 @@
   :is([data-util='lienzos'] ~ .tabla:has(td:nth-child(4)), [data-util='imprimir'] ~ .tabla:has(td:nth-child(3))) tbody th { white-space: normal; }
   :is([data-util='lienzos'] ~ .tabla:has(td:nth-child(4)), [data-util='imprimir'] ~ .tabla:has(td:nth-child(3))) td::before { content: none; }
 }
+/* Portuguese: the syllables after the strong one are said but not counted. */
+.verso p .sobra { font-size: inherit; color: inherit; opacity: 0.4; }
+.util:not(.con-foto) > :is(#g-como, #g-como + .util-botones) { display: none; }
 @media print { .precios th, .precios td { color: #111; } }

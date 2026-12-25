@@ -23,5 +23,6 @@ User-agent: Amazonbot
 User-agent: Bytespider
 Disallow: /
 Allow: /guias
+Allow: /pt/ferramentas
 
 Sitemap: https://www.makwin.art/sitemap.xml
