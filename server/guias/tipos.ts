@@ -1,4 +1,4 @@
-export type GrupoGuia = 'ensenar' | 'vender' | 'proteger';
+export type GrupoGuia = 'crear' | 'ensenar' | 'vender' | 'proteger';
 
 export interface Guia {
   slug: string;
@@ -12,6 +12,8 @@ export interface Guia {
   creada: string;
   actualizada: string;
   texto: string;
+  /** For the ones with a tool: the line that leads from it to MAKWIN. */
+  guino?: string;
   /** Name and address of what was consulted. */
   fuentes: [string, string][];
   relacionadas: string[];

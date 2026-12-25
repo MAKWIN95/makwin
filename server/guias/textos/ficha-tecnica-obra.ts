@@ -66,6 +66,7 @@ El último renglón, dónde está la obra, solo se pone si es de una colección.
 
 Si además quieres contar la obra, que sean dos o tres frases debajo de la ficha: por qué la hiciste o qué hay que mirar. Lo que ya se ve no hace falta explicarlo.
 `,
+  guino: 'Con su ficha hecha, ya puede entrar en tu portfolio.',
   fuentes: [
     ['La joven de la perla, ficha del Mauritshuis (en inglés)', 'https://www.mauritshuis.nl/en/our-collection/artworks/670-girl-with-a-pearl-earring'],
   ],

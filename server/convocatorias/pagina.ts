@@ -28,8 +28,9 @@ function ficha(c: Convocatoria, hoy: string): string {
     <p class="convo-dia"><time datetime="${c.cierra}">${dia(c.cierra)}</time><span>${cuandoCierra(c, hoy)}</span></p>
     <h2>${esc(c.nombre)}</h2>
     <p>${esc(c.que)}</p>
-    <dl>${fila('Premio', c.premio)}${fila('Quién puede', c.quien)}${fila('Participar', c.coste ?? 'El precio no sale en lo que hemos leído: mira las bases')}${fila('Qué cedes', c.cedes)}${fila('IA', c.ia)}${fila('Cuándo', `${c.abre ? `Del ${dia(c.abre)} al` : 'Hasta el'} ${dia(c.cierra, true)}${c.hora ? `, a las ${c.hora}` : ''}`)}${fila('Ojo', c.ojo)}</dl>
-    <p class="convo-pie"><a href="${esc(c.bases)}" target="_blank" rel="noopener nofollow">Ver en la página oficial</a><span>${esc(c.organiza)}</span></p>
+    <dl>${fila('Premio', c.premio)}${fila('Quién puede', c.quien)}</dl>
+    <details class="mas"><summary>Qué cedes y qué más piden</summary><dl>${fila('Qué cedes', c.cedes)}${fila('Participar', c.coste ?? 'El precio no sale en lo que hemos leído: mira las bases')}${fila('IA', c.ia)}${fila('Cuándo', `${c.abre ? `Del ${dia(c.abre)} al` : 'Hasta el'} ${dia(c.cierra, true)}${c.hora ? `, a las ${c.hora}` : ''}`)}${fila('Ojo', c.ojo)}${fila('Organiza', c.organiza)}</dl></details>
+    <p class="convo-pie"><a href="${esc(c.bases)}" target="_blank" rel="noopener nofollow">Ver las bases</a><button type="button" class="recordar" data-dia="${c.cierra}" data-nombre="${esc(c.nombre)}" data-bases="${esc(c.bases)}">Apuntar en mi calendario</button></p>
   </li>`;
 }
 
@@ -57,7 +58,8 @@ export function paginaConvocatorias(opciones: GuiasOpciones, now: number = Date.
   <p class="entrada">Comprobadas una a una en sus bases o en la página de quien organiza. Con lo que casi nadie mira: qué cedes al presentarte.</p>
   <p class="fecha">Última revisión, ${dia(checked, true)}. Las que cierran desaparecen solas. Confirma siempre en las bases.</p>
   ${open.length ? `${artes.length > 1 ? `<div class="filtro" role="group" aria-label="Filtrar por arte"><button type="button" data-arte="" aria-pressed="true">Todas</button>${artes.map((a) => `<button type="button" data-arte="${a}" aria-pressed="false">${ARTES[a]}</button>`).join('')}</div>` : ''}
-  <ul class="convos">${open.map((c) => ficha(c, hoy)).join('\n')}</ul>` : '<p class="entrada">Ahora mismo no tenemos ninguna abierta que hayamos podido comprobar. Estamos leyendo las siguientes.</p>'}
+  <ul class="convos">${open.map((c) => ficha(c, hoy)).join('\n')}</ul>
+  <p class="guino">Para casi todas te pedirán el portfolio. <a href="${opciones.cerrada ? '#makwin' : '/registro'}">${opciones.cerrada ? 'En MAKWIN podrás montarlo desde el 10 de enero' : 'Móntalo en MAKWIN'}</a></p>` : '<p class="entrada">Ahora mismo no tenemos ninguna abierta que hayamos podido comprobar. Estamos leyendo las siguientes.</p>'}
   <div class="texto">
     <h2>Antes de presentarte</h2>
     <ul>

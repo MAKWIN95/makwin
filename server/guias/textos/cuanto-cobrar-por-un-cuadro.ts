@@ -15,6 +15,8 @@ No hay una tarifa oficial para los cuadros. Lo que sí hay son dos cuentas que t
 
 ## Cómo funciona la calculadora
 
+Te da el mayor de estos dos precios y lo redondea hacia arriba. Si no sabes por cuánto se venden cuadros parecidos, usa solo el primero.
+
 ### Lo mínimo para no perder
 
 Horas × lo que quieres ganar por hora + materiales.
@@ -36,6 +38,8 @@ Con una cifra de 4 €, un cuadro de 50 × 70 cm sale a (50 + 70) × 4 = **480 �
 > ¿Por qué se suma en vez de multiplicar alto por ancho? Porque con la superficie los precios se disparan: un cuadro del doble de alto y de ancho costaría cuatro veces más. Sumando, cuesta el doble.
 
 ### Si los dos números no se parecen
+
+Si pones los dos datos, puede pasar esto:
 
 - **El mínimo sale más alto que el precio por tamaño.** Tardas mucho para ese formato, o tu cifra se ha quedado baja. Puedes pintar más suelto, trabajar en más grande o subir la cifra.
 - **El precio por tamaño sale mucho más alto.** Buena señal. Quédate con el del tamaño: a quien compra le da igual si tardaste tres horas o treinta.
@@ -76,6 +80,7 @@ Con el cuadro, entrega un [certificado de autenticidad](/guias/certificado-de-au
 
 *Los impuestos dependen de tu caso. Si vas a vender con frecuencia, pregunta antes en un Punto de Atención al Emprendedor o a un gestor.*
 `,
+  guino: 'Ya tiene precio. Ahora le falta una pared donde la vean.',
   fuentes: [
     ['Cómo poner precio a tus obras, Skillshare', 'https://www.skillshare.com/es/blog/consejos-de-expertos-como-poner-precio-a-tus-obras-de-arte/'],
     ['Cómo poner precio a las obras de arte, Format', 'https://www.format.com/es/magazine/resources/art/how-to-price-your-art/'],

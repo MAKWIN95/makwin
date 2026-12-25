@@ -54,6 +54,7 @@ Puedes vender más copias de una lámina, claro. Solo que entonces es una reprod
 - **No es una tasación.** Dice de quién es la obra, no cuánto vale. Por eso el precio va en la factura o en el recibo.
 - **No sirve para obras de otros.** Si has heredado un cuadro antiguo, quien puede certificarlo es un experto en ese artista o quien gestione su legado.
 `,
+  guino: 'La obra ya tiene su papel. También puede tener su sitio.',
   fuentes: [
     ['Ley 37/1992 del IVA, artículo 136: qué se considera objeto de arte (BOE)', 'https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740'],
   ],

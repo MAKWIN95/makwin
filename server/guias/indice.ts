@@ -10,14 +10,19 @@ import { vender } from './textos/vender-cuadros-por-internet';
 import { certificado } from './textos/certificado-de-autenticidad';
 import { firmar } from './textos/firmar-un-cuadro';
 import { derechos } from './textos/derechos-de-autor-artistas';
+import { contadorSilabas } from './textos/contador-de-silabas';
+import { cuadricula } from './textos/cuadricula-para-dibujar';
+import { paleta } from './textos/paleta-de-colores';
 
 export const GRUPOS: { id: GrupoGuia; titulo: string }[] = [
+  { id: 'crear', titulo: 'Crear' },
   { id: 'ensenar', titulo: 'Enseñar tu obra' },
   { id: 'vender', titulo: 'Venderla' },
   { id: 'proteger', titulo: 'Protegerla' },
 ];
 
 export const GUIAS: Guia[] = [
+  cuadricula, paleta, contadorSilabas,
   portfolioArtistico, statement, fotografiar, fichaTecnica, redes, poemas,
   cuantoCobrarCuadro, vender, certificado,
   firmar, derechos,

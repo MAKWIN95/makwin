@@ -28,7 +28,8 @@ describe('cada guía', () => {
     expect(ancla(slug)).toBe(slug);
     expect(GRUPOS.some((g) => g.id === guia.grupo)).toBe(true);
     expect(guia.descripcion.length).toBeLessThanOrEqual(165);
-    expect(guia.fuentes.length).toBeGreaterThan(0);
+    // What states facts says where they come from; the tools speak for themselves.
+    if (guia.grupo !== 'crear') expect(guia.fuentes.length).toBeGreaterThan(0);
     expect(guia.relacionadas).not.toContain(slug);
     for (const other of guia.relacionadas) expect(guiaPorSlug.has(other)).toBe(true);
     for (const [, to] of html.matchAll(/href="\/guias\/([a-z0-9-]+)"/g)) expect(guiaPorSlug.has(to)).toBe(true);

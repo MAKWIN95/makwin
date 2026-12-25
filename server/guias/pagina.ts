@@ -12,7 +12,7 @@ import type { Guia } from './tipos';
 export const SITE = 'https://www.makwin.art';
 export const GUIAS_PATH = '/guias';
 /** What the pages load. Part of the closed site's open files. */
-export const GUIAS_FILES = ['/guias/guias.css', '/guias/guias.js'];
+export const GUIAS_FILES = ['/guias/guias.css', '/guias/guias.js', '/guias/silabas.js'];
 
 export const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** JSON inside a page: «<» is written so that no text can close the script. */
@@ -60,7 +60,7 @@ ${o.cuerpo}
   <p>MAKWIN, la red social para artistas. Todo tu arte, en un enlace.</p>
   <nav aria-label="Legal"><a href="/condiciones">Condiciones</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a><a href="/aviso-legal">Aviso legal</a></nav>
 </footer>
-<script src="/guias/guias.js" defer></script>
+${o.cuerpo.includes('data-util="silabas"') ? '<script src="/guias/silabas.js" defer></script>\n' : ''}<script src="/guias/guias.js" defer></script>
 </body>
 </html>`;
 }
@@ -77,8 +77,12 @@ const migas = (guia?: Guia) => ({
 
 export const EDITOR = { '@type': 'Organization', name: 'MAKWIN', url: `${SITE}/`, logo: `${SITE}/icon-512.png` };
 
+/** One quiet line under the tool: what comes next for that work, without getting in the way. */
+const guino = (texto: string, { cerrada }: GuiasOpciones) =>
+  `<p class="guino">${esc(texto)} <a href="${cerrada ? '#makwin' : '/registro'}">${cerrada ? 'MAKWIN abre el 10 de enero' : 'Ponla en MAKWIN'}</a></p>`;
+
 export const invitacion = ({ cerrada }: GuiasOpciones) => `
-<aside class="invita">
+<aside class="invita" id="makwin">
   <h2>Tus obras, juntas y bien puestas</h2>
   <p>MAKWIN es una red solo para obras: pintura, ilustración, foto, música, poesía y vídeo. Con lo que subes montas tu portfolio y lo mandas en un enlace.</p>
   ${cerrada
@@ -89,6 +93,10 @@ export const invitacion = ({ cerrada }: GuiasOpciones) => `
 export function paginaGuia(guia: Guia, opciones: GuiasOpciones): string {
   const { html, apartados } = aHtml(guia.texto, HERRAMIENTAS);
   const path = `${GUIAS_PATH}/${guia.slug}`;
+  const indice = `<details class="indice"><summary>En esta guía</summary><ol>${apartados.map((a) => `<li><a href="#${a.id}">${esc(a.titulo)}</a></li>`).join('')}</ol></details>`;
+  // Whoever comes for the tool finds it first; what the guide holds is listed right after it.
+  const corte = html.includes('data-util=') ? html.indexOf('</section>', html.indexOf('data-util=')) + '</section>'.length : 0;
+  const texto = corte ? `${html.slice(0, corte)}\n${guino(guia.guino ?? 'Y cuando esté lista, que la vean.', opciones)}\n${indice}${html.slice(corte)}` : html;
   const relacionadas = guia.relacionadas.map((slug) => guiaPorSlug.get(slug)!);
   return marco({
     titulo: guia.titulo,
@@ -108,11 +116,11 @@ export function paginaGuia(guia: Guia, opciones: GuiasOpciones): string {
   <article>
     <h1>${esc(guia.titulo)}</h1>
     <p class="fecha">Actualizada el <time datetime="${guia.actualizada}">${dia(guia.actualizada)}</time></p>
-    <details class="indice"><summary>En esta guía</summary><ol>${apartados.map((a) => `<li><a href="#${a.id}">${esc(a.titulo)}</a></li>`).join('')}</ol></details>
+    ${corte ? '' : indice}
     <div class="texto">
-${html}
+${texto}
     </div>
-    <section class="fuentes"><h2>De dónde sale esto</h2><ul>${guia.fuentes.map(([name, url]) => `<li><a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)}</a></li>`).join('')}</ul>
+    <section class="fuentes">${guia.fuentes.length ? `<h2>De dónde sale esto</h2><ul>${guia.fuentes.map(([name, url]) => `<li><a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)}</a></li>`).join('')}</ul>` : ''}
     <p>¿Has visto un error o falta algo? Escríbenos a <a href="mailto:help@makwin.art">help@makwin.art</a> y lo corregimos.</p></section>
   </article>
   ${invitacion(opciones)}
@@ -122,7 +130,7 @@ ${html}
 }
 
 export function paginaIndice(opciones: GuiasOpciones): string {
-  const descripcion = 'Portfolio, precios, certificados, fotos de tus obras y derechos de autor. Guías claras y herramientas para artistas, en español.';
+  const descripcion = 'Calculadora de precios, cuadrícula, paleta de colores, contador de sílabas, certificados y guías claras para artistas, en español.';
   return marco({
     titulo: 'Guías para artistas',
     descripcion,
