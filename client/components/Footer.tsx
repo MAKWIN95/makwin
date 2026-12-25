@@ -25,6 +25,10 @@ export default function Footer() {
             {language === 'es' ? 'Todo tu arte, en un enlace.' : 'All your art, in one link.'}
           </div>
           <nav aria-label={language === 'es' ? 'Legal' : 'Legal'} className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-[hsl(var(--muted-foreground))]">
+            {/* A page of its own, outside the app: a plain link on purpose. */}
+            <a href="/guias" className="tap-area hover:text-[hsl(var(--foreground))] transition-colors">
+              {language === 'es' ? 'Guías para artistas' : 'Guides (in Spanish)'}
+            </a>
             {LEGAL_DOCS.map((doc) => (
               <Link key={doc} to={`/${doc}`} className="tap-area hover:text-[hsl(var(--foreground))] transition-colors">
                 {LEGAL_TEXTS[language === 'es' ? 'es' : 'en'][doc].short}

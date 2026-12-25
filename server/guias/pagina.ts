@@ -1,0 +1,157 @@
+// The guides (/guias): pages that answer what artists type into a search engine. They are plain
+// HTML served by middleware.ts, open to everyone even while the site is closed, so the search
+// engines already know MAKWIN on opening day. No inline script or style.
+
+import { MARK_CENTRE, MARK_PATH, MARK_STROKE } from '../../shared/logo';
+import { GRUPOS, GUIAS, guiaPorSlug } from './indice';
+import { HERRAMIENTAS } from './herramientas';
+import { aHtml } from './texto';
+import type { Guia } from './tipos';
+
+export const SITE = 'https://www.makwin.art';
+export const GUIAS_PATH = '/guias';
+/** What the pages load. Part of the closed site's open files. */
+export const GUIAS_FILES = ['/guias/guias.css', '/guias/guias.js'];
+
+const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/** JSON inside a page: «<» is written so that no text can close the script. */
+const jsonLd = (data: unknown) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+const dia = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' });
+
+const MARK = `<svg class="marca-m" viewBox="0 0 100 100" aria-hidden="true"><path d="${MARK_PATH}" fill="currentColor" stroke="currentColor" stroke-width="${MARK_STROKE}" stroke-linejoin="round" transform="translate(${50 - MARK_CENTRE.x} ${50 - MARK_CENTRE.y})"/></svg>`;
+
+export interface GuiasOpciones {
+  /** The site is still behind the countdown: the pages say when it opens instead of «entra». */
+  cerrada: boolean;
+}
+
+function marco(o: { titulo: string; descripcion: string; path: string; tipo: 'article' | 'website'; datos: unknown[]; cuerpo: string; clase: string }): string {
+  const url = SITE + o.path;
+  return `<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>${esc(o.titulo)} · MAKWIN</title>
+<meta name="description" content="${esc(o.descripcion)}" />
+<link rel="canonical" href="${url}" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfaf8" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b0c" />
+<meta property="og:site_name" content="MAKWIN" />
+<meta property="og:type" content="${o.tipo}" />
+<meta property="og:locale" content="es_ES" />
+<meta property="og:url" content="${url}" />
+<meta property="og:title" content="${esc(o.titulo)}" />
+<meta property="og:description" content="${esc(o.descripcion)}" />
+<meta property="og:image" content="${SITE}/compartir.png?v=3" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48" />
+<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
+<link rel="stylesheet" href="/guias/guias.css" />
+<script src="/theme-boot.js"></script>
+${o.datos.map(jsonLd).join('\n')}
+</head>
+<body class="${o.clase}">
+<header class="cabecera"><a class="marca" href="/">${MARK}<span>makwin</span></a><a class="a-guias" href="${GUIAS_PATH}">Guías</a></header>
+${o.cuerpo}
+<footer class="pie">
+  <p>MAKWIN, la red social para artistas. Todo tu arte, en un enlace.</p>
+  <nav aria-label="Legal"><a href="/condiciones">Condiciones</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a><a href="/aviso-legal">Aviso legal</a></nav>
+</footer>
+<script src="/guias/guias.js" defer></script>
+</body>
+</html>`;
+}
+
+const migas = (guia?: Guia) => ({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'MAKWIN', item: `${SITE}/` },
+    { '@type': 'ListItem', position: 2, name: 'Guías', item: SITE + GUIAS_PATH },
+    ...(guia ? [{ '@type': 'ListItem', position: 3, name: guia.corto, item: `${SITE}${GUIAS_PATH}/${guia.slug}` }] : []),
+  ],
+});
+
+const EDITOR = { '@type': 'Organization', name: 'MAKWIN', url: `${SITE}/`, logo: `${SITE}/icon-512.png` };
+
+const invitacion = ({ cerrada }: GuiasOpciones) => `
+<aside class="invita">
+  <h2>Tus obras, juntas y bien puestas</h2>
+  <p>MAKWIN es una red solo para obras: pintura, ilustración, foto, música, poesía y vídeo. Con lo que subes montas tu portfolio y lo mandas en un enlace.</p>
+  ${cerrada
+    ? '<p class="invita-dia">Abrimos el domingo 10 de enero a las 20:00.</p><a class="boton" href="/">Crea tu cuenta con antelación</a>'
+    : '<a class="boton" href="/registro">Crea tu cuenta</a>'}
+</aside>`;
+
+export function paginaGuia(guia: Guia, opciones: GuiasOpciones): string {
+  const { html, apartados } = aHtml(guia.texto, HERRAMIENTAS);
+  const path = `${GUIAS_PATH}/${guia.slug}`;
+  const relacionadas = guia.relacionadas.map((slug) => guiaPorSlug.get(slug)!);
+  return marco({
+    titulo: guia.titulo,
+    descripcion: guia.descripcion,
+    path,
+    tipo: 'article',
+    clase: 'guia',
+    datos: [
+      {
+        '@context': 'https://schema.org', '@type': 'Article', headline: guia.titulo, description: guia.descripcion, inLanguage: 'es',
+        datePublished: guia.creada, dateModified: guia.actualizada, mainEntityOfPage: SITE + path, image: `${SITE}/compartir.png`, author: EDITOR, publisher: EDITOR,
+      },
+      migas(guia),
+    ],
+    cuerpo: `
+<main>
+  <article>
+    <h1>${esc(guia.titulo)}</h1>
+    <p class="fecha">Actualizada el <time datetime="${guia.actualizada}">${dia(guia.actualizada)}</time></p>
+    <details class="indice"><summary>En esta guía</summary><ol>${apartados.map((a) => `<li><a href="#${a.id}">${esc(a.titulo)}</a></li>`).join('')}</ol></details>
+    <div class="texto">
+${html}
+    </div>
+    <section class="fuentes"><h2>De dónde sale esto</h2><ul>${guia.fuentes.map(([name, url]) => `<li><a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)}</a></li>`).join('')}</ul>
+    <p>¿Has visto un error o falta algo? Escríbenos a <a href="mailto:help@makwin.art">help@makwin.art</a> y lo corregimos.</p></section>
+  </article>
+  ${invitacion(opciones)}
+  <nav class="siguientes" aria-label="Otras guías"><h2>Sigue por aquí</h2><ul>${relacionadas.map((r) => `<li><a href="${GUIAS_PATH}/${r.slug}">${esc(r.corto)}</a></li>`).join('')}</ul></nav>
+</main>`,
+  });
+}
+
+export function paginaIndice(opciones: GuiasOpciones): string {
+  const descripcion = 'Portfolio, precios, certificados, fotos de tus obras y derechos de autor. Guías claras y herramientas para artistas, en español.';
+  return marco({
+    titulo: 'Guías para artistas',
+    descripcion,
+    path: GUIAS_PATH,
+    tipo: 'website',
+    clase: 'portada',
+    datos: [
+      { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Guías para artistas', description: descripcion, inLanguage: 'es', url: SITE + GUIAS_PATH, publisher: EDITOR },
+      migas(),
+    ],
+    cuerpo: `
+<main>
+  <h1>Guías para artistas</h1>
+  <p class="entrada">Cuánto pedir por un cuadro, qué poner en tu portfolio o qué hacer si te copian. Corto, con ejemplos y con herramientas para hacerlo aquí mismo.</p>
+  ${GRUPOS.map((grupo) => `<section class="grupo"><h2>${grupo.titulo}</h2><ul>${GUIAS.filter((g) => g.grupo === grupo.id)
+    .map((g) => `<li><a href="${GUIAS_PATH}/${g.slug}"><strong>${esc(g.corto)}</strong><span>${esc(g.descripcion)}</span></a></li>`).join('')}</ul></section>`).join('\n  ')}
+  ${invitacion(opciones)}
+</main>`,
+  });
+}
+
+/** The page at this address, or null if it is not one of ours. `/guias/algo-que-no-existe` answers 404. */
+export function guiasEn(path: string, opciones: GuiasOpciones): { status: 200 | 301 | 404; html: string; a?: string } | null {
+  if (path !== GUIAS_PATH && !path.startsWith(`${GUIAS_PATH}/`)) return null;
+  if (path === GUIAS_PATH) return { status: 200, html: paginaIndice(opciones) };
+  const clean = path.replace(/\/+$/, '').toLowerCase();
+  if (clean !== path) return { status: 301, html: '', a: clean };
+  const guia = guiaPorSlug.get(path.slice(GUIAS_PATH.length + 1));
+  if (guia) return { status: 200, html: paginaGuia(guia, opciones) };
+  return { status: 404, html: paginaIndice(opciones).replace('<meta charset="utf-8" />', '<meta charset="utf-8" />\n<meta name="robots" content="noindex" />') };
+}

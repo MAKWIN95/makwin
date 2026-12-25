@@ -497,9 +497,9 @@ export default function UserProfile() {
             )}
             {(websiteUrl || instagramUrl || tiktokUrl) && (
               <div className="profile-links">
-                {websiteUrl && <a href={websiteUrl} target="_blank" rel="noopener noreferrer"><ExternalLink />{profile.website!.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a>}
-                {instagramUrl && <a href={instagramUrl} target="_blank" rel="noopener noreferrer">Instagram</a>}
-                {tiktokUrl && <a href={tiktokUrl} target="_blank" rel="noopener noreferrer">TikTok</a>}
+                {websiteUrl && <a href={websiteUrl} target="_blank" rel="noopener noreferrer nofollow ugc"><ExternalLink />{profile.website!.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a>}
+                {instagramUrl && <a href={instagramUrl} target="_blank" rel="noopener noreferrer nofollow ugc">Instagram</a>}
+                {tiktokUrl && <a href={tiktokUrl} target="_blank" rel="noopener noreferrer nofollow ugc">TikTok</a>}
               </div>
             )}
           </div>

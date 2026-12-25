@@ -41,7 +41,7 @@ describe('sin contraseña no se ve nada', () => {
     },
   );
 
-  it.each(['/assets/index-abc.js', '/assets/index.css', '/submissions/x.jpg', '/version.json', '/sitemap.xml', '/mkwn-beats.html.map'])(
+  it.each(['/assets/index-abc.js', '/assets/index.css', '/submissions/x.jpg', '/version.json', '/mkwn-beats.html.map'])(
     '%s no se sirve',
     async (path) => {
       const res = await middleware(get(path, { accept: '*/*' }));

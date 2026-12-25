@@ -5,6 +5,8 @@ import { paginaEspera, type CuentaConfig } from './server/espera/pagina';
 import { LEGAL_PATHS, paginaLegal } from './server/espera/legal';
 import { cardFor } from './server/compartir/tarjeta';
 import type { LegalDoc } from './client/lib/legal-texts';
+import { GUIAS_FILES, guiasEn } from './server/guias/pagina';
+import { mapaDelSitio, paginaParaBuscador } from './server/buscadores/buscadores';
 
 // The waiting room (v1.1.33). While it is on, makwin.art is closed: every address answers
 // with the countdown page and its early-access password box, and nothing else of the site
@@ -57,6 +59,8 @@ const OPEN_FILES = new Set([
   '/manifest.json',
   '/compartir.png',
   '/robots.txt',
+  '/.well-known/tdmrep.json',
+  ...GUIAS_FILES,
 ]);
 
 type Env = Record<string, string | undefined>;
@@ -309,9 +313,24 @@ function fromSchedule(req: Request, url: URL): boolean {
   return Boolean(secret) && url.pathname === '/api/reports' && sameText(req.headers.get('authorization') || '', `Bearer ${secret}`);
 }
 
+/** The guides and the map of the site: open to everyone, also while the site is closed. */
+async function siempreAbierto(req: Request): Promise<Response | null> {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return null;
+  const path = new URL(req.url).pathname;
+  const answer = (status: number, type: string, body: string, extra: HeadersInit = {}) =>
+    new Response(req.method === 'HEAD' ? null : body, { status, headers: { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'public, max-age=0, must-revalidate', ...extra } });
+  if (path === '/sitemap.xml') return answer(200, 'application/xml', await mapaDelSitio(cuenta(), ESPERA_ACTIVA));
+  if (GUIAS_FILES.includes(path)) return null;
+  const guia = guiasEn(path, { cerrada: ESPERA_ACTIVA });
+  if (!guia) return null;
+  return answer(guia.status, 'text/html', guia.html, guia.a ? { Location: guia.a } : {});
+}
+
 export default async function middleware(req: Request): Promise<Response> {
+  const abierto = await siempreAbierto(req);
+  if (abierto) return abierto;
   // Shared links show the work itself (v1.1.48). While the site is closed the countdown answers, as to anyone.
-  if (!ESPERA_ACTIVA) return (await cardFor(req, cuenta())) ?? next();
+  if (!ESPERA_ACTIVA) return (await cardFor(req, cuenta())) ?? (await paginaParaBuscador(req, cuenta())) ?? next();
   const url = new URL(req.url);
   const path = url.pathname;
 
