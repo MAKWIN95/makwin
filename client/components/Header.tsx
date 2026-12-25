@@ -3,7 +3,7 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/custom-dialog";
 import LanguageSelector from "./LanguageSelector";
 import GalleryFilter from "./GalleryFilter";
-import { ArrowLeft, Bell, Upload, Bookmark, Briefcase, User, LogOut, Settings, Heart, Moon, Sun, Shield } from 'lucide-react';
+import { ArrowLeft, Bell, Upload, Bookmark, Briefcase, LogOut, Settings, Moon, Sun, Shield } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useAuth } from '@/lib/AuthContext';
 import { useTheme } from "@/hooks/use-theme";
@@ -12,6 +12,10 @@ import { morphHeader, PageShown } from "@/lib/header-morph";
 import { useUnreadNotifications } from "@/lib/notifications";
 import NotificationsPanel from "./NotificationsPanel";
 import { toggleNavDrawer, useNavDrawer } from "@/lib/nav-drawer";
+import { useSignOut } from "@/lib/use-sign-out";
+
+/** Phones and tablets: the bar at the bottom has the pages, so the avatar keeps a short menu of its own. */
+const ON_PHONE = '(max-width: 640px), (pointer: coarse)';
 
 const readSearch = (search: string) => (new URLSearchParams(search).get('search') ?? '').replace(/^#/, '').trim();
 
@@ -49,7 +53,6 @@ export default function Header({ showSearch = true, showSearchCentered = false, 
   const [isSearching, setIsSearching] = useState(false);
   const [filterExpanded, setFilterExpanded] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [showNews, setShowNews] = useState(false);
   const toolsRef = useRef<HTMLDivElement | null>(null);
   const [themeTapped, setThemeTapped] = useState(false);
@@ -60,7 +63,8 @@ export default function Header({ showSearch = true, showSearchCentered = false, 
   const { t } = useI18n();
   const { language } = useI18n();
   const es = language === 'es';
-  const { user, profile, signOut, loading: authLoading, initializationError, retryInitialization } = useAuth();
+  const { user, profile, loading: authLoading, initializationError, retryInitialization } = useAuth();
+  const { leave, leaving, setLeaving } = useSignOut(() => setShowUserMenu(false));
   const navigate = useNavigate();
   const location = useLocation();
   const { isDark, toggleTheme } = useTheme();
@@ -97,7 +101,7 @@ export default function Header({ showSearch = true, showSearchCentered = false, 
 
   // Another account (or none) means a fresh bar: no half-finished "signing out", no open menus.
   useEffect(() => {
-    setIsLoggingOut(false);
+    setLeaving(false);
     setShowUserMenu(false);
     setShowNews(false);
   }, [user?.id]);
@@ -319,7 +323,13 @@ export default function Header({ showSearch = true, showSearchCentered = false, 
             {user ? (
               <div className="relative" ref={userMenuRef}>
                 <button
-                  onClick={() => { setShowNews(false); setShowUserMenu(p => !p); }}
+                  onClick={() => {
+                    setShowNews(false);
+                    // On a computer there is one menu, the one of the three lines.
+                    if (window.matchMedia(ON_PHONE).matches) setShowUserMenu((open) => !open);
+                    else toggleNavDrawer();
+                  }}
+                  aria-expanded={showUserMenu || drawerOpen}
                   aria-label={es ? 'Menú de usuario' : 'User menu'}
                   className="relative h-10 w-10 phone:h-11 phone:w-11 flex items-center justify-center shrink-0 rounded-xl p-0 transition-opacity hover:bg-transparent hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--ring))] focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--background))]"
                 >
@@ -338,30 +348,13 @@ export default function Header({ showSearch = true, showSearchCentered = false, 
                       <p className="text-xs text-[hsl(var(--muted-foreground))] truncate">@{profile?.username}</p>
                     </div>
                     <div className="py-1">
-                      <Link to={`/u/${profile?.username}`} onClick={() => setShowUserMenu(false)}
-                        className="phone:hidden flex items-center gap-3 px-4 py-2.5 phone:py-3 text-sm text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))] transition-colors">
-                        <User className="w-4 h-4" /> {es ? 'Mi perfil' : 'My profile'}
-                      </Link>
                       <Link to={`/p/${profile?.username}`} onClick={() => setShowUserMenu(false)}
                         className="flex items-center gap-3 px-4 py-2.5 phone:py-3 text-sm text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))] transition-colors">
                         <Briefcase className="w-4 h-4" /> {es ? 'Mi portfolio' : 'My portfolio'}
                       </Link>
-                      <Link to="/notificaciones" onClick={() => setShowUserMenu(false)}
-                        className="phone:hidden flex items-center gap-3 px-4 py-2.5 phone:py-3 text-sm text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))] transition-colors">
-                        <Bell className="w-4 h-4" /> <span className="flex-1">{es ? 'Notificaciones' : 'Notifications'}</span>
-                        {unread > 0 && <span className="min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white text-xs font-medium flex items-center justify-center">{unread}</span>}
-                      </Link>
                       <Link to="/favoritos" onClick={() => setShowUserMenu(false)}
                         className="flex items-center gap-3 px-4 py-2.5 phone:py-3 text-sm text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))] transition-colors">
                         <Bookmark className="w-4 h-4" /> {es ? 'Guardados' : 'Saved works'}
-                      </Link>
-                      <Link to="/siguiendo" onClick={() => setShowUserMenu(false)}
-                        className="phone:hidden flex items-center gap-3 px-4 py-2.5 phone:py-3 text-sm text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))] transition-colors">
-                        <Heart className="w-4 h-4" /> {es ? 'Siguiendo' : 'Following'}
-                      </Link>
-                      <Link to="/subir-obra" onClick={() => setShowUserMenu(false)}
-                        className="phone:hidden flex items-center gap-3 px-4 py-2.5 phone:py-3 text-sm text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))] transition-colors">
-                        <Upload className="w-4 h-4" /> {es ? 'Subir obra' : 'Upload work'}
                       </Link>
                       <Link to="/configuracion" onClick={() => setShowUserMenu(false)}
                         className="flex items-center gap-3 px-4 py-2.5 phone:py-3 text-sm text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))] transition-colors">
@@ -374,30 +367,10 @@ export default function Header({ showSearch = true, showSearchCentered = false, 
                         </Link>
                       )}
                       <div className="border-t border-[rgba(120,120,120,0.25)] mt-1 pt-1">
-                        <button onClick={async () => {
-                          setIsLoggingOut(true);
-                          // The page fades out, signs out, and fades back in signed out.
-                          const page = document.documentElement.style;
-                          page.transition = 'opacity 0.3s ease-out';
-                          page.opacity = '0';
-                          try {
-                            await new Promise(r => setTimeout(r, 300));
-                            await signOut();
-                            const shouldStayOnRoute = location.pathname === '/'
-                              || ['/galeria', '/marketplace', '/merch', '/work/', '/u/'].some(r => location.pathname.startsWith(r));
-                            navigate(shouldStayOnRoute ? location.pathname : '/galeria', { replace: true });
-                          } finally {
-                            // Whatever happened, the button and the menu are back to normal.
-                            setIsLoggingOut(false);
-                            setShowUserMenu(false);
-                            page.transition = 'opacity 0.3s ease-in';
-                            page.opacity = '1';
-                            window.setTimeout(() => { page.transition = ''; page.opacity = ''; }, 320);
-                          }
-                        }}
-                          disabled={isLoggingOut}
+                        <button onClick={leave}
+                          disabled={leaving}
                           className="flex items-center gap-3 px-4 py-2.5 phone:py-3 text-sm text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))] transition-colors w-full text-left disabled:opacity-50">
-                          <LogOut className="w-4 h-4" /> {isLoggingOut ? (es ? 'Cerrando...' : 'Signing out...') : (es ? 'Cerrar sesión' : 'Sign out')}
+                          <LogOut className="w-4 h-4" /> {leaving ? (es ? 'Cerrando...' : 'Signing out...') : (es ? 'Cerrar sesión' : 'Sign out')}
                         </button>
                       </div>
                     </div>

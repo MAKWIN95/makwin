@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase, Profile, Work } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthContext';
@@ -16,6 +16,7 @@ import AuthModal from '@/components/AuthModal';
 import EmptyWall from '@/components/EmptyWall';
 import MasonryGrid, { type MasonryColumns } from '@/components/MasonryGrid';
 import WorkChips, { type WorksChoice } from '@/components/WorkChips';
+import ProfileGlow, { type ProfileGlowHandle } from '@/components/ProfileGlow';
 import CanvasStage, { stagePicture, worksForStage } from '@/components/CanvasStage';
 import GlassSheet from '@/components/GlassSheet';
 import { useBareTop } from '@/components/AppHead';
@@ -25,7 +26,7 @@ import type { TranslationKey } from '@/lib/i18n/translations';
 import FollowersModal from '@/components/FollowersModal';
 import { ArrowLeft, Bookmark, Briefcase, Camera, ExternalLink, Loader2, Menu, Moon, Pencil, Settings, Share, Sun } from 'lucide-react';
 import { loadPortfolio } from '@/lib/portfolio';
-import { CACHE_FOR_A_YEAR, smallImage } from '@/lib/small-photo';
+import { CACHE_FOR_A_YEAR } from '@/lib/small-photo';
 import AvatarCropModal from '@/components/AvatarCropModal';
 import { cachedProfile, fetchProfile, rememberProfile, type ProfileSnapshot } from '@/lib/profile-cache';
 
@@ -38,7 +39,7 @@ const KINDS: [string, TranslationKey][] = [
   ['video', 'filter.video'],
 ];
 
-const GRID_COLUMNS: MasonryColumns = { base: 2, sm: 3, lg: 4 };
+const GRID_COLUMNS: MasonryColumns = { base: 2, sm: 3, lg: 4, xl: 5, '2xl': 6 };
 // Only the 512 px square cut from it is uploaded, so a big phone photo is fine.
 const MAX_AVATAR_MB = 20;
 
@@ -84,8 +85,8 @@ export default function UserProfile() {
   const [bioOpen, setBioOpen] = useState(false);
   const { isDark, toggleTheme } = useTheme();
   useBareTop();
-  // The light behind the canvases is the colour of the one in front; the last two, so one melts into the other.
-  const [glow, setGlow] = useState<string[]>([]);
+  // The light behind the canvases is the colour of the one in front. Told directly, so sliding never redraws the page.
+  const glow = useRef<ProfileGlowHandle>(null);
   const [editForm, setEditForm] = useState({ username: '', display_name: '', bio: '', website: '', instagram_url: '', tiktok_url: '' });
   const [editError, setEditError] = useState('');
   const [askAccount, setAskAccount] = useState(false);
@@ -136,17 +137,18 @@ export default function UserProfile() {
   const visible = shown === TAKEN_DOWN ? takenDown : shown ? standing.filter((work) => work.work_type === shown) : standing;
   const standingCount = standing.length;
   const onStage = useMemo(() => worksForStage(standing).length > 0, [standing]);
-  const onFront = (work: Work) => {
+  const onFront = useCallback((work: Work) => {
     const picture = stagePicture(work);
-    setGlow((before) => (picture && before[before.length - 1] !== picture ? [...before.slice(-1), picture] : before));
-  };
+    if (picture) glow.current?.show(picture);
+  }, []);
+  useEffect(() => { if (!onStage) glow.current?.show(null); }, [onStage]);
 
   useEffect(() => {
     if (!username) return;
     loadProfile();
   }, [username, user?.id]);
 
-  useEffect(() => { setGlow([]); setBioOpen(false); }, [username]);
+  useEffect(() => { setBioOpen(false); }, [username]);
 
   useEffect(() => {
     if (!username) return;
@@ -420,13 +422,11 @@ export default function UserProfile() {
   return (
     <div className="min-h-screen bg-[hsl(var(--background))] relative overflow-x-clip">
       <div id="profile-stars-background" className="stars-background" />
-      <div className="profile-glow" aria-hidden="true">
-        {glow.map((picture) => <img key={picture} {...smallImage(picture)} alt="" />)}
-      </div>
+      <ProfileGlow ref={glow} />
       <div className="relative z-10">
       <div className="contents phone:hidden"><Header showSearchCentered hideSearch /></div>
 
-      <main key="profile" className="profile-page max-w-4xl mx-auto px-4 sm:px-8 pb-10 page-enter">
+      <main key="profile" className="profile-page px-4 sm:px-8 pb-10 page-enter">
 
         {/* The top of a profile (v1.1.50): the works as canvases right away, then one line with who it is. */}
         <div className="profile-corner profile-corner--left">
@@ -444,7 +444,7 @@ export default function UserProfile() {
           )}
         </div>
         <div className="profile-corner profile-corner--right">
-          <button type="button" onClick={() => shareLink(`${name} · MAKWIN`, `/u/${profile.username}`, es)} aria-label={es ? 'Compartir perfil' : 'Share profile'} className="round-button ios-press"><Share /></button>
+          <button type="button" onClick={() => shareLink(`${name} · MAKWIN`, `/u/${profile.username}`, es)} aria-label={es ? 'Compartir perfil' : 'Share profile'} className="round-button ios-press phone-only"><Share /></button>
           {isOwnProfile && (
             <button type="button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" aria-label={es ? 'Menú' : 'Menu'} className="round-button ios-press phone-only"><Menu /></button>
           )}
@@ -486,6 +486,8 @@ export default function UserProfile() {
               )}
             </>
           )}
+          {/* On a computer sharing sits with the other buttons; on a phone, in the corner. */}
+          <button type="button" onClick={() => shareLink(`${name} · MAKWIN`, `/u/${profile.username}`, es)} aria-label={es ? 'Compartir perfil' : 'Share profile'} className="round-button round-button--flat ios-press profile-share"><Share /></button>
         </div>
 
         {(profile.bio || websiteUrl || instagramUrl || tiktokUrl) && (

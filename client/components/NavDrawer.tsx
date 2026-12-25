@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { House, Heart, SquarePlus, Bookmark, Bell, User, Briefcase, Settings, Shield, LogIn, UserPlus, X } from 'lucide-react';
+import { House, Heart, SquarePlus, Bookmark, Bell, User, Briefcase, Settings, Shield, LogIn, LogOut, UserPlus, X } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useI18n } from '@/lib/i18n';
 import { useUnreadNotifications } from '@/lib/notifications';
 import { setNavDrawer, useNavDrawer } from '@/lib/nav-drawer';
+import { useSignOut } from '@/lib/use-sign-out';
 
-// The computer's side menu (v1.1.36): the three lines next to the back arrow open a panel of
+// The computer's side menu (v1.1.36): the three lines, and your own photo (v1.1.54), open a panel of
 // glass that slides in from the left with everything in one place, grouped. It closes with its
 // own animation: Esc, a click beside it, the X, or choosing a page (the page changes behind it).
 
@@ -24,6 +25,7 @@ export default function NavDrawer() {
   const { user, profile } = useAuth();
   const { language } = useI18n();
   const es = language === 'es';
+  const { leave, leaving } = useSignOut(() => setNavDrawer(false));
   const unread = useUnreadNotifications(user?.id, path);
 
   // Stays on screen while it slides out.
@@ -154,6 +156,12 @@ export default function NavDrawer() {
                   {Boolean(item.badge) && <span className="nav-drawer-badge">{item.badge! > 99 ? '99+' : item.badge}</span>}
                 </Link>
               ))}
+              {user && group === groups[groups.length - 1] && (
+                <button type="button" onClick={leave} disabled={leaving} className="nav-drawer-item w-full text-left disabled:opacity-50" style={{ ['--i' as string]: n++ }}>
+                  <span className="nav-drawer-icon"><LogOut /></span>
+                  <span className="flex-1">{leaving ? (es ? 'Cerrando...' : 'Signing out...') : (es ? 'Cerrar sesión' : 'Sign out')}</span>
+                </button>
+              )}
             </div>
           ))}
         </nav>

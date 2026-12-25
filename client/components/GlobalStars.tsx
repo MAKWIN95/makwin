@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { twinkle } from '@/hooks/use-stars-background';
 
 const generateStars = () => {
   const stars = [];
@@ -17,8 +18,7 @@ const generateStars = () => {
     
     const y = Math.random() * 100;
     const size = Math.random() * 2 + 0.5;
-    const duration = Math.random() * 3 + 2;
-    const delay = Math.random() * 1;
+    const { duration, delay, steps } = twinkle();
     
     stars.push({
       id: `star-${i}`,
@@ -27,6 +27,7 @@ const generateStars = () => {
       size,
       duration,
       delay,
+      steps,
     });
   }
   
@@ -82,8 +83,8 @@ export default function GlobalStars() {
             width: `${star.size}px`,
             height: `${star.size}px`,
             borderRadius: '50%',
-            animation: `twinkle ${star.duration}s ease-in-out infinite`,
-            animationDelay: `${star.delay}s`,
+            animation: `twinkle ${star.duration} ${star.steps} infinite`,
+            animationDelay: star.delay,
           }}
         />
       ))}

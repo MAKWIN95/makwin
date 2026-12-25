@@ -3016,11 +3016,8 @@ html.leaving-to-count body { opacity: 0; transition: opacity 0.35s cubic-bezier(
 
 /* Profile */
 .profile-page { position: relative; padding-top: 12px; }
-.profile-glow { position: absolute; inset: 0 0 auto; height: 460px; overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(#000 30%, transparent); mask-image: linear-gradient(#000 30%, transparent); }
-.profile-glow img { position: absolute; inset: -12%; width: 124%; height: 124%; max-width: none; object-fit: cover; filter: blur(44px) saturate(1.25) brightness(0.62); animation: glow-in 0.7s ease both; }
+.profile-glow { position: absolute; top: 0; left: 0; width: 100%; height: 460px; pointer-events: none; }
 html:not(.dark) .profile-glow { opacity: 0.5; }
-html:not(.dark) .profile-glow img { filter: blur(44px) saturate(1.2) brightness(1.12); }
-@keyframes glow-in { from { opacity: 0; } }
 .profile-corner { position: absolute; z-index: 30; top: 14px; display: flex; align-items: center; gap: 8px; }
 .profile-corner--left { left: 16px; }
 .profile-corner--right { right: 16px; }
@@ -3040,6 +3037,7 @@ html:not(.dark) .profile-glow img { filter: blur(44px) saturate(1.2) brightness(
 .profile-links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 13px; font-weight: 500; }
 .profile-links a { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; color: hsl(var(--foreground)); overflow-wrap: anywhere; }
 .profile-links svg { width: 13px; height: 13px; flex: none; }
+.profile-share { display: none; }
 .profile-menu { display: flex; flex-direction: column; }
 .profile-menu > * { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 6px; font-size: 16px; text-align: left; color: hsl(var(--foreground)); border-radius: 12px; -webkit-tap-highlight-color: transparent; transition: background-color 0.2s ease; }
 .profile-menu > *:active { background: hsl(var(--foreground) / 0.07); }
@@ -3049,7 +3047,7 @@ html:not(.dark) .profile-glow img { filter: blur(44px) saturate(1.2) brightness(
 .work-chip { flex: none; display: inline-flex; align-items: center; height: 36px; padding: 0 15px; border-radius: 9999px; font-size: 14px; font-weight: 500; color: hsl(var(--foreground)); background: hsl(var(--foreground) / 0.09); transition: background-color 0.3s ease, color 0.3s ease; -webkit-tap-highlight-color: transparent; }
 .work-chip[aria-pressed='true'] { color: hsl(var(--background)); background: hsl(var(--foreground)); }
 @media (min-width: 641px) {
-  .profile-page { padding-top: 34px; }
+  .profile-page { --stage: clamp(300px, 21vw, 360px); padding-top: 34px; }
   .profile-corner { top: 34px; }
   .profile-corner--left { left: 32px; }
   .profile-corner--right { right: 32px; }
@@ -3059,7 +3057,7 @@ html:not(.dark) .profile-glow img { filter: blur(44px) saturate(1.2) brightness(
   .profile-counts { font-size: 15px; gap: 2px 18px; margin-top: 7px; }
   .work-chips { margin: 22px 0 16px; padding: 0; }
   .profile-no-stage { height: 84px; }
-  .profile-glow { height: 620px; }
+  .profile-glow { height: calc(clamp(300px, 21vw, 360px) + 320px); }
 }
 @media (max-width: 640px), (pointer: coarse) {
   .profile-page { padding-top: calc(env(safe-area-inset-top) + 8px); }
@@ -3068,34 +3066,38 @@ html:not(.dark) .profile-glow img { filter: blur(44px) saturate(1.2) brightness(
 
 /* On a computer there is room for the face beside the name, and no canvas has to hide behind it. */
 @media (min-width: 641px) and (pointer: fine) {
-  .profile-corner--left { top: 350px; }
+  .profile-corner--left { top: calc(var(--stage) + 50px); }
   .profile-page:has(.profile-no-stage) .profile-corner--left { top: 134px; }
   .profile-line { padding-left: 82px; min-height: 64px; }
+  .profile-share { display: inline-flex; }
 }
 
-/* The canvases: a front with the painting and a few sheets behind it, each a little darker, that
-   make the sides. The painting goes round the edge out of focus, so the side only fills in. */
+/* The canvases: a front with the painting and a body behind it, darker towards the wall. The painting goes round the edge out of focus, so the side only fills in. */
 .canvas-stage { position: relative; height: 184px; margin: 0 -16px; perspective: 760px; perspective-origin: 50% 22%; touch-action: pan-y; -webkit-user-select: none; user-select: none; cursor: grab; opacity: 0; transition: opacity 0.5s ease; }
 .canvas-stage[data-ready] { opacity: 1; }
 .canvas-stage:active { cursor: grabbing; }
-.canvas-block { position: absolute; left: 50%; top: 50%; transform-style: preserve-3d; will-change: transform, opacity; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; outline: none; }
+.canvas-block { position: absolute; left: 50%; top: 50%; transform-style: preserve-3d; will-change: transform; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; outline: none; }
 .canvas-block:focus-visible .canvas-front { box-shadow: 0 0 0 3px hsl(var(--ring)); }
-.canvas-front { position: absolute; inset: 0.7px; width: calc(100% - 1.4px); height: calc(100% - 1.4px); max-width: none; object-fit: cover; border-radius: 5px; transform: translateZ(calc(var(--deep) / 2)); filter: brightness(calc(1 - var(--away, 0) * 0.16)); backface-visibility: hidden; }
-.canvas-sheet { position: absolute; inset: 0; overflow: hidden; border-radius: 5.5px; background: hsl(0 0% 22%); transform: translateZ(calc(var(--deep) / 2 - 0.6px - var(--at) * (var(--deep) - 0.6px))); }
-.canvas-sheet img { position: absolute; inset: -5px; width: calc(100% + 10px); height: calc(100% + 10px); max-width: none; object-fit: cover; filter: blur(3px) brightness(calc(0.92 - var(--at) * 0.42)); }
-.canvas-sheet:empty { background: hsl(40 14% calc(82% - var(--at) * 26%)); }
-.canvas-shadow { position: absolute; inset: 16% -5% -9% 3%; background: rgb(0 0 0 / 0.62); filter: blur(16px); transform: translateZ(calc(var(--deep) * -1.6)); }
-html:not(.dark) .canvas-shadow { background: rgb(40 32 20 / 0.42); }
+.canvas-front { position: absolute; inset: 0.7px; width: calc(100% - 1.4px); height: calc(100% - 1.4px); max-width: none; object-fit: cover; border-radius: 5px; transform: translateZ(calc(var(--deep) / 2)); backface-visibility: hidden; }
+.canvas-sheet { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 5.5px; background: #000; transform: translateZ(calc(var(--deep) / 2 - 0.6px - var(--at) * (var(--deep) - 0.6px))); }
+.canvas-side { position: absolute; top: 3px; width: var(--deep); height: calc(100% - 6px); background: hsl(0 0% 22%); visibility: hidden; }
+.canvas-side--left { left: 0; transform: translateX(-50%) rotateY(-90deg); }
+.canvas-side--right { right: 0; transform: translateX(50%) rotateY(90deg); }
+.canvas-sheet.canvas-body--paper { background: hsl(40 14% calc(82% - var(--at) * 26%)); }
+.canvas-side--left.canvas-body--paper { background: linear-gradient(90deg, hsl(40 14% 56%), hsl(40 14% 82%)); }
+.canvas-side--right.canvas-body--paper { background: linear-gradient(90deg, hsl(40 14% 82%), hsl(40 14% 56%)); }
+.canvas-shadow { position: absolute; inset: 2% -14% -20% -10%; opacity: 0.7; transform: translateZ(calc(var(--deep) * -1.6)); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' width='100' height='100' preserveAspectRatio='none'%3E%3Cfilter id='s' x='-50%25' y='-50%25' width='200%25' height='200%25'%3E%3CfeGaussianBlur stdDeviation='4.5'/%3E%3C/filter%3E%3Crect x='12' y='12' width='76' height='76' filter='url(%23s)'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+html:not(.dark) .canvas-shadow { opacity: 0.42; }
 .canvas-paper { display: flex; flex-direction: column; gap: 6px; padding: 14px 13px; overflow: hidden; color: #24211c; background: #f3efe5; font-size: 9px; line-height: 1.5; }
 .canvas-paper b { font-size: 11.5px; line-height: 1.2; }
 .canvas-paper span { white-space: pre-line; overflow: hidden; }
 @media (min-width: 641px) {
-  .canvas-stage { height: 300px; margin: 0; perspective: 1240px; }
+  .canvas-stage { height: var(--stage); margin: 0; perspective: 1240px; }
   .canvas-paper { font-size: 13px; padding: 24px 22px; }
   .canvas-paper b { font-size: 17px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .app-head, .profile-glow img { animation: none; }
+  .app-head { animation: none; }
   .canvas-stage { transition: none; }
 }
 
