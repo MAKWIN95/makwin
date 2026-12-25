@@ -12,6 +12,24 @@
     u.dataset.websiteId = '637ee074-4b15-4ec8-bef0-38aba142b482';
     document.head.appendChild(u);
   }
+  /* ---------- light and dark ---------- */
+  var html = document.documentElement, boton = $('tema');
+  function tema() {
+    var oscuro = html.classList.contains('dark');
+    boton.setAttribute('aria-label', oscuro ? 'Cambiar a claro' : 'Cambiar a oscuro');
+    document.querySelector('meta[name="theme-color"]').content = oscuro ? '#0b0b0c' : '#f7f3ea';
+  }
+  if (boton) {
+    tema();
+    boton.addEventListener('click', function () {
+      html.classList.add('cambia-tema');
+      var oscuro = html.classList.toggle('dark');
+      try { localStorage.setItem('makwin-guias-tema', oscuro ? 'oscuro' : 'claro'); } catch (e) { /* only for this page */ }
+      tema();
+      setTimeout(function () { html.classList.remove('cambia-tema'); }, 500);
+    });
+  }
+
   var usada = {};
   function cuenta(que) {
     if (usada[que]) return;

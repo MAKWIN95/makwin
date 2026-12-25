@@ -12,7 +12,7 @@ import type { Guia } from './tipos';
 export const SITE = 'https://www.makwin.art';
 export const GUIAS_PATH = '/guias';
 /** What the pages load. Part of the closed site's open files. */
-export const GUIAS_FILES = ['/guias/guias.css', '/guias/guias.js', '/guias/silabas.js'];
+export const GUIAS_FILES = ['/guias/guias.css', '/guias/guias.js', '/guias/silabas.js', '/guias/tema.js'];
 
 export const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** JSON inside a page: «<» is written so that no text can close the script. */
@@ -36,8 +36,7 @@ export function marco(o: { titulo: string; descripcion: string; path: string; ti
 <title>${esc(o.titulo)} · MAKWIN</title>
 <meta name="description" content="${esc(o.descripcion)}" />
 <link rel="canonical" href="${url}" />
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfaf8" />
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b0c" />
+<meta name="theme-color" content="#f7f3ea" />
 <meta property="og:site_name" content="MAKWIN" />
 <meta property="og:type" content="${o.tipo}" />
 <meta property="og:locale" content="es_ES" />
@@ -50,11 +49,11 @@ export function marco(o: { titulo: string; descripcion: string; path: string; ti
 <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
 <link rel="stylesheet" href="/guias/guias.css" />
-<script src="/theme-boot.js"></script>
+<script src="/guias/tema.js"></script>
 ${o.datos.map(jsonLd).join('\n')}
 </head>
 <body class="${o.clase}">
-<header class="cabecera"><a class="marca" href="/">${MARK}<span>makwin</span></a><nav class="secciones" aria-label="Secciones">${HISTORIAS.length ? '<a href="/historias">Historias</a>' : ''}<a href="/convocatorias">Convocatorias</a><a href="${GUIAS_PATH}">Guías</a></nav></header>
+<header class="cabecera"><a class="marca" href="/">${MARK}<span>makwin</span></a><nav class="secciones" aria-label="Secciones">${HISTORIAS.length ? '<a href="/historias">Historias</a>' : ''}<a href="/convocatorias">Convocatorias</a><a href="${GUIAS_PATH}">Guías</a><button type="button" class="tema" id="tema" aria-label="Cambiar a oscuro"><svg viewBox="0 0 24 24" aria-hidden="true"><mask id="luna"><rect width="24" height="24" fill="#fff" /><circle class="tema-sombra" cx="12" cy="12" r="6.5" fill="#000" /></mask><circle class="tema-sol" cx="12" cy="12" r="8" fill="currentColor" mask="url(#luna)" /><g class="tema-rayos" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 1.5v2.2M12 20.3v2.2M1.5 12h2.2M20.3 12h2.2M4.6 4.6l1.5 1.5M17.9 17.9l1.5 1.5M4.6 19.4l1.5-1.5M17.9 6.1l1.5-1.5" /></g></svg></button></nav></header>
 ${o.cuerpo}
 <footer class="pie">
   <p>MAKWIN, la red social para artistas. Todo tu arte, en un enlace.</p>
