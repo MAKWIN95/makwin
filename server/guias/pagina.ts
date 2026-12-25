@@ -7,14 +7,16 @@ import { GRUPOS, GUIAS, guiaPorSlug } from './indice';
 import { HERRAMIENTAS } from './herramientas';
 import { ARCHIVOS_NUEVOS, HERRAMIENTAS_NUEVAS, estiloDe, scriptsDe } from './herramientas-nuevas';
 import { alternosDe } from './idiomas';
+import { ESCENAS, IMAGENES, escena } from './escenas';
 import { aHtml } from './texto';
+import { abiertas, cuandoCierra, hoyEn } from '../convocatorias/abiertas';
 import { HISTORIAS } from '../historias/indice';
 import type { Guia } from './tipos';
 
 export const SITE = 'https://www.makwin.art';
 export const GUIAS_PATH = '/guias';
 /** What the pages load. Part of the closed site's open files. */
-export const GUIAS_FILES = ['/guias/guias.css', '/guias/guias.js', '/guias/silabas.js', '/guias/tema.js', ...ARCHIVOS_NUEVOS];
+export const GUIAS_FILES = ['/guias/guias.css', '/guias/guias.js', '/guias/silabas.js', '/guias/tema.js', '/guias/pared.js', ...ARCHIVOS_NUEVOS, ...IMAGENES];
 
 export const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** JSON inside a page: «<» is written so that no text can close the script. */
@@ -45,7 +47,7 @@ ${alternosDe(o.path)}<meta name="theme-color" content="#f7f3ea" />
 <meta property="og:url" content="${url}" />
 <meta property="og:title" content="${esc(o.titulo)}" />
 <meta property="og:description" content="${esc(o.descripcion)}" />
-<meta property="og:image" content="${o.imagen ? esc(o.imagen) : `${SITE}/compartir.png?v=3`}" />${o.imagen ? '' : '\n<meta property="og:image:width" content="1200" />\n<meta property="og:image:height" content="630" />'}
+<meta property="og:image" content="${o.imagen ? esc(o.imagen) : `${SITE}/compartir.png?v=3`}" />${o.imagen && !o.imagen.includes('/guias/compartir/') ? '' : '\n<meta property="og:image:width" content="1200" />\n<meta property="og:image:height" content="630" />'}
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48" />
 <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml" />
@@ -61,7 +63,7 @@ ${o.cuerpo}
   <p>MAKWIN, la red social para artistas. Todo tu arte, en un enlace.</p>
   <nav aria-label="Legal"><a href="/condiciones">Condiciones</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a><a href="/aviso-legal">Aviso legal</a></nav>
 </footer>
-${o.cuerpo.includes('data-util="silabas"') ? '<script src="/guias/silabas.js" defer></script>\n' : ''}<script src="/guias/guias.js" defer></script>
+${o.cuerpo.includes('data-util="silabas"') ? '<script src="/guias/silabas.js" defer></script>\n' : ''}${o.cuerpo.includes('class="pared"') ? '<script src="/guias/pared.js" defer></script>\n' : ''}<script src="/guias/guias.js" defer></script>
 ${scriptsDe(o.cuerpo)}</body>
 </html>`;
 }
@@ -78,6 +80,9 @@ const migas = (guia?: Guia) => ({
 
 export const EDITOR = { '@type': 'Organization', name: 'MAKWIN', url: `${SITE}/`, logo: `${SITE}/icon-512.png` };
 
+/** The picture that goes with the link when somebody sends it: one for each page. */
+export const compartir = (name: string) => `${SITE}/guias/compartir/${name}.jpg`;
+
 /** One quiet line under the tool: what comes next for that work, without getting in the way. */
 const guino = (texto: string, { cerrada }: GuiasOpciones) =>
   `<p class="guino">${esc(texto)} <a href="${cerrada ? '#makwin' : '/registro'}">${cerrada ? 'MAKWIN abre el 10 de enero' : 'Ponla en MAKWIN'}</a></p>`;
@@ -91,13 +96,25 @@ export const invitacion = ({ cerrada }: GuiasOpciones) => `
     : '<a class="boton" href="/registro">Crea tu cuenta</a>'}
 </aside>`;
 
+/** Whoever comes for a tool finds it first, with its scene standing on its edge. The ones that
+ *  already have a wall inside need no other picture. */
+export function conHerramienta(html: string, slug: string): { util: string; resto: string } {
+  const desde = html.indexOf('<section class="util"');
+  if (desde < 0) return { util: '', resto: html };
+  const hasta = html.indexOf('</section>', desde) + '</section>'.length;
+  const section = html.slice(desde, hasta), pared = section.includes('class="pared"');
+  return { util: `<div class="mesa${pared ? ' mesa-pared' : ''}">${pared || !ESCENAS[slug] ? '' : escena(...ESCENAS[slug], '(min-width: 900px) 640px, 100vw', true)}${section}</div>`, resto: `${html.slice(0, desde)}${html.slice(hasta)}` };
+}
+
 export function paginaGuia(guia: Guia, opciones: GuiasOpciones): string {
   const { html, apartados } = aHtml(guia.texto, { ...HERRAMIENTAS, ...HERRAMIENTAS_NUEVAS });
   const path = `${GUIAS_PATH}/${guia.slug}`;
   const indice = `<details class="indice"><summary>En esta guía</summary><ol>${apartados.map((a) => `<li><a href="#${a.id}">${esc(a.titulo)}</a></li>`).join('')}</ol></details>`;
-  // Whoever comes for the tool finds it first; what the guide holds is listed right after it.
-  const corte = html.includes('data-util=') ? html.indexOf('</section>', html.indexOf('data-util=')) + '</section>'.length : 0;
-  const texto = corte ? `${html.slice(0, corte)}\n${guino(guia.guino ?? 'Y cuando esté lista, que la vean.', opciones)}\n${indice}${html.slice(corte)}` : html;
+  const { util, resto } = conHerramienta(html, guia.slug);
+  // After the tool, the paragraphs that introduce it, and then what the guide holds.
+  const corte = util ? resto.indexOf('<h2 id=') : 0;
+  const texto = util ? `${guino(guia.guino ?? 'Y cuando esté lista, que la vean.', opciones)}\n${resto.slice(0, corte)}\n${indice}${resto.slice(corte)}` : html;
+  const fecha = `<p class="fecha">Actualizada el <time datetime="${guia.actualizada}">${dia(guia.actualizada)}</time></p>`;
   const relacionadas = guia.relacionadas.map((slug) => guiaPorSlug.get(slug)!);
   return marco({
     titulo: guia.titulo,
@@ -105,10 +122,11 @@ export function paginaGuia(guia: Guia, opciones: GuiasOpciones): string {
     path,
     tipo: 'article',
     clase: 'guia',
+    imagen: compartir(guia.slug),
     datos: [
       {
         '@context': 'https://schema.org', '@type': 'Article', headline: guia.titulo, description: guia.descripcion, inLanguage: 'es',
-        datePublished: guia.creada, dateModified: guia.actualizada, mainEntityOfPage: SITE + path, image: `${SITE}/compartir.png`, author: EDITOR, publisher: EDITOR,
+        datePublished: guia.creada, dateModified: guia.actualizada, mainEntityOfPage: SITE + path, image: compartir(guia.slug), author: EDITOR, publisher: EDITOR,
       },
       migas(guia),
     ],
@@ -116,19 +134,27 @@ export function paginaGuia(guia: Guia, opciones: GuiasOpciones): string {
 <main>
   <article>
     <h1>${esc(guia.titulo)}</h1>
-    <p class="fecha">Actualizada el <time datetime="${guia.actualizada}">${dia(guia.actualizada)}</time></p>
-    ${corte ? '' : indice}
+    ${util || `${fecha}\n    ${escena(...ESCENAS[guia.slug], '(min-width: 900px) 820px, 100vw', true)}\n    ${indice}`}
     <div class="texto">
 ${texto}
     </div>
-    <section class="fuentes">${guia.fuentes.length ? `<h2>De dónde sale esto</h2><ul>${guia.fuentes.map(([name, url]) => `<li><a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)}</a></li>`).join('')}</ul>` : ''}
+    <section class="fuentes">${util ? fecha : ''}${guia.fuentes.length ? `<h2>De dónde sale esto</h2><ul>${guia.fuentes.map(([name, url]) => `<li><a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)}</a></li>`).join('')}</ul>` : ''}
     <p>¿Has visto un error o falta algo? Escríbenos a <a href="mailto:help@makwin.art">help@makwin.art</a> y lo corregimos.</p></section>
   </article>
   ${invitacion(opciones)}
-  <nav class="siguientes" aria-label="Otras guías"><h2>Sigue por aquí</h2><ul>${relacionadas.map((r) => `<li><a href="${GUIAS_PATH}/${r.slug}">${esc(r.corto)}</a></li>`).join('')}</ul></nav>
+  <nav class="siguientes" aria-label="Otras guías"><h2>Sigue por aquí</h2>${estante(relacionadas)}</nav>
 </main>`,
   });
 }
+
+/** A shelf: every guide is its scene standing on the line, and its name under it. */
+const estante = (guias: Guia[], conTexto = false) => `<ul class="estante">${guias
+  .map((g, i) => `<li><a href="${GUIAS_PATH}/${g.slug}">${escena(...ESCENAS[g.slug], `(min-width: 900px) 360px, ${conTexto && (i === 0 || (i === guias.length - 1 && i % 2)) ? 60 : 32}vw`)}<strong>${esc(g.corto)}</strong>${conTexto ? `<span class="que">${esc(g.descripcion)}</span>` : ''}</a></li>`).join('')}</ul>`;
+
+const aConvocatorias = () => {
+  const open = abiertas();
+  return `<p class="a-convos"><a href="/convocatorias">${escena(...ESCENAS.convocatorias, '(min-width: 900px) 360px, 45vw')}<span class="a-convos-que"><strong>Convocatorias abiertas</strong><span>${open.length > 1 ? `Ahora hay ${open.length}. La primera: ${cuandoCierra(open[0], hoyEn(Date.now())).toLowerCase()}.` : 'Concursos y premios comprobados uno a uno, con lo que cedes si te presentas.'}</span></span></a></p>`;
+};
 
 export function paginaIndice(opciones: GuiasOpciones): string {
   const descripcion = 'Calculadora de precios, cuadrícula, paleta de colores, contador de sílabas, certificados y guías claras para artistas, en español.';
@@ -138,17 +164,18 @@ export function paginaIndice(opciones: GuiasOpciones): string {
     path: GUIAS_PATH,
     tipo: 'website',
     clase: 'portada',
+    imagen: compartir('guias'),
     datos: [
       { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Guías para artistas', description: descripcion, inLanguage: 'es', url: SITE + GUIAS_PATH, publisher: EDITOR },
       migas(),
     ],
     cuerpo: `
 <main>
+  <div class="todos">${escena('todos', 'Diez artistas trabajando en fila: pintan, dibujan, tocan la guitarra y el violín, cantan, leen, cuelgan un cuadro, hacen una foto y esculpen un busto', '(min-width: 900px) 1080px, 500px', true)}</div>
   <h1>Guías para artistas</h1>
   <p class="entrada">Cuánto pedir por un cuadro, qué poner en tu portfolio o qué hacer si te copian. Corto, con ejemplos y con herramientas para hacerlo aquí mismo.</p>
-  <p class="a-convos"><a href="/convocatorias"><strong>Convocatorias abiertas</strong><span>Concursos y premios comprobados uno a uno, con lo que cedes si te presentas.</span></a></p>
-  ${GRUPOS.map((grupo) => `<section class="grupo"><h2>${grupo.titulo}</h2><ul>${GUIAS.filter((g) => g.grupo === grupo.id)
-    .map((g) => `<li><a href="${GUIAS_PATH}/${g.slug}"><strong>${esc(g.corto)}</strong><span>${esc(g.descripcion)}</span></a></li>`).join('')}</ul></section>`).join('\n  ')}
+  ${aConvocatorias()}
+  ${GRUPOS.map((grupo) => `<section class="grupo"><h2>${grupo.titulo}</h2>${estante(GUIAS.filter((g) => g.grupo === grupo.id), true)}</section>`).join('\n  ')}
   ${invitacion(opciones)}
 </main>`,
   });

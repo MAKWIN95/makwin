@@ -101,21 +101,16 @@
   }
 
   function pared(caja) {
-    var dinero, tipo, NS = 'http://www.w3.org/2000/svg', svg = $('m-pared');
-    function pieza(tag, attrs) { var el = document.createElementNS(NS, tag); for (var k in attrs) el.setAttribute(k, attrs[k]); svg.appendChild(el); return el; }
-    var SUELO = 222;
-    pieza('path', { class: 'suelo', d: 'M-600 ' + SUELO + 'H1000' });
-    var muro = pieza('rect', { class: 'lienzo', rx: 1.5 }), cota = pieza('text', {});
-    var alguien = pieza('g', { class: 'alguien' });
-    alguien.innerHTML = '<circle cx="0" cy="-158.5" r="11.5" /><path d="M-13 -144H13Q19.5 -144 20 -138L23 -84Q23 -80 19.5 -80Q16.5 -80 16 -84L13.5 -122L13 -78L11 -3Q11 0 7.5 0Q4 0 3.5 -3L1.5 -72H-1.5L-3.5 -3Q-4 0 -7.5 0Q-11 0 -11 -3L-13 -78L-13.5 -122L-16 -84Q-16.5 -80 -19.5 -80Q-23 -80 -23 -84L-20 -138Q-19.5 -144 -13 -144Z" />';
+    var dinero, tipo, muro = root.makwinPared($('m-pared'), 'muralista'), SUELO = muro.SUELO;
+    muro.cuadro('/guias/img/ventana.webp');
     function dibuja(alto, ancho) {
       // To scale, in centimetres, with a person 1.70 m tall beside it.
-      var a = Math.max(alto * 100, 1), w = Math.max(ancho * 100, 1), k = Math.min(1.1, 188 / Math.max(a, 172), 300 / w);
-      muro.style.width = w * k + 'px'; muro.style.height = a * k + 'px';
-      muro.style.x = 385 - w * k + 'px'; muro.style.y = SUELO - a * k + 'px';
-      cota.setAttribute('x', 385 - w * k / 2); cota.setAttribute('y', SUELO - a * k - 8);
-      cota.textContent = alto && ancho ? n(alto, 2) + ' × ' + n(ancho, 2) + ' m' : '';
-      alguien.setAttribute('transform', 'translate(' + Math.max(24, 385 - w * k - 34) + ' ' + SUELO + ') scale(' + k + ')');
+      var a = Math.max(alto * 100, 1), w = Math.max(ancho * 100, 1), k = Math.min(1.1, 186 / Math.max(a, 180), 300 / w);
+      // The wall stands on the floor, a little behind the person.
+      var x = 392 - w * k, y = SUELO - 12 - a * k;
+      muro.cuelga(x, y, w * k, a * k, 0, true);
+      muro.cota(alto && ancho ? n(alto, 2) + ' × ' + n(ancho, 2) + ' m' : '', x + w * k / 2, y - 7);
+      muro.gente(Math.max(30 * k + 4, x - 22 * k), k * 0.944);
     }
     function pinta() {
       var d = { alto: u.campo('m-alto'), ancho: u.campo('m-ancho'), tipo: tipo(), hora: u.campo('m-hora'), material: u.campo('m-material'), boceto: u.campo('m-boceto'), extras: u.campo('m-extras'), horas: u.campo('m-horas') };

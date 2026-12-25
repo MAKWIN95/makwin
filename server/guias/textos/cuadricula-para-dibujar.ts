@@ -10,7 +10,7 @@ export const cuadricula: Guia = {
   actualizada: '2026-12-25',
   guino: 'Cuando termines el dibujo, enséñalo.',
   texto: `
-Elige una foto y di cuántos cuadros quieres. Debajo verás de cuántos centímetros tienes que hacerlos en tu papel para que el dibujo salga con las mismas proporciones.
+Elige una foto y di cuántos cuadros quieres. Verás de cuántos centímetros tienes que hacerlos en tu papel para que el dibujo salga con las mismas proporciones.
 
 {{cuadricula}}
 

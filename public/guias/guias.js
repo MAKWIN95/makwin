@@ -22,12 +22,19 @@
   if (boton) {
     tema();
     boton.addEventListener('click', function () {
+      // The other light's pictures are asked for now; the page waits for them a moment, not more.
+      html.classList.add('las-dos');
+      var otras = [].slice.call(document.querySelectorAll(html.classList.contains('dark') ? '.dia' : '.noche')).filter(function (i) { return i.tagName === 'IMG' && !i.complete && i.getBoundingClientRect().top < innerHeight * 1.2; });
+      Promise.race([Promise.all(otras.map(function (i) { return i.decode().catch(function () {}); })), new Promise(function (r) { setTimeout(r, otras.length ? 700 : 0); })]).then(cambia);
+    });
+    var cambia = function () {
       html.classList.add('cambia-tema');
       var oscuro = html.classList.toggle('dark');
       try { localStorage.setItem('makwin-guias-tema', oscuro ? 'oscuro' : 'claro'); } catch (e) { /* only for this page */ }
       tema();
-      setTimeout(function () { html.classList.remove('cambia-tema'); }, 500);
-    });
+      document.dispatchEvent(new Event('makwin-tema'));
+      setTimeout(function () { html.classList.remove('cambia-tema'); }, 600);
+    };
   }
 
   var usada = {};
@@ -96,32 +103,31 @@
       requestAnimationFrame(paso);
     }
 
-    // The canvas on a wall, to scale with a chair 85 cm high.
-    var NS = 'http://www.w3.org/2000/svg', svg = $('pared'), lienzo, cota;
-    function pieza(tag, attrs) {
-      var el = document.createElementNS(NS, tag);
-      for (var k in attrs) el.setAttribute(k, attrs[k]);
-      svg.appendChild(el);
-      return el;
-    }
-    var SUELO = 222;
-    pieza('path', { class: 'suelo', d: 'M-600 ' + SUELO + 'H1000' });
-    var silla = pieza('path', { class: 'silla', d: 'M4 0L0 -85M2 -44H42L46 0M0 -85Q-1 -88 3 -87M8 -44L5 0M38 -44L36 0' });
-    lienzo = pieza('rect', { class: 'lienzo', rx: 1.5 });
-    cota = pieza('text', {});
+    // The canvas on a wall, to scale with somebody 1,80 m tall, thinking what to ask for it.
+    var pared = window.makwinPared($('pared'), 'piensa'), SUELO = pared.SUELO, tocado = false, donde = [0, 0];
     function cuelga(alto, ancho) {
-      // Whatever its size it fits on the wall: a mural makes the chair small, a miniature does not grow.
-      var escala = Math.min(1, 188 / Math.max(alto + 20, 170), 250 / Math.max(ancho, 1));
-      var h = alto * escala, w = ancho * escala, x = 170 + (190 - w) / 2;
-      if (w > 190) x = 130 + (250 - w) / 2;
-      var centro = Math.min(Math.max(SUELO - 145 * escala, h / 2 + 22), SUELO - h / 2 - 8 * escala);
-      lienzo.style.width = w + 'px'; lienzo.style.height = h + 'px';
-      lienzo.style.x = x + 'px'; lienzo.style.y = centro - h / 2 + 'px';
-      cota.setAttribute('x', x + w / 2);
-      cota.setAttribute('y', centro - h / 2 - 8);
-      cota.textContent = alto && ancho ? corto(alto) + ' × ' + corto(ancho) + ' cm' : '';
-      silla.setAttribute('transform', 'translate(60 ' + SUELO + ') scale(' + escala + ')');
+      // Whatever its size it fits on the wall: a mural makes the person small.
+      var k = Math.min(1.08, 200 / Math.max(alto + 14, 185), 262 / Math.max(ancho, 1)), h = alto * k, w = ancho * k;
+      var x = Math.max(120 * Math.min(1, k + 0.12), 252 - w / 2), y = Math.min(SUELO - 150 * k - h / 2, SUELO - h - 14 * k);
+      if (x + w > 392) x = 392 - w;
+      y = Math.max(y, 16);
+      pared.cuelga(x, y, w, h);
+      pared.cota(alto && ancho ? corto(alto) + ' × ' + corto(ancho) + ' cm' : '', x + w / 2, y - 7);
+      pared.gente(Math.max(34 * k + 4, x - 62 * k), k);
+      donde = [x + w / 2, Math.min(y + h + 13, SUELO - 34)];
     }
+    pared.cuadro('/guias/img/ventana.webp');
+    abre($('c-foto'), 1200, function (img, w, h) {
+      var c = document.createElement('canvas');
+      c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
+      c.toBlob(function (blob) {
+        pared.cuadro(URL.createObjectURL(blob));
+        $('c-foto').parentNode.querySelector('span').textContent = 'Cambiar foto';
+        // The example measures take the shape of the photo; the ones somebody wrote are left alone.
+        if (!tocado) { $('c-alto').value = h > w ? 70 : Math.round(70 * h / w); $('c-ancho').value = h > w ? Math.round(70 * w / h) : 70; haz(); }
+        cuenta('calculadora-foto');
+      }, 'image/jpeg', 0.9);
+    });
 
     // Prices people really put: 183 becomes 185, 1.013 becomes 1.020.
     function redondo(n) { var paso = n < 100 ? 1 : n < 500 ? 5 : n < 2000 ? 10 : 50; return Math.ceil(n / paso - 1e-9) * paso; }
@@ -132,6 +138,7 @@
       var parte = Math.min(numero('c-comision'), 95) / 100, tuyo = Math.max(tamano, minimo);
       cuelga(alto, ancho);
       rueda('r-precio', tuyo ? redondo(tuyo / (1 - parte)) : 0);
+      pared.etiqueta(tuyo && alto && ancho ? euros(redondo(tuyo / (1 - parte))) : '', donde[0], donde[1]);
       var dice = [];
       if (!tuyo) dice.push('Pon tus horas y tus materiales, y te digo cuánto pedir.');
       else {
@@ -139,12 +146,12 @@
         if (tamano >= minimo && tamano) dice.push('Por el tamaño, un cuadro así se paga a unos ' + euros(tamano) + '.');
         else if (tamano) dice.push('Los cuadros parecidos se pagan a unos ' + euros(tamano) + ', menos de lo que te cuesta. Prueba un formato más rápido o sube poco a poco.');
         if (parte) dice.push('Quien lo venda se queda ' + euros(redondo(tuyo / (1 - parte)) * parte) + ' y a ti te llegan ' + euros(redondo(tuyo / (1 - parte)) * (1 - parte)) + '.');
-        if (!tamano) dice.push('Si sabes por cuánto se vendió uno parecido, añádelo arriba.');
+        if (!tamano) dice.push('Si sabes por cuánto se vendió uno parecido, añádelo.');
       }
       $('r-consejo').textContent = dice.join(' ');
     }
     haz();
-    document.querySelector('[data-util="calculadora"] form').addEventListener('input', function () { haz(); cuenta('calculadora'); });
+    document.querySelector('[data-util="calculadora"] form').addEventListener('input', function (e) { if (/^c-(alto|ancho)$/.test(e.target.id)) tocado = true; haz(); cuenta('calculadora'); });
   }
 
   function imprime() {
@@ -274,6 +281,12 @@
       img.src = url;
     });
   }
+  /** Our own painting, to see what the tool does before trusting it with a photo. */
+  function ejemplo(listo) {
+    var img = new Image();
+    img.onload = function () { listo(img); };
+    img.src = '/guias/img/ventana.webp';
+  }
   function copia(words, boton) {
     navigator.clipboard.writeText(words).then(function () {
       boton.classList.add('copiado');
@@ -334,22 +347,39 @@
   function cuadricula() {
     var lienzo = $('q-lienzo'), c = lienzo.getContext('2d'), foto = null, color = '#ffffff';
     var caja = document.querySelector('[data-util="cuadricula"]');
-    function pinta() {
+    function pinta(hasta) {
       if (!foto) return;
+      // `hasta` 0 → 1: the lines being drawn, one after another, when somebody arrives.
+      var t = typeof hasta === 'number' ? hasta : 1;
       var n = Math.max(1, Math.min(40, Math.round(numero('q-columnas')) || 1)), lado = lienzo.width / n, papel = numero('q-papel');
       c.drawImage(foto.img, 0, 0, lienzo.width, lienzo.height);
       c.strokeStyle = color;
       c.lineWidth = Math.max(1.5, lienzo.width / 500);
       c.beginPath();
-      for (var x = 1; x < n; x++) { c.moveTo(x * lado, 0); c.lineTo(x * lado, lienzo.height); }
-      for (var y = lado; y < lienzo.height - 1; y += lado) { c.moveTo(0, y); c.lineTo(lienzo.width, y); }
+      var filas = Math.ceil(lienzo.height / lado - 0.01) - 1, todas = n - 1 + filas, i = 0;
+      var parte = function () { var p = Math.min(1, Math.max(0, t * (todas + 3) - i++) / 4); return 1 - Math.pow(1 - p, 3); };
+      for (var x = 1; x < n; x++) { c.moveTo(x * lado, 0); c.lineTo(x * lado, lienzo.height * parte()); }
+      for (var y = 1; y <= filas; y++) { c.moveTo(0, y * lado); c.lineTo(lienzo.width * parte(), y * lado); }
       c.stroke();
       var cm = function (v) { return v.toLocaleString('es-ES', { maximumFractionDigits: 1 }); };
       $('q-como').textContent = papel ? 'En el papel, dibuja cuadros de ' + cm(papel / n) + ' cm: ' + n + ' a lo ancho y ' + Math.ceil(lienzo.height / lado - 0.01) + ' a lo alto. El dibujo te medirá ' + cm(papel) + ' × ' + cm(papel * lienzo.height / lienzo.width) + ' cm.' : '';
     }
-    abre($('q-foto'), 2000, function (img, w, h) { lienzo.width = w; lienzo.height = h; foto = { img: img }; caja.classList.add('con-foto'); pinta(); cuenta('cuadricula'); });
-    caja.querySelector('form').addEventListener('input', pinta);
-    elige(caja.querySelector('.opciones'), function (b) { color = b.dataset.linea; pinta(); });
+    var turno = 0;
+    function dibujate() {
+      var yo = ++turno, start = null;
+      if (quieto) { pinta(); return; }
+      requestAnimationFrame(function paso(ahora) {
+        if (yo !== turno) return;
+        if (start === null) start = ahora;
+        var p = Math.min(1, (ahora - start) / 1500);
+        pinta(p);
+        if (p < 1) requestAnimationFrame(paso);
+      });
+    }
+    abre($('q-foto'), 2000, function (img, w, h) { lienzo.width = w; lienzo.height = h; foto = { img: img }; caja.classList.remove('ejemplo'); caja.classList.add('con-foto'); dibujate(); cuenta('cuadricula'); });
+    ejemplo(function (img) { if (foto) return; lienzo.width = img.naturalWidth; lienzo.height = img.naturalHeight; foto = { img: img }; caja.classList.add('ejemplo'); dibujate(); });
+    caja.querySelector('form').addEventListener('input', function () { turno++; pinta(); });
+    elige(caja.querySelector('.opciones'), function (b) { color = b.dataset.linea; dibujate(); });
     $('q-guardar').addEventListener('click', function () {
       cuenta('cuadricula-guardar');
       if (dentroDeApp) $('q-aviso').hidden = false;
@@ -442,7 +472,8 @@
       if (!puntos) return;
       $('p-muestras').replaceChildren.apply($('p-muestras'), (tocado ? [muestra(tocado, 'El que has tocado')] : []).concat(agrupa(cuantos).map(function (q) { return muestra(q.color, Math.max(1, Math.round(q.parte * 100)) + ' %'); })));
     }
-    abre($('p-foto'), 1400, function (img, w, h) { lienzo.width = w; lienzo.height = h; c.drawImage(img, 0, 0, w, h); tocado = null; caja.classList.add('con-foto'); lee(); pinta(); cuenta('paleta'); });
+    abre($('p-foto'), 1400, function (img, w, h) { lienzo.width = w; lienzo.height = h; c.drawImage(img, 0, 0, w, h); tocado = null; caja.classList.remove('ejemplo'); caja.classList.add('con-foto'); lee(); pinta(); cuenta('paleta'); });
+    ejemplo(function (img) { if (puntos) return; lienzo.width = img.naturalWidth; lienzo.height = img.naturalHeight; c.drawImage(img, 0, 0); caja.classList.add('ejemplo'); lee(); pinta(); });
     elige(caja.querySelector('.opciones'), function (b) { cuantos = Number(b.dataset.cuantos); pinta(); });
     lienzo.addEventListener('click', function (e) {
       var r = lienzo.getBoundingClientRect();

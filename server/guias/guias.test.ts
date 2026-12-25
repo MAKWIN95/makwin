@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import middleware from '../../middleware';
 import { GUIAS, GRUPOS, guiaPorSlug } from './indice';
 import { GUIAS_FILES, guiasEn, paginaGuia, paginaIndice } from './pagina';
+import { ESCENAS } from './escenas';
 import { aHtml, ancla, linea } from './texto';
 
 const get = (path: string, init?: RequestInit) => middleware(new Request(`https://www.makwin.art${path}`, init));
@@ -34,6 +35,12 @@ describe('cada guía', () => {
     for (const other of guia.relacionadas) expect(guiaPorSlug.has(other)).toBe(true);
     for (const [, to] of html.matchAll(/href="\/guias\/([a-z0-9-]+)"/g)) expect(guiaPorSlug.has(to)).toBe(true);
     expect(html.match(/<h1>/g)).toHaveLength(1);
+    // Its own picture for whoever sends the link, and its own scene.
+    expect(html).toContain(`property="og:image" content="https://www.makwin.art/guias/compartir/${slug}.jpg"`);
+    expect(GUIAS_FILES).toContain(`/guias/compartir/${slug}.jpg`);
+    expect(ESCENAS[slug][1].length).toBeGreaterThan(20);
+    // The tool comes right after the title, before anything to read.
+    if (html.includes('class="util"')) expect(html.slice(html.indexOf('</h1>'), html.indexOf('class="util"'))).not.toContain('<p');
     const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
     expect(new Set(ids).size).toBe(ids.length);
     for (const [, json] of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) expect(() => JSON.parse(json)).not.toThrow();

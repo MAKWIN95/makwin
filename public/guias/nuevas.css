@@ -6,10 +6,6 @@
 .util .opciones-titulo { margin: 0 0 8px; font-size: 14px; color: var(--soft); }
 .campo, .es-digital .solo-papel { transition: opacity 0.3s var(--ease); }
 .es-digital .solo-papel { opacity: 0.4; }
-.alguien { transition: transform 0.45s var(--ease); }
-.alguien { fill: var(--soft); opacity: 0.55; }
-.pared text { transition: x 0.45s var(--ease), y 0.45s var(--ease); }
-.pared .lienzo.marco { fill: var(--line); }
 
 /* A price list, to read at a glance and to copy. */
 .precios { width: 100%; margin: 6px 0 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }

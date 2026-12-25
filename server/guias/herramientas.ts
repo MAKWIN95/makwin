@@ -1,5 +1,6 @@
 // The tools inside the guides. Plain HTML: /guias/guias.js brings them to life, and nothing
 // typed in them leaves the browser.
+import { escena } from './escenas';
 
 const campo = (id: string, label: string, attrs: string, suffix = '') =>
   `<div class="campo"><label for="${id}">${label}</label><div class="caja"><input id="${id}" name="${id}" ${attrs} />${suffix ? `<span aria-hidden="true">${suffix}</span>` : ''}</div></div>`;
@@ -10,7 +11,7 @@ export const HERRAMIENTAS: Record<string, string> = {
   calculadora: `
 <section class="util" data-util="calculadora" aria-labelledby="calc-titulo">
   <h2 id="calc-titulo">Calcula el precio de tu cuadro</h2>
-  <div class="pared" aria-hidden="true"><svg id="pared" viewBox="0 0 400 226" preserveAspectRatio="xMidYMax meet"></svg></div>
+  <div class="pared"><svg id="pared" viewBox="0 0 400 226" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg><label class="tu-foto"><input id="c-foto" class="sr" type="file" accept="image/*" /><span>Cuelga el tuyo</span></label></div>
   <form class="util-form">
     <div class="campos campos-calc">${numero('c-alto', 'Alto', '50', 'cm')}${numero('c-ancho', 'Ancho', '70', 'cm')}${numero('c-horas', 'Horas de trabajo', '12', 'h')}${numero('c-hora', 'Quieres ganar', '12', '€ / h')}${numero('c-material', 'Materiales', '35', '€')}</div>
     <details class="mas"><summary>¿Sabes por cuánto se vendió un cuadro parecido?</summary>
@@ -66,7 +67,7 @@ export const HERRAMIENTAS: Record<string, string> = {
       ${campo('t-lugar', 'Lugar y fecha', 'type="text" autocomplete="off" maxlength="80" placeholder="Valencia, 25 de diciembre de 2026"')}
     </div></details>
   </form>
-  <div class="papel" id="papel" aria-label="Así queda tu certificado"></div>
+  <div class="escritorio"><div class="papel" id="papel" aria-label="Así queda tu certificado"></div>${escena('lapiz', '', '260px')}</div>
   <div class="util-botones"><button type="button" class="boton" id="t-imprimir">Imprimir o guardar en PDF</button></div>
   <p class="util-nota util-aviso" id="t-aviso" hidden>Estás dentro de otra aplicación y aquí no se puede guardar. Toca los tres puntos y elige «Abrir en el navegador».</p>
 </section>`,
@@ -83,13 +84,13 @@ export const HERRAMIENTAS: Record<string, string> = {
   cuadricula: `
 <section class="util" data-util="cuadricula" aria-labelledby="cua-titulo">
   <h2 id="cua-titulo">Pon una cuadrícula a tu foto</h2>
-  <p class="util-nota">La foto no se envía a ningún sitio.</p>
+  <div class="muestra-util"><canvas id="q-lienzo" class="lienzo-util" width="720" height="514" role="img" aria-label="La foto con la cuadrícula encima"></canvas></div>
   <form class="util-form">
-    <div class="campo"><label for="q-foto">Tu foto</label><input id="q-foto" type="file" accept="image/*" /></div>
+    <label class="boton elige-foto"><input id="q-foto" class="sr" type="file" accept="image/*" /><span>Elegir mi foto</span></label>
+    <p class="util-nota">La foto no se envía a ningún sitio.</p>
     <div class="campos campos-calc">${numero('q-columnas', 'Cuadros a lo ancho', '6', '')}${numero('q-papel', 'Ancho de tu papel', '21', 'cm')}</div>
     <div class="opciones" role="group" aria-label="Color de las líneas"><button type="button" data-linea="#ffffff" aria-pressed="true">Blanca</button><button type="button" data-linea="#111111" aria-pressed="false">Negra</button><button type="button" data-linea="#e0332a" aria-pressed="false">Roja</button></div>
   </form>
-  <canvas id="q-lienzo" class="lienzo-util" role="img" aria-label="Tu foto con la cuadrícula encima"></canvas>
   <p class="res-consejo" id="q-como" aria-live="polite"></p>
   <div class="util-botones"><button type="button" class="boton" id="q-guardar">Guardar la imagen</button></div>
   <p class="util-nota util-aviso" id="q-aviso" hidden>Si no se guarda, mantén el dedo sobre la imagen o abre esta página en tu navegador.</p>
@@ -98,13 +99,13 @@ export const HERRAMIENTAS: Record<string, string> = {
   paleta: `
 <section class="util" data-util="paleta" aria-labelledby="pal-titulo">
   <h2 id="pal-titulo">Saca los colores de una imagen</h2>
-  <p class="util-nota">La imagen no se envía a ningún sitio.</p>
+  <div class="muestra-util"><canvas id="p-lienzo" class="lienzo-util" width="720" height="514" role="img" aria-label="La imagen de la que salen los colores"></canvas></div>
+  <div class="muestras" id="p-muestras" aria-live="polite"></div>
   <form class="util-form">
-    <div class="campo"><label for="p-foto">Tu imagen</label><input id="p-foto" type="file" accept="image/*" /></div>
+    <label class="boton elige-foto"><input id="p-foto" class="sr" type="file" accept="image/*" /><span>Elegir mi imagen</span></label>
+    <p class="util-nota">La imagen no se envía a ningún sitio.</p>
     <div class="opciones" role="group" aria-label="Cuántos colores"><button type="button" data-cuantos="4" aria-pressed="false">4 colores</button><button type="button" data-cuantos="6" aria-pressed="true">6 colores</button><button type="button" data-cuantos="9" aria-pressed="false">9 colores</button></div>
   </form>
-  <canvas id="p-lienzo" class="lienzo-util" role="img" aria-label="Tu imagen"></canvas>
-  <div class="muestras" id="p-muestras" aria-live="polite"></div>
   <p class="util-nota">Toca un color para copiar su código. Toca la imagen para sacar el de ese punto.</p>
 </section>`,
 };

@@ -26,22 +26,14 @@
   } : {
     nada: 'Pon el alto y el ancho.', si: 'Se encuentra hecho en las tiendas.', no: 'No es una medida corriente: te lo tendrán que hacer. El más parecido en tiendas es ', frances: ['figura', 'paisaje', 'marina'], es: 'Es el número ', iguales: 'Misma forma, para el boceto o para hacerlo más grande: ', y: ' y ', marco: 'Con el marco, ', digital: 'Para pintarlo en digital: ',
   };
-  var NS = 'http://www.w3.org/2000/svg', svg = $('l-pared');
-  function pieza(tag, attrs) { var el = document.createElementNS(NS, tag); for (var k in attrs) el.setAttribute(k, attrs[k]); svg.appendChild(el); return el; }
-  var SUELO = 222;
-  pieza('path', { class: 'suelo', d: 'M-600 ' + SUELO + 'H1000' });
-  var marco = pieza('rect', { class: 'lienzo marco', rx: 1.5 }), lienzo = pieza('rect', { class: 'lienzo', rx: 1 });
-  var alguien = pieza('g', { class: 'alguien' });
-  alguien.innerHTML = '<circle cx="0" cy="-158.5" r="11.5" /><path d="M-13 -144H13Q19.5 -144 20 -138L23 -84Q23 -80 19.5 -80Q16.5 -80 16 -84L13.5 -122L13 -78L11 -3Q11 0 7.5 0Q4 0 3.5 -3L1.5 -72H-1.5L-3.5 -3Q-4 0 -7.5 0Q-11 0 -11 -3L-13 -78L-13.5 -122L-16 -84Q-16.5 -80 -19.5 -80Q-23 -80 -23 -84L-20 -138Q-19.5 -144 -13 -144Z" />';
-  function pon(el, x, y, w, h) { el.style.x = x + 'px'; el.style.y = y + 'px'; el.style.width = w + 'px'; el.style.height = h + 'px'; }
+  var pared = root.makwinPared($('l-pared'), 'mira'), SUELO = pared.SUELO;
   function dibuja(alto, ancho, borde) {
     var a = alto + borde * 2, w = ancho + borde * 2, k = Math.min(1.08, 205 / Math.max(a + 12, 190), 260 / Math.max(w, 1));
     // Hung as in a museum, with its middle at the height of the eyes, unless it does not fit.
     var centro = Math.min(SUELO - 150 * k, SUELO - a * k / 2 - 6), x = 245 - w * k / 2;
     centro = Math.max(centro, a * k / 2 + 4);
-    pon(marco, x, centro - a * k / 2, w * k, a * k);
-    pon(lienzo, x + borde * k, centro - alto * k / 2, ancho * k, alto * k);
-    alguien.setAttribute('transform', 'translate(' + Math.max(26, x - 40) + ' ' + SUELO + ') scale(' + k + ')');
+    pared.cuelga(x + borde * k, centro - alto * k / 2, ancho * k, alto * k, borde * k);
+    pared.gente(Math.max(34 * k + 4, x - 46 * k), k * 0.99);
   }
   function pinta() {
     var alto = u.campo('l-alto'), ancho = u.campo('l-ancho'), borde = u.campo('l-marco');
