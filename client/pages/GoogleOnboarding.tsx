@@ -10,6 +10,7 @@ import { isValidUsername, normalizeUsername, USERNAME_MAX_LENGTH } from '@shared
 import { getAuthErrorMessage } from '@/lib/authErrors';
 import { useStarsBackground } from '@/hooks/use-stars-background';
 import LegalConsent from '@/components/LegalConsent';
+import { takeReturn } from '@/lib/return-to';
 
 function parseSuggestedUsername(email?: string) {
   if (!email) return '';
@@ -94,7 +95,7 @@ export default function GoogleOnboardingPage() {
 
   useEffect(() => {
     if (!needsUsernameSetup) {
-      navigate('/galeria', { replace: true });
+      navigate(takeReturn() ?? '/galeria', { replace: true });
     }
   }, [needsUsernameSetup, navigate]);
 
@@ -181,8 +182,7 @@ export default function GoogleOnboardingPage() {
       }
       return;
     }
-
-    navigate('/galeria', { replace: true });
+    // The page they came from opens by itself as soon as the account is complete.
   };
 
   const handleUseAnotherAccount = async () => {

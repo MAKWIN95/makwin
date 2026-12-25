@@ -46,3 +46,9 @@ export function formatHashtagsForInput(input: string[] | string | undefined | nu
   const arr = normalizeHashtags(input);
   return arr.map(t => `#${t}`).join(' ');
 }
+
+/** The letter that stands for someone without a photo. Whole letters: an emoji or a fancy capital must not break in two. */
+export function initialOf(...names: Array<string | null | undefined>): string {
+  const name = names.map((n) => n?.trim()).find(Boolean);
+  return name ? [...name][0].toUpperCase() : 'M';
+}

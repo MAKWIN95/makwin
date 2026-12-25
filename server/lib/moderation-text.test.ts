@@ -36,6 +36,20 @@ describe('findBlockedTerms', () => {
     expect(findBlockedTerms('nigger')).not.toEqual([]);
   });
 
+  it('does not hold everyday Spanish words that hide an English insult', () => {
+    for (const text of [
+      'Fotografía analógica en 35 mm', '#fotografiaanalogica #analogico', 'Para el cumpleaños de mi madre', 'Cúmplelo', 'Un análisis del color, analizando la luz',
+      'Los anales de la ciudad', 'Concierto para fagot', 'Inspirado en Pissarro', 'Después de leer a Emily Dickinson #emilydickinson', 'Retrato de Kike',
+      'Acompáñala hasta la puerta', 'Moby Dick, la ballena', 'El retardo de la cinta', 'Summa cum laude',
+    ]) {
+      expect(findBlockedTerms(text), text).toEqual([]);
+    }
+    expect(findBlockedTerms('anal sex')).not.toEqual([]);
+    expect(findBlockedTerms('cum shot')).not.toEqual([]);
+    expect(findBlockedTerms('suck my dick')).not.toEqual([]);
+    expect(findBlockedTerms('faggot')).not.toEqual([]);
+  });
+
   it('handles empty text', () => {
     expect(findBlockedTerms('')).toEqual([]);
   });

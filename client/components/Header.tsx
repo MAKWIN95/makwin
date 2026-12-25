@@ -1,3 +1,4 @@
+import { initialOf } from '@/lib/utils';
 import React, { useContext, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/custom-dialog";
@@ -336,7 +337,7 @@ export default function Header({ showSearch = true, showSearchCentered = false, 
                   <div className="w-[34px] h-[34px] phone:w-8 phone:h-8 rounded-xl overflow-hidden bg-[hsl(var(--muted))] border border-[rgba(120,120,120,0.25)] flex items-center justify-center text-sm font-medium">
                     {profile?.avatar_url
                       ? <img src={profile.avatar_url} referrerPolicy="no-referrer" alt={profile.display_name ?? ''} className="w-full h-full object-cover" />
-                      : <span>{(profile?.display_name ?? profile?.username ?? 'U').charAt(0).toUpperCase()}</span>
+                      : <span>{initialOf(profile?.display_name, profile?.username)}</span>
                     }
                   </div>
                 </button>

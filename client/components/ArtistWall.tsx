@@ -1,3 +1,4 @@
+import { initialOf } from '@/lib/utils';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useNavigationType } from 'react-router-dom';
 import type { Work } from '@/lib/supabase';
@@ -153,7 +154,7 @@ export default function ArtistWall({ works: all, index = 0 }: { works: Work[]; i
         <span className="artist-wall-face">
           {artist.avatar_url
             ? <img src={artist.avatar_url} referrerPolicy="no-referrer" alt="" loading="lazy" decoding="async" />
-            : <span>{name.charAt(0).toUpperCase()}</span>}
+            : <span>{initialOf(name)}</span>}
         </span>
         <span className="min-w-0">
           <b>{name}</b>

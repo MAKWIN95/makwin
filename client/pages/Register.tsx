@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
@@ -8,16 +8,19 @@ import { getAuthErrorMessage } from '@/lib/authErrors';
 import GoogleSignInButton from '@/components/GoogleSignInButton';
 import LegalConsent from '@/components/LegalConsent';
 import { getPasswordPolicyError } from '@/lib/passwordPolicy';
+import { safeReturn, takeReturn } from '@/lib/return-to';
 
 export default function Register() {
-  const { user, loading: authLoading, signUpWithEmail, signInWithGoogle, signInWithGoogleToken } = useAuth();
+  const { user, loading: authLoading, needsUsernameSetup, signUpWithEmail, signInWithGoogle, signInWithGoogleToken } = useAuth();
   const { language } = useI18n();
   const navigate = useNavigate();
   const es = language === 'es';
+  const asked = safeReturn((useLocation().state as { returnTo?: string } | null)?.returnTo);
 
   useEffect(() => {
-    if (!authLoading && user) navigate('/galeria', { replace: true });
-  }, [authLoading, user, navigate]);
+    if (!authLoading && user && !needsUsernameSetup) navigate(asked ?? takeReturn() ?? '/galeria', { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, user, needsUsernameSetup]);
 
   const [form, setForm] = useState({
     email: '',
@@ -178,7 +181,7 @@ export default function Register() {
   }, [form.email, es]);
 
   const validate = () => {
-    if (!form.email || !form.password || !form.username || !form.displayName)
+    if (!form.email || !form.password || !form.username || !form.displayName.trim())
       return es ? 'Rellena todos los campos.' : 'Fill in all fields.';
     if (form.password !== form.confirmPassword)
       return es ? 'Las contraseñas no coinciden.' : 'Passwords do not match.';
@@ -202,7 +205,7 @@ export default function Register() {
     setError('');
     setLoading(true);
     try {
-      const { error } = await signUpWithEmail(form.email, form.password, form.username, form.displayName, language);
+      const { error } = await signUpWithEmail(form.email.trim(), form.password, form.username, form.displayName.trim(), language);
       if (error) {
         setError(getAuthErrorMessage(error, language));
       } else {
@@ -300,7 +303,7 @@ export default function Register() {
 
           <form onSubmit={handleSubmit} className="space-y-3">
             <input type="text" name="displayName" placeholder={es ? 'Tu nombre' : 'Your name'}
-              value={form.displayName} onChange={handleChange} required className={inputClass} />
+              value={form.displayName} onChange={handleChange} required maxLength={60} className={inputClass} />
 
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-[hsl(var(--muted-foreground))]">@</span>
@@ -374,7 +377,7 @@ export default function Register() {
 
           <p className="text-center text-xs text-[hsl(var(--muted-foreground))] mt-6">
             {es ? '¿Ya tienes cuenta?' : 'Already have an account?'}{' '}
-            <Link to="/login" className="tap-area text-[hsl(var(--foreground))] underline underline-offset-2">
+            <Link to="/login" state={asked ? { returnTo: asked } : undefined} className="tap-area text-[hsl(var(--foreground))] underline underline-offset-2">
               {es ? 'Iniciar sesión' : 'Sign in'}
             </Link>
           </p>

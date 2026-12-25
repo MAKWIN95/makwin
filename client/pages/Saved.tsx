@@ -11,6 +11,7 @@ import Footer from '@/components/Footer';
 import WorkCard from '@/components/WorkCard';
 import MasonryGrid, { type MasonryColumns } from '@/components/MasonryGrid';
 import PageTitle from '@/components/PageTitle';
+import LoadFailed from '@/components/LoadFailed';
 import { DeleteFolderSheet, FolderCover, FolderNameSheet, FolderWorksSheet } from '@/components/SaveFolderSheets';
 import { loadFolders, useSaveFolders, type SaveFolder } from '@/lib/save-folders';
 import { Loader2, Bookmark, FolderPlus, MoreHorizontal, Pencil, Plus, Trash2, Folder } from 'lucide-react';
@@ -44,6 +45,8 @@ export default function Saved() {
   const known = lastSeen?.userId === user?.id ? lastSeen : null;
   const [works, setWorks] = useState<Work[]>(known?.works ?? []);
   const [loading, setLoading] = useState(!known);
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
 
   const { folders, available, loaded: foldersLoaded } = useSaveFolders();
   const [search, setSearch] = useSearchParams();
@@ -72,6 +75,7 @@ export default function Saved() {
           .order('created_at', { ascending: false });
         if (error) throw error;
         if (!current) return;
+        setFailed(false);
 
         const saved = (data ?? []).map((save: any) => ({
           ...save.works,
@@ -93,14 +97,14 @@ export default function Saved() {
         }
       } catch (err) {
         console.error('[Saved] Error loading saved works:', err);
-        if (current && !lastSeen) setWorks([]);
-        if (current) setLoading(false);
+        // What was already on screen stays; with nothing to show, it says that it failed.
+        if (current) { setFailed(true); setLoading(false); }
       }
     };
 
     load();
     return () => { current = false; };
-  }, [user?.id]);
+  }, [user?.id, tries]);
 
   const handleSaveToggle = (workId: string, saved: boolean) => {
     // Optimistic update: remove from local state when unsaved
@@ -191,6 +195,8 @@ export default function Saved() {
           <div className="flex items-center justify-center py-20">
             <Loader2 className="w-8 h-8 animate-spin text-[hsl(var(--muted-foreground))]" />
           </div>
+        ) : failed && works.length === 0 ? (
+          <LoadFailed es={es} onRetry={() => { setLoading(true); setTries((n) => n + 1); }} />
         ) : works.length === 0 ? (
           <div className="page-empty">
             <Bookmark className="w-10 h-10 text-[hsl(var(--muted-foreground))] mx-auto mb-3" />

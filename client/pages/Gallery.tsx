@@ -8,6 +8,7 @@ import CuentaAtras from '@/components/CuentaAtras';
 import Footer from '@/components/Footer';
 import WorkCard from '@/components/WorkCard';
 import EmptyWall from '@/components/EmptyWall';
+import LoadFailed from '@/components/LoadFailed';
 import MasonryGrid, { type MasonryColumns } from '@/components/MasonryGrid';
 import { useI18n } from '@/lib/i18n';
 import { useStarsBackground } from '@/hooks/use-stars-background';
@@ -107,7 +108,7 @@ export default function Gallery() {
   const fetchWorks = useCallback(async (pageNum: number, replace = false, silently = false) => {
     const requestSequence = ++requestSequenceRef.current;
     const requestUserId = user?.id ?? null;
-    if (replace && !silently) setLoadError(false);
+    if (!silently) setLoadError(false);
     // Silently, what is on screen stays until the fresh list arrives.
     if (!silently) {
       if (pageNum === 0) setLoadingInitial(true);
@@ -273,12 +274,13 @@ export default function Gallery() {
     const observer = new IntersectionObserver(entries => {
       if (!entries[0].isIntersecting) return;
       if (looking) found.next();
-      else if (hasMore && !loadingMore && !loadingInitial) fetchWorks(page + 1);
+      // After a failure it waits to be asked: trying by itself would call a struggling server without rest.
+      else if (hasMore && !loadingMore && !loadingInitial && !loadError) fetchWorks(page + 1);
     }, { threshold: 0.1 });
     observer.observe(loaderRef.current);
     return () => observer.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasMore, loadingMore, loadingInitial, page, fetchWorks, looking, found.next]);
+  }, [hasMore, loadingMore, loadingInitial, loadError, page, fetchWorks, looking, found.next]);
 
   // ── Search debounce ────────────────────────────────────────────────────────
   useEffect(() => {
@@ -344,13 +346,8 @@ export default function Gallery() {
               />
             )}
 
-            {(loadError || found.failed) && (
-              <div role="alert" className="w-full py-12 text-center text-[hsl(var(--muted-foreground))]">
-                <p className="mb-4">{currentLang === 'es' ? 'Las obras no han llegado. Suele ser la conexión.' : 'The works did not arrive. It is usually the connection.'}</p>
-                <button type="button" onClick={() => { if (loadError) void fetchWorks(0, true); if (found.failed) found.retry(); }} className="rounded-lg border border-[hsl(var(--border))] px-4 py-2 text-sm hover:bg-[hsl(var(--muted))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--ring))]">
-                  {currentLang === 'es' ? 'Reintentar' : 'Try again'}
-                </button>
-              </div>
+            {((loadError && ordered.length === 0) || found.failed) && (
+              <LoadFailed es={currentLang === 'es'} onRetry={() => { if (loadError) void fetchWorks(0, true); if (found.failed) found.retry(); }} />
             )}
 
             {/* No results message */}
@@ -411,6 +408,11 @@ export default function Gallery() {
                   </div>
                 )}
               />
+            )}
+
+            {/* The next page did not arrive: said here, where whoever is scrolling is looking. */}
+            {loadError && ordered.length > 0 && !looking && (
+              <LoadFailed es={currentLang === 'es'} onRetry={() => void fetchWorks(works.length ? page + 1 : 0, !works.length)} />
             )}
 
             {/* Infinite scroll trigger */}

@@ -1,3 +1,4 @@
+import { initialOf } from '@/lib/utils';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { House, Heart, SquarePlus, Bell, User } from 'lucide-react';
@@ -64,7 +65,7 @@ export default function TabBar() {
       icon: profile?.avatar_url ? (
         <span className="tabbar-avatar"><img src={profile.avatar_url} referrerPolicy="no-referrer" alt="" /></span>
       ) : profile ? (
-        <span className="tabbar-avatar tabbar-avatar-letter">{(profile.display_name ?? profile.username ?? 'U').charAt(0).toUpperCase()}</span>
+        <span className="tabbar-avatar tabbar-avatar-letter">{initialOf(profile.display_name, profile.username)}</span>
       ) : (
         <User />
       ),

@@ -15,6 +15,12 @@ const LAST_SWAP_KEY = 'makwin:ultima-actualizacion';
 
 let newerVersionReady = false;
 let started = false;
+let heldUntil = 0;
+
+/** A work half prepared waits in memory while its artist signs in: a new version can wait too. */
+export function holdUpdates(ms: number) {
+  heldUntil = Date.now() + ms;
+}
 
 async function check() {
   if (newerVersionReady || document.visibilityState !== 'visible') return;
@@ -48,7 +54,7 @@ export function watchForUpdates() {
  * that page opens in it. Returns true when it is swapping.
  */
 export function swapToNewerVersionIfReady(): boolean {
-  if (!newerVersionReady) return false;
+  if (!newerVersionReady || Date.now() < heldUntil) return false;
   let last = 0;
   try { last = Number(sessionStorage.getItem(LAST_SWAP_KEY)) || 0; } catch { /* no memory: swap anyway */ }
   if (Date.now() - last < RETRY_AFTER_MS) return false;

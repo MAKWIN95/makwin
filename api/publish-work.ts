@@ -36,6 +36,7 @@ const PHOTO_TYPES = ['pintura', 'fotografia'];
 const SELLABLE_TYPES = ['pintura', 'cancion'];
 const MAX_EXTRA_IMAGES = 9;
 const CHECK_GIVEN_UP_MS = 3 * 60 * 1000;
+const SAME_WORK_MS = 15 * 60 * 1000;
 
 function cleanText(value: unknown, max: number): string {
   return String(value ?? '').trim().slice(0, max);
@@ -179,6 +180,16 @@ async function createWork(req: VercelRequest, res: VercelResponse, userId: strin
   ) {
     return res.status(400).json({ error: 'Datos no válidos' });
   }
+
+  // A phone that lost the answer sends the same work again: it gets the one already there, not a second copy.
+  const { data: recent } = await supabaseAdmin
+    .from('works')
+    .select('id, title, description, work_type, file_url')
+    .eq('user_id', userId)
+    .gte('created_at', new Date(Date.now() - SAME_WORK_MS).toISOString())
+    .limit(50);
+  const same = recent?.find((work) => work.title === title && work.description === description && work.work_type === workType && (work.file_url ?? null) === fileUrl);
+  if (same) return res.status(200).json({ id: same.id });
 
   const { data, error } = await supabaseAdmin
     .from('works')

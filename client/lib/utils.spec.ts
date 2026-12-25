@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { cn } from "./utils";
+import { initialOf, cn } from "./utils";
 
 describe("cn function", () => {
   it("should merge classes correctly", () => {
@@ -28,5 +28,15 @@ describe("cn function", () => {
     expect(cn("base", { conditional: true, "not-included": false })).toBe(
       "base conditional",
     );
+  });
+});
+
+describe('initialOf', () => {
+  it('takes a whole letter, never half of one', () => {
+    expect(initialOf(' ana ')).toBe('A');
+    expect(initialOf('🖤 Marta')).toBe('🖤');
+    expect([...initialOf('𝕯𝖆𝖗𝖐')]).toHaveLength(1);
+    expect(initialOf('  ', null, 'marta')).toBe('M');
+    expect(initialOf(null)).toBe('M');
   });
 });

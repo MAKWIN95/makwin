@@ -11,6 +11,7 @@ import { useI18n } from '@/lib/i18n';
 import { useWorks } from '@/lib/WorksContext';
 import { useStarsBackground } from '@/hooks/use-stars-background';
 import EmptyWall from '@/components/EmptyWall';
+import LoadFailed from '@/components/LoadFailed';
 import GuestActions from '@/components/GuestActions';
 import AppHead from '@/components/AppHead';
 import { Link, useNavigate } from 'react-router-dom';
@@ -31,6 +32,7 @@ export default function Following() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [showItems, setShowItems] = useState(false);
+  const [failed, setFailed] = useState(false);
   const loaderRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   // Each page of the feed is grouped on its own: what is already on screen never moves.
@@ -45,15 +47,17 @@ export default function Following() {
   const fetchFollowingFeed = useCallback(async (pageNum: number, replace = false) => {
     if (!user) return;
 
+    setFailed(false);
     if (pageNum === 0) setLoading(true);
     else setLoadingMore(true);
 
     try {
       // Get list of users being followed
-      const { data: following } = await supabase
+      const { data: following, error: followingError } = await supabase
         .from('follows')
         .select('following_id')
         .eq('follower_id', user.id);
+      if (followingError) throw followingError;
 
       if (!following || following.length === 0) {
         setWorks([]);
@@ -110,11 +114,13 @@ export default function Following() {
         user.id,
         Object.fromEntries(fetched.map(work => [work.id, Number(work.like_count) || 0]))
       );
-      setWorks(prev => replace ? fetched : [...prev, ...fetched]);
+      // A work uploaded meanwhile pushes the rest along: one may come again on the next page.
+      setWorks(prev => replace ? fetched : [...prev, ...fetched.filter(w => !prev.some(p => p.id === w.id))]);
       setHasMore(fetched.length === PAGE_SIZE);
       setPage(pageNum);
     } catch (err) {
       console.error('[Following] fetch error:', err);
+      setFailed(true);
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -130,7 +136,7 @@ export default function Following() {
   useEffect(() => {
     const observer = new IntersectionObserver(
       entries => {
-        if (entries[0].isIntersecting && hasMore && !loading && !loadingMore) {
+        if (entries[0].isIntersecting && hasMore && !loading && !loadingMore && !failed) {
           fetchFollowingFeed(page + 1, false);
         }
       },
@@ -139,7 +145,7 @@ export default function Following() {
 
     if (loaderRef.current) observer.observe(loaderRef.current);
     return () => observer.disconnect();
-  }, [page, hasMore, loading, loadingMore, fetchFollowingFeed]);
+  }, [page, hasMore, loading, loadingMore, failed, fetchFollowingFeed]);
 
   return (
     <div className="min-h-screen bg-[hsl(var(--background))]">
@@ -177,7 +183,7 @@ export default function Following() {
           </div>
         )}
 
-        {!loading && works.length === 0 && (
+        {!loading && !failed && works.length === 0 && (
           <div className="page-empty">
             <Heart className="w-10 h-10 text-[hsl(var(--muted-foreground))] mx-auto mb-3" />
             <p className="text-[hsl(var(--muted-foreground))] text-sm mb-4">
@@ -203,6 +209,10 @@ export default function Following() {
           <div className="flex justify-center py-8">
             <Loader2 className="w-6 h-6 animate-spin text-[hsl(var(--muted-foreground))]" />
           </div>
+        )}
+
+        {!guest && failed && (
+          <LoadFailed es={currentLang === 'es'} onRetry={() => void fetchFollowingFeed(works.length ? page + 1 : 0, !works.length)} />
         )}
 
         <div ref={loaderRef} className="h-4" />

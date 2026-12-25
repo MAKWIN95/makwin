@@ -1,3 +1,4 @@
+import { initialOf } from '@/lib/utils';
 import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { supabase, Profile } from '@/lib/supabase';
@@ -7,6 +8,7 @@ import { useI18n } from '@/lib/i18n';
 import { Link } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import LoadFailed from '@/components/LoadFailed';
 
 interface FollowersModalProps {
   isOpen: boolean;
@@ -23,6 +25,8 @@ export default function FollowersModal({ isOpen, onClose, userId, type, userName
   const es = language === 'es';
   const [users, setUsers] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
   const [followingMap, setFollowingMap] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -30,12 +34,14 @@ export default function FollowersModal({ isOpen, onClose, userId, type, userName
 
     const loadUsers = async () => {
       setLoading(true);
+      setFailed(false);
       try {
         if (type === 'followers') {
-          const { data } = await supabase
+          const { data, error } = await supabase
             .from('follows')
             .select('follower_id, follower:profiles!follower_id(id, username, display_name, avatar_url)')
             .eq('following_id', userId);
+          if (error) throw error;
 
           if (data) {
             const profiles = data
@@ -45,10 +51,11 @@ export default function FollowersModal({ isOpen, onClose, userId, type, userName
             setUsers(profiles);
           }
         } else {
-          const { data } = await supabase
+          const { data, error } = await supabase
             .from('follows')
             .select('following_id, following:profiles!following_id(id, username, display_name, avatar_url)')
             .eq('follower_id', userId);
+          if (error) throw error;
 
           if (data) {
             const profiles = data
@@ -71,13 +78,16 @@ export default function FollowersModal({ isOpen, onClose, userId, type, userName
             setFollowingMap(map);
           }
         }
+      } catch (err) {
+        console.error('[FollowersModal] Could not load:', err);
+        setFailed(true);
       } finally {
         setLoading(false);
       }
     };
 
     loadUsers();
-  }, [isOpen, userId, type, user?.id]);
+  }, [isOpen, userId, type, user?.id, tries]);
 
   const handleFollow = async (targetUserId: string, isFollowing: boolean) => {
     if (!user) return;
@@ -107,6 +117,8 @@ export default function FollowersModal({ isOpen, onClose, userId, type, userName
           <div className="flex items-center justify-center py-8">
             <Loader2 className="w-6 h-6 animate-spin text-[hsl(var(--muted-foreground))]" />
           </div>
+        ) : failed ? (
+          <LoadFailed es={es} what={es ? 'La lista no ha llegado. Suele ser la conexión.' : 'The list did not arrive. It is usually the connection.'} onRetry={() => setTries((n) => n + 1)} />
         ) : users.length === 0 ? (
           <div className="text-center py-8 text-[hsl(var(--muted-foreground))] text-sm">
             {type === 'followers'
@@ -123,7 +135,7 @@ export default function FollowersModal({ isOpen, onClose, userId, type, userName
                       <img src={profile.avatar_url} referrerPolicy="no-referrer" alt={profile.username} className="w-full h-full object-cover" />
                     ) : (
                       <span className="flex items-center justify-center w-full h-full text-xs font-medium">
-                        {(profile.display_name || profile.username)?.charAt(0).toUpperCase()}
+                        {initialOf(profile.display_name, profile.username)}
                       </span>
                     )}
                   </div>

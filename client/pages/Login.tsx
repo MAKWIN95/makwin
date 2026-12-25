@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useI18n } from '@/lib/i18n';
 import { captchaToken } from '@/lib/captcha';
 import { supabase } from '@/lib/supabase';
 import { getAuthErrorMessage } from '@/lib/authErrors';
+import { safeReturn, takeReturn } from '@/lib/return-to';
 import GoogleSignInButton from '@/components/GoogleSignInButton';
 
 type Mode = 'login' | 'forgot';
@@ -15,7 +16,16 @@ export default function Login() {
   const navigate = useNavigate();
 
   // Someone who came from a page they were looking at goes back to it.
-  const returnTo = (useLocation().state as { returnTo?: string } | null)?.returnTo ?? '/galeria';
+  // From the confirmation email there is no such memory in the tab, only in the device.
+  const asked = safeReturn((useLocation().state as { returnTo?: string } | null)?.returnTo);
+  // Both the form and the open session ask for it: only the first one counts.
+  const goneBack = useRef(false);
+  const goBack = (replace = false) => {
+    if (goneBack.current) return;
+    goneBack.current = true;
+    const kept = takeReturn();
+    navigate(asked ?? kept ?? '/galeria', { replace });
+  };
 
   const [mode, setMode] = useState<Mode>('login');
   const [email, setEmail] = useState('');
@@ -31,8 +41,9 @@ export default function Login() {
   // Email confirmation links land here with a fresh session; a signed-in user
   // has nothing to do on the login form.
   useEffect(() => {
-    if (!authLoading && user) navigate(returnTo, { replace: true });
-  }, [authLoading, user, navigate, returnTo]);
+    if (!authLoading && user) goBack(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, user]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,7 +76,7 @@ export default function Login() {
         setError(getAuthErrorMessage(error, language));
       }
     } else {
-      navigate(returnTo);
+      goBack();
     }
   };
 
@@ -216,7 +227,7 @@ export default function Login() {
 
               <p className="text-center text-xs text-[hsl(var(--muted-foreground))] mt-6">
                 {es ? '¿No tienes cuenta?' : "Don't have an account?"}{' '}
-                <Link to="/registro" className="tap-area text-[hsl(var(--foreground))] underline underline-offset-2">
+                <Link to="/registro" state={asked ? { returnTo: asked } : undefined} className="tap-area text-[hsl(var(--foreground))] underline underline-offset-2">
                   {es ? 'Registrarse' : 'Sign up'}
                 </Link>
               </p>

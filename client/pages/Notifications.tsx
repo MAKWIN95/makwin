@@ -1,3 +1,4 @@
+import { initialOf } from '@/lib/utils';
 import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, CheckCircle2, ChevronDown, Heart, Loader2, UserPlus } from 'lucide-react';
@@ -233,7 +234,7 @@ function Row({ item, index, es, language }: { item: AppNotification; index: numb
           <span className="notif-face">
             {actor.avatar_url
               ? <img src={actor.avatar_url} referrerPolicy="no-referrer" alt="" loading="lazy" decoding="async" />
-              : <span>{(actor.display_name || actor.username).charAt(0).toUpperCase()}</span>}
+              : <span>{initialOf(actor.display_name, actor.username)}</span>}
             <span className={`notif-badge ${warm ? 'notif-badge-warm' : ''}`}><Icon /></span>
           </span>
         ) : (

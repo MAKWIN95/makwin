@@ -27,13 +27,14 @@ function toJpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob | null
 
 // Throws only when the browser cannot open the file at all.
 export async function prepareImage(file: File): Promise<File> {
-  // Only iPhones' own format needs converting however small it is: other browsers cannot show it.
   const isHeic = /image\/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
-  if (!isHeic && file.size <= LEAVE_AS_IS_BYTES) return file;
+  // Anything not every browser shows (TIFF, SVG, BMP…) becomes a JPEG too, or the storage would refuse it.
+  const convert = isHeic || !/^image\/(jpeg|png|webp|avif)$/i.test(file.type);
+  if (!convert && file.size <= LEAVE_AS_IS_BYTES) return file;
 
   const image = await readImage(file);
   const longest = Math.max(image.naturalWidth, image.naturalHeight);
-  if (!isHeic && longest <= MAX_SIDE && file.size <= MAX_BYTES) return file;
+  if (!convert && longest <= MAX_SIDE && file.size <= MAX_BYTES) return file;
 
   const scale = Math.min(1, MAX_SIDE / longest);
   const canvas = document.createElement('canvas');

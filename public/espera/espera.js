@@ -603,6 +603,14 @@
     var gover = acc.querySelector('.acc-google-over');
     var GOOGLE_BACK = 'makwin-espera-google';
 
+    // The little browser inside TikTok, Instagram… Google refuses to sign anyone in from there, so the
+    // first tap says what does work instead of leading to Google's error page. The same list as
+    // client/lib/in-app-browser.ts.
+    var APPS = [[/musical_ly|BytedanceWebview|trill_|TikTok/i, 'TikTok'], [/Instagram/i, 'Instagram'], [/FBAN|FBAV|FB_IAB|Messenger/i, 'Facebook'], [/Barcelona/, 'Threads'], [/Snapchat/i, 'Snapchat'], [/Pinterest/i, 'Pinterest'], [/LinkedInApp/i, 'LinkedIn'], [/Twitter/i, 'X'], [/; wv\)/, 'esta aplicación']];
+    var insideApp = '';
+    for (var ap = 0; ap < APPS.length && !insideApp; ap++) if (APPS[ap][0].test(navigator.userAgent)) insideApp = APPS[ap][1];
+    var toldGoogle = false;
+
     function googleRedirect() {
       if (working) return;
       working = true;
@@ -613,7 +621,15 @@
       var back = location.origin + '/galeria?makwin_oauth=google';
       location.href = SB_URL + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(back);
     }
-    gbtn.addEventListener('click', function () { if (!gbox.classList.contains('ready')) googleRedirect(); });
+    gbtn.addEventListener('click', function () {
+      if (gbox.classList.contains('ready')) return;
+      if (insideApp && !toldGoogle) {
+        toldGoogle = true;
+        tell('Google no deja entrar desde ' + insideApp + '. Usa tu correo aquí mismo, o abre esta página en tu navegador (menú ··· y «Abrir en el navegador»).');
+        return;
+      }
+      googleRedirect();
+    });
 
     function hex(bytes) {
       return Array.prototype.map.call(bytes, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
@@ -653,7 +669,7 @@
         .catch(function () { working = false; googleRedirect(); });
     }
     function mountGoogle() {
-      if (GOOGLE_ORIGINS.indexOf(location.origin) === -1 || !window.crypto || !crypto.subtle) return;
+      if (insideApp || GOOGLE_ORIGINS.indexOf(location.origin) === -1 || !window.crypto || !crypto.subtle) return;
       Promise.all([loadGoogle(), makeNonce()]).then(function (got) {
         var g = got[0];
         var nonce = got[1];

@@ -1,3 +1,4 @@
+import { initialOf } from '@/lib/utils';
 import { useCallback, useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase, Profile, Work } from '@/lib/supabase';
@@ -14,6 +15,7 @@ import Footer from '@/components/Footer';
 import WorkCard from '@/components/WorkCard';
 import AuthModal from '@/components/AuthModal';
 import EmptyWall from '@/components/EmptyWall';
+import LoadFailed from '@/components/LoadFailed';
 import MasonryGrid, { type MasonryColumns } from '@/components/MasonryGrid';
 import WorkChips, { type WorksChoice } from '@/components/WorkChips';
 import ProfileGlow, { type ProfileGlowHandle } from '@/components/ProfileGlow';
@@ -59,7 +61,8 @@ const CHECK_POLL_MS = 2500;
 const CHECK_GIVEN_UP_MS = 3 * 60 * 1000;
 
 export default function UserProfile() {
-  const { username } = useParams<{ username: string }>();
+  // Written by hand or copied from elsewhere: /u/Marta and /u/@marta are @marta too.
+  const username = useParams<{ username: string }>().username?.trim().replace(/^@/, '').toLowerCase();
   const { user, profile: myProfile, updateProfile, refreshProfile, patchProfile } = useAuth();
   const { isFollowing: isFollowingUser, setFollowing } = useFollow();
   const { language, t } = useI18n();
@@ -74,6 +77,7 @@ export default function UserProfile() {
   const [profile, setProfile] = useState<Profile | null>(kept?.profile ?? null);
   const [works, setWorks] = useState<Work[]>(kept?.works ?? []);
   const [loading, setLoading] = useState(!kept);
+  const [failed, setFailed] = useState(false);
   usePageTitle(profile?.username ? (profile.display_name ? `${profile.display_name} (@${profile.username})` : `@${profile.username}`) : null);
   // In the address, so coming back from a work finds the same view.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -81,6 +85,8 @@ export default function UserProfile() {
   const [followerCount, setFollowerCount] = useState(kept?.followers ?? 0);
   const [followingCount, setFollowingCount] = useState(kept?.following ?? 0);
   const [editing, setEditing] = useState(false);
+  const editingRef = useRef(false);
+  editingRef.current = editing;
   const [menuOpen, setMenuOpen] = useState(false);
   const [bioOpen, setBioOpen] = useState(false);
   const { isDark, toggleTheme } = useTheme();
@@ -106,8 +112,8 @@ export default function UserProfile() {
   // Validate URLs don't contain banned content
   const validateURL = (url: string): boolean => {
     if (!url) return true;
-    const bannedKeywords = ['gore', 'porn', '+18', '18+', 'xxx', 'adult', 'nsfw'];
-    return !bannedKeywords.some(keyword => url.toLowerCase().includes(keyword));
+    // «gore» on its own, not inside a surname such as Goretti or Gregorena.
+    return !/porn|\+18|18\+|nsfw|(^|[^a-z])(gore|xxx|adult)([^a-z]|$)/i.test(url);
   };
 
   const setView = (value: string) => {
@@ -176,7 +182,8 @@ export default function UserProfile() {
   const shownFor = useRef<string | null>(null);
   const showSnapshot = (snap: ProfileSnapshot) => {
     setProfile(snap.profile);
-    setEditForm({
+    // Never under the fingers of whoever is writing in it.
+    if (!editingRef.current) setEditForm({
       username: snap.profile.username ?? '',
       display_name: snap.profile.display_name ?? '',
       bio: snap.profile.bio ?? '',
@@ -187,6 +194,7 @@ export default function UserProfile() {
     setWorks(snap.works);
     setFollowerCount(snap.followers);
     setFollowingCount(snap.following);
+    setFailed(false);
     setLoading(false);
   };
   const loadProfile = async (silent = false) => {
@@ -204,11 +212,11 @@ export default function UserProfile() {
       snap = await fetchProfile(username, user?.id, own);
     } catch (error) {
       console.error('[UserProfile] Could not load:', error);
-      if (load === latestLoad.current && !kept && !alreadyShown) setLoading(false);
+      if (load === latestLoad.current) { setFailed(true); setLoading(false); }
       return;
     }
     if (load !== latestLoad.current) return;
-    if (!snap) { setProfile(null); setLoading(false); return; }
+    if (!snap) { setProfile(null); setFailed(false); setLoading(false); return; }
     showSnapshot(snap);
   };
 
@@ -402,7 +410,9 @@ export default function UserProfile() {
       <Header hideSearch />
       <div className="flex-1 flex items-center justify-center text-center px-4">
         <div>
-          <p className="text-[hsl(var(--foreground))] mb-4">{es ? 'Usuario no encontrado' : 'User not found'}</p>
+          {failed
+            ? <LoadFailed es={es} what={es ? 'Este perfil no ha llegado. Suele ser la conexión.' : 'This profile did not arrive. It is usually the connection.'} onRetry={() => { setLoading(true); void loadProfile(); }} />
+            : <p className="text-[hsl(var(--foreground))] mb-4">{es ? 'Usuario no encontrado' : 'User not found'}</p>}
           <Link to="/galeria" className="tap-area text-sm underline text-[hsl(var(--muted-foreground))]">← {es ? 'Volver a la galería' : 'Back to the gallery'}</Link>
         </div>
       </div>
@@ -410,14 +420,14 @@ export default function UserProfile() {
     </div>
   );
 
-  const name = profile.display_name ?? profile.username;
+  const name = profile.display_name || profile.username;
   const goBack = () => {
     if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
     else navigate('/', { replace: true });
   };
   const face = profile.avatar_url
     ? <img src={profile.avatar_url} referrerPolicy="no-referrer" alt={name} />
-    : <span>{name.charAt(0).toUpperCase()}</span>;
+    : <span>{initialOf(name)}</span>;
 
   return (
     <div className="min-h-screen bg-[hsl(var(--background))] relative overflow-x-clip">
@@ -556,7 +566,7 @@ export default function UserProfile() {
       <AuthModal
         isOpen={askAccount}
         onClose={() => setAskAccount(false)}
-        title={es ? `Inicia sesión para seguir a ${profile.display_name ?? profile.username}` : `Sign in to follow ${profile.display_name ?? profile.username}`}
+        title={es ? `Inicia sesión para seguir a ${profile.display_name || profile.username}` : `Sign in to follow ${profile.display_name || profile.username}`}
         description={es ? 'Verás sus obras nuevas en tu página de siguiendo.' : 'You will see their new works on your following page.'}
         returnTo={`/u/${profile.username}`}
       />
@@ -622,7 +632,7 @@ export default function UserProfile() {
       {avatarFile && profile && (
         <AvatarCropModal
           file={avatarFile}
-          name={profile.display_name ?? profile.username}
+          name={profile.display_name || profile.username}
           username={profile.username}
           accept={acceptAvatar}
           onSave={saveAvatar}

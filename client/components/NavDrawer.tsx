@@ -1,3 +1,4 @@
+import { initialOf } from '@/lib/utils';
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { House, Heart, SquarePlus, Bookmark, Bell, User, Briefcase, Settings, Shield, LogIn, LogOut, UserPlus, X } from 'lucide-react';
@@ -129,7 +130,7 @@ export default function NavDrawer() {
             <span className="nav-drawer-avatar">
               {profile.avatar_url
                 ? <img src={profile.avatar_url} referrerPolicy="no-referrer" alt="" />
-                : <span>{(profile.display_name ?? profile.username ?? 'U').charAt(0).toUpperCase()}</span>}
+                : <span>{initialOf(profile.display_name, profile.username)}</span>}
             </span>
             <span className="min-w-0">
               <span className="block text-[15px] font-semibold truncate">{profile.display_name}</span>

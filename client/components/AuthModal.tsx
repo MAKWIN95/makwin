@@ -3,14 +3,17 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
+import { rememberReturn } from '@/lib/return-to';
 
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
   title?: string;
   description?: string;
-  /** Where to come back to after signing in. */
+  /** Where to come back to after signing in; without it, this same page. */
   returnTo?: string;
+  /** Right before going to sign in or make an account. */
+  onLeave?: () => void;
 }
 
 export default function AuthModal({ 
@@ -19,6 +22,7 @@ export default function AuthModal({
   title,
   description,
   returnTo,
+  onLeave,
 }: AuthModalProps) {
   const navigate = useNavigate();
   const { language: currentLang } = useI18n();
@@ -28,14 +32,20 @@ export default function AuthModal({
 
   if (!isOpen) return null;
 
+  const back = returnTo ?? window.location.pathname + window.location.search;
+
   const handleLogin = () => {
+    onLeave?.();
     onClose();
-    navigate('/login', returnTo ? { state: { returnTo } } : undefined);
+    rememberReturn(back);
+    navigate('/login', { state: { returnTo: back } });
   };
 
   const handleRegister = () => {
+    onLeave?.();
     onClose();
-    navigate('/registro');
+    rememberReturn(back);
+    navigate('/registro', { state: { returnTo: back } });
   };
 
   // Rendered on <body>: opened from inside work cards, whose stacking and hover

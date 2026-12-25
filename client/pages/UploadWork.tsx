@@ -6,7 +6,7 @@ import { prepareImage, readImage } from '@/lib/compress-image';
 import { DEFAULT_FRAME, framePhoto, frameRatio, needsFraming, NO_EDIT, type FrameStyle, type PhotoEdit } from '@/lib/frame-photo';
 import { DEFAULT_POEM_FONT, loadPoemFont, poemFontStyle, POEM_FONTS } from '@/lib/poem-fonts';
 import { supabase } from '@/lib/supabase';
-import { uploadWorkFile } from '@/lib/work-storage';
+import { UploadRefused, uploadWorkFile } from '@/lib/work-storage';
 import { useAuth } from '@/lib/AuthContext';
 import { useI18n } from '@/lib/i18n';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
@@ -34,6 +34,7 @@ import { RULES_LINK, WHAT_TO_UPLOAD } from '@/lib/what-to-upload';
 import { cn, normalizeHashtags, splitHashtags } from '@/lib/utils';
 import { toast } from 'sonner';
 import { track as countEvent } from '@/lib/analytics';
+import { holdUpdates } from '@/lib/app-update';
 
 // Room for a full song in good MP3/AAC and about a minute of phone video in 1080p:
 // the free storage holds a thousand photos, so one file must not eat fifty of them.
@@ -42,6 +43,9 @@ const MAX_VIDEO_MB = 25;
 const MAX_PHOTOS = 10;
 const PARALLEL_UPLOADS = 3;
 const SELLABLE_TYPES = ['pintura', 'cancion'];
+// What the server keeps of each text. Said before publishing: a poem must never be cut in silence.
+const MAX_TEXT = 5000;
+const MAX_LYRICS = 20000;
 
 // What was picked decides the rest: photos become a carousel, one video or one
 // audio stands alone, and a poem starts from its text.
@@ -50,6 +54,13 @@ type Kind = 'photos' | 'video' | 'audio' | 'poem';
 // On a computer both are side by side.
 type Step = 'edit' | 'details';
 type Progress = { step: 'preparing' | 'uploading'; done: number; total: number } | { step: 'publishing' } | null;
+
+/** The work someone was preparing when they went to sign in: it waits here, in memory, for them to come back. */
+interface Draft {
+  kind: Kind; photos: UploadMedia[]; frame: FrameStyle; edits: Record<string, PhotoEdit>; media: UploadMedia | null; cover: UploadMedia | null;
+  workType: string; title: string; description: string; lyrics: string; tags: string[]; isForSale: boolean; price: string; poemFontId: string;
+}
+let waiting: Draft | null = null;
 
 const newMedia = (file: File): UploadMedia => ({ id: crypto.randomUUID(), file, url: URL.createObjectURL(file) });
 const extensionOf = (file: File) => file.name.split('.').pop();
@@ -77,24 +88,25 @@ export default function UploadWork() {
   const navigate = useNavigate();
   const es = language === 'es';
 
-  const [kind, setKind] = useState<Kind | null>(null);
-  const [photos, setPhotos] = useState<UploadMedia[]>([]);
+  const [draft] = useState(() => waiting);
+  const [kind, setKind] = useState<Kind | null>(draft?.kind ?? null);
+  const [photos, setPhotos] = useState<UploadMedia[]>(draft?.photos ?? []);
   const [selected, setSelected] = useState(0);
-  const [frame, setFrame] = useState<FrameStyle>(DEFAULT_FRAME);
-  const [edits, setEdits] = useState<Record<string, PhotoEdit>>({});
-  const [media, setMedia] = useState<UploadMedia | null>(null);
-  const [cover, setCover] = useState<UploadMedia | null>(null);
-  const [workType, setWorkType] = useState('');
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [lyrics, setLyrics] = useState('');
-  const [tags, setTags] = useState<string[]>([]);
+  const [frame, setFrame] = useState<FrameStyle>(draft?.frame ?? DEFAULT_FRAME);
+  const [edits, setEdits] = useState<Record<string, PhotoEdit>>(draft?.edits ?? {});
+  const [media, setMedia] = useState<UploadMedia | null>(draft?.media ?? null);
+  const [cover, setCover] = useState<UploadMedia | null>(draft?.cover ?? null);
+  const [workType, setWorkType] = useState(draft?.workType ?? '');
+  const [title, setTitle] = useState(draft?.title ?? '');
+  const [description, setDescription] = useState(draft?.description ?? '');
+  const [lyrics, setLyrics] = useState(draft?.lyrics ?? '');
+  const [tags, setTags] = useState<string[]>(draft?.tags ?? []);
   const [tagDraft, setTagDraft] = useState('');
-  const [isForSale, setIsForSale] = useState(false);
-  const [price, setPrice] = useState('');
+  const [isForSale, setIsForSale] = useState(draft?.isForSale ?? false);
+  const [price, setPrice] = useState(draft?.price ?? '');
   const [dragOver, setDragOver] = useState(false);
   const [progress, setProgress] = useState<Progress>(null);
-  const [poemFontId, setPoemFontId] = useState(DEFAULT_POEM_FONT);
+  const [poemFontId, setPoemFontId] = useState(draft?.poemFontId ?? DEFAULT_POEM_FONT);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const [step, setStep] = useState<Step>('edit');
@@ -117,7 +129,31 @@ export default function UploadWork() {
     return item;
   };
 
-  useEffect(() => () => previews.current.forEach((url) => URL.revokeObjectURL(url)), []);
+  // Going to sign in from here keeps the work in memory; leaving any other way lets it go.
+  const now = useRef<Draft | null>(null);
+  now.current = kind ? { kind, photos, frame, edits, media, cover, workType, title, description, lyrics, tags: normalizeHashtags([...tags, tagDraft]), isForSale, price, poemFontId } : null;
+  const signingIn = useRef(false);
+  useLayoutEffect(() => {
+    // Back from signing in: its pictures belong to this page again.
+    if (draft) [...draft.photos, draft.media, draft.cover].forEach((item) => item && previews.current.add(item.url));
+    waiting = null;
+    holdUpdates(0);
+    const urls = previews.current;
+    return () => {
+      if (signingIn.current && now.current) waiting = now.current;
+      else urls.forEach((url) => URL.revokeObjectURL(url));
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Closing or reloading with a work half prepared: the browser asks first. Let go of before the
+  // next page is drawn, so publishing never brings the question up.
+  useLayoutEffect(() => {
+    if (!kind) return;
+    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', ask);
+    return () => window.removeEventListener('beforeunload', ask);
+  }, [kind]);
 
   useEffect(() => {
     if (kind) window.scrollTo({ top: 0 });
@@ -316,6 +352,9 @@ export default function UploadWork() {
       if (workType === 'poema' && kind === 'poem') return { field: 'description', message: es ? 'Escribe tu poema.' : 'Write your poem.' };
       return { field: 'description', message: es ? 'Cuenta qué hay detrás de esta obra.' : 'Tell us what is behind this work.' };
     }
+    const tooLong = (name: string, max: number, length: number) => (es ? `${name} pasa de ${max.toLocaleString('es-ES')} caracteres (tiene ${length.toLocaleString('es-ES')}). Acórtalo un poco para que no se corte.` : `${name} is over ${max.toLocaleString('en-GB')} characters (it has ${length.toLocaleString('en-GB')}). Shorten it a little so it is not cut.`);
+    if (description.trim().length > MAX_TEXT) return { field: 'description', message: tooLong(kind === 'poem' ? (es ? 'Tu poema' : 'Your poem') : (es ? 'El texto' : 'The text'), MAX_TEXT, description.trim().length) };
+    if (workType === 'cancion' && lyrics.trim().length > MAX_LYRICS) return { field: 'lyrics', message: tooLong(es ? 'El texto de la letra' : 'The lyrics text', MAX_LYRICS, lyrics.trim().length) };
     if (workType === 'cancion' && !lyrics.trim()) return { field: 'lyrics', message: es ? 'Añade la letra de la canción.' : 'Add the song lyrics.' };
     if (sellable && isForSale && !(Number(price) > 0)) return { field: 'price', message: es ? 'Indica un precio mayor que cero.' : 'Enter a price above zero.' };
     return null;
@@ -413,6 +452,8 @@ export default function UploadWork() {
           language,
         }),
       });
+      if (response.status === 401) throw new UploadRefused('session');
+      if (response.status === 429) throw new UploadRefused('too_many');
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       countEvent('obra-publicada', { tipo: workType, venta: sellable && isForSale ? 'sí' : 'no' });
       const { id } = await response.json();
@@ -421,6 +462,12 @@ export default function UploadWork() {
     } catch (err: any) {
       console.error('[UploadWork] Could not publish:', err);
       setProgress(null);
+      if (err instanceof UploadRefused) {
+        notify(err.reason === 'session'
+          ? (es ? 'Tu sesión ha caducado, pero tu obra sigue aquí. Inicia sesión en otra pestaña y vuelve a darle a Publicar.' : 'Your session has expired, but your work is still here. Sign in on another tab and press Publish again.')
+          : (es ? 'Has publicado mucho en poco rato. Tu obra sigue aquí: prueba otra vez dentro de una hora.' : 'You have published a lot in a short time. Your work is still here: try again in an hour.'));
+        return;
+      }
       const tooBig = /exceeded|too large|payload/i.test(err?.message ?? '');
       notify(tooBig
         ? (es ? 'Algún archivo es demasiado grande.' : 'A file is too large.')
@@ -520,7 +567,7 @@ export default function UploadWork() {
               </p>
               {guest && (
                 <div className="guest-note">
-                  <p>{es ? 'Puedes mirar y probar. Para publicar una obra tienes que iniciar sesión, y lo que prepares antes no se guarda.' : 'Look around and try it. To publish a work you need to sign in, and what you prepare before that is not kept.'}</p>
+                  <p>{es ? 'Puedes mirar y probar. Para publicar una obra tienes que iniciar sesión, y lo que prepares te espera si lo haces en esta misma pestaña.' : 'Look around and try it. To publish a work you need to sign in, and what you prepare waits for you if you do it in this same tab.'}</p>
                   <GuestActions />
                 </div>
               )}
@@ -843,8 +890,9 @@ export default function UploadWork() {
         isOpen={askAccount}
         onClose={() => setAskAccount(false)}
         title={es ? 'Inicia sesión para publicar' : 'Sign in to publish'}
-        description={es ? 'Tu obra no se guarda al salir de aquí: tendrás que volver a prepararla.' : 'Your work is not kept when you leave: you will have to prepare it again.'}
+        description={es ? 'Si inicias sesión ahora, tu obra te espera tal como está. Si creas la cuenta con tu correo, tendrás que volver a prepararla.' : 'If you sign in now, your work waits for you just as it is. If you make an account with your email, you will have to prepare it again.'}
         returnTo="/subir-obra"
+        onLeave={() => { signingIn.current = true; holdUpdates(20 * 60 * 1000); }}
       />
       {showRules && <WhatToUploadSheet onClose={closeRules} />}
       <Footer />

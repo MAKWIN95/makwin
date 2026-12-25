@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import Reveal from '@/components/Reveal';
 import { canAskGoogleHere, mountGoogleButton } from '@/lib/google-id';
+import { googleNotHere, inAppBrowser } from '@/lib/in-app-browser';
 
 interface Props {
   language: 'es' | 'en';
@@ -26,9 +28,13 @@ export default function GoogleSignInButton({ language, disabled, onRedirect, onT
   tokenHandler.current = onToken;
   const [ready, setReady] = useState(false);
   const es = language === 'es';
+  // Inside TikTok or Instagram Google only shows an error: the first tap says what to do instead.
+  const app = inAppBrowser();
+  const [told, setTold] = useState(false);
+  const tap = () => { if (app && !told) setTold(true); else onRedirect(); };
 
   useEffect(() => {
-    if (!canAskGoogleHere() || !wrapper.current || !overlay.current) return;
+    if (app || !canAskGoogleHere() || !wrapper.current || !overlay.current) return;
     let cancelled = false;
     const target = overlay.current;
     mountGoogleButton(target, {
@@ -51,10 +57,11 @@ export default function GoogleSignInButton({ language, disabled, onRedirect, onT
   }, [language]);
 
   return (
-    <div ref={wrapper} className="group relative w-full mb-6">
+    <div className="mb-6">
+    <div ref={wrapper} className="group relative w-full">
       <button
         type="button"
-        onClick={ready ? undefined : onRedirect}
+        onClick={ready ? undefined : tap}
         disabled={disabled}
         tabIndex={ready ? -1 : 0}
         aria-hidden={ready}
@@ -72,6 +79,12 @@ export default function GoogleSignInButton({ language, disabled, onRedirect, onT
           ready && !disabled ? 'pointer-events-auto' : 'pointer-events-none',
         )}
       />
+    </div>
+    {app && (
+      <Reveal open={told}>
+        <p role="status" className="pt-3 text-sm leading-relaxed text-[hsl(var(--foreground))]">{told && googleNotHere(app, es)}</p>
+      </Reveal>
+    )}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { initialOf } from '@/lib/utils';
 import { useParams, Link, useNavigate, useLocation, useNavigationType } from 'react-router-dom';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { supabase, Work, Profile } from '@/lib/supabase';
@@ -456,7 +457,7 @@ export default function WorkDetail() {
                       {author.avatar_url ? (
                         <img src={author.avatar_url} referrerPolicy="no-referrer" alt={author.display_name} className="w-full h-full object-cover" />
                       ) : (
-                        <span className="text-sm font-medium flex items-center justify-center w-full h-full">{author.display_name?.charAt(0)}</span>
+                        <span className="text-sm font-medium flex items-center justify-center w-full h-full">{initialOf(author.display_name, author.username)}</span>
                       )}
                     </div>
                     <div className="min-w-0">

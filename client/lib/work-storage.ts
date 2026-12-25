@@ -14,6 +14,11 @@ interface SignedUpload {
   publicUrl: string;
 }
 
+/** Why a file could not go up, when it is something to tell the person apart from «check your connection». */
+export class UploadRefused extends Error {
+  constructor(public reason: 'session' | 'too_many') { super(`upload refused: ${reason}`); }
+}
+
 type Permission = { storage: 'supabase' } | { storage: 'r2'; uploads: SignedUpload[] };
 
 async function askPermission(files: Array<{ path: string; file: Blob }>): Promise<Permission> {
@@ -23,6 +28,9 @@ async function askPermission(files: Array<{ path: string; file: Blob }>): Promis
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token ?? ''}` },
     body: JSON.stringify({ files: files.map(({ path, file }) => ({ path, type: file.type || 'application/octet-stream', size: file.size })) }),
   });
+  // These two are an answer, not a failure: another storage would refuse them just the same.
+  if (response.status === 401) throw new UploadRefused('session');
+  if (response.status === 429) throw new UploadRefused('too_many');
   if (!response.ok) throw new Error(`upload permission ${response.status}`);
   return response.json();
 }
@@ -51,6 +59,7 @@ export async function uploadWorkFile(file: File, path: string): Promise<string> 
   const files = [{ path, file }, ...(small ? [{ path: smallPathOf(path), file: small }] : [])];
   // If our server cannot be asked, the file still goes up, to Supabase.
   const permission = await askPermission(files).catch((err): Permission => {
+    if (err instanceof UploadRefused) throw err;
     console.warn('[work-storage] No upload permission, using Supabase:', err);
     return { storage: 'supabase' };
   });

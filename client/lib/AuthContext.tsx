@@ -29,6 +29,12 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
+/**
+ * Supabase says «signed in» again every time the tab comes back into view. The same person must stay
+ * the same object, or every page would load its list again and lose its place.
+ */
+export const sameUser = (now: User | null, next: User): User => (now && now.id === next.id && JSON.stringify(now) === JSON.stringify(next) ? now : next);
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -39,6 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [needsUsernameSetup, setNeedsUsernameSetup] = useState(false);
   const [onboardingUser, setOnboardingUser] = useState<User | null>(null);
   const sessionSequenceRef = useRef(0);
+  const shownUserRef = useRef<string | null>(null);
   const authEventSequenceRef = useRef(0);
   const profileRequestSequenceRef = useRef(0);
   const googleOAuthPendingKey = 'makwin-google-oauth-pending';
@@ -156,7 +163,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const setIncompleteGoogleState = useCallback((currentSession: Session, currentUser: User) => {
     setSession(currentSession);
-    setUser(currentUser);
+    setUser((now) => sameUser(now, currentUser));
     setProfile(null);
     setNeedsUsernameSetup(true);
     setOnboardingUser(currentUser);
@@ -178,6 +185,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (!session?.user) {
       if (!isLatest()) return;
+      shownUserRef.current = null;
       setSession(null);
       setUser(null);
       setProfile(null);
@@ -190,10 +198,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Auth owns authentication. Publish a valid Supabase session immediately;
     // profile hydration must never invalidate or sign out that session.
     setSession(session);
-    setUser(session.user);
+    setUser((now) => sameUser(now, session.user));
     setProfile((current) => current?.id === session.user.id ? current : null);
-    setNeedsUsernameSetup(false);
-    setOnboardingUser(null);
+    // Someone halfway through choosing their username stays there while this is asked again.
+    if (shownUserRef.current !== session.user.id) {
+      setNeedsUsernameSetup(false);
+      setOnboardingUser(null);
+    }
+    shownUserRef.current = session.user.id;
 
     try {
       const { data, error } = await supabase
@@ -217,7 +229,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         setSession(session);
-        setUser(session.user);
+        setUser((now) => sameUser(now, session.user));
         setProfile(data as Profile);
         setOnboardingUser(null);
         setNeedsUsernameSetup(false);

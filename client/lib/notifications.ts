@@ -78,7 +78,8 @@ export function useUnreadNotifications(userId: string | null | undefined, page: 
     if (forUser !== id) void refreshUnread(id);
     if (!id) return;
     const check = () => {
-      if (document.visibilityState === 'visible') void refreshUnread(id);
+      // Several headers may be alive: one of them asking is enough.
+      if (document.visibilityState === 'visible' && Date.now() - askedAt > 1000) void refreshUnread(id);
     };
     const timer = setInterval(check, CHECK_EVERY_MS);
     document.addEventListener('visibilitychange', check);

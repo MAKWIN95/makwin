@@ -79,6 +79,7 @@ export function fetchProfile(username: string, viewerId?: string | null, ownId?:
     let worksRes, fwr, fwg;
     if (ownId && ownId === viewerId) {
       const [p, w, a, b] = await Promise.all([profileQuery, worksOf(ownId, true), countFollowers(ownId), countFollowing(ownId)]);
+      if (p.error) throw p.error;
       profile = (p.data as Profile | null) ?? null;
       // The name in the address was not yours after all: ask again the normal way.
       if (profile && profile.id !== ownId) {
@@ -88,11 +89,14 @@ export function fetchProfile(username: string, viewerId?: string | null, ownId?:
       }
     } else {
       const p = await profileQuery;
+      if (p.error) throw p.error;
       profile = (p.data as Profile | null) ?? null;
       if (!profile) return null;
       [worksRes, fwr, fwg] = await Promise.all([worksOf(profile.id, profile.id === viewerId), countFollowers(profile.id), countFollowing(profile.id)]);
     }
     if (!profile) return null;
+    // «I could not ask» is not «there is nothing»: an artist with works must never look empty.
+    if (worksRes.error) throw worksRes.error;
     const snapshot: ProfileSnapshot = {
       profile,
       works: withAuthor((worksRes.data ?? []) as Work[], profile),
