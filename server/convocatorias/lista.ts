@@ -15,6 +15,8 @@ export interface Convocatoria {
   /** Only when the rules or the organiser say so; otherwise left out and shown as «mira las bases». */
   coste?: string;
   quien: string;
+  /** True when somebody living outside Spain can enter: what a visitor from America needs to know first. */
+  fuera?: boolean;
   /** What you give away, winning and not winning: the part nobody reads. */
   cedes: string;
   ia?: string;
@@ -46,19 +48,19 @@ export const CONVOCATORIAS: Convocatoria[] = [
   {
     nombre: '#lens27', organiza: 'LENS Escuela de Artes Visuales, Madrid', artes: ['fotografia'],
     que: 'Un PDF de hasta 8 MB con 15 a 20 fotos de un proyecto, un texto de 200 palabras y tu biografía en 150.', cierra: '2027-01-10', hora: '23:59', premio: 'Exposición individual en Madrid en otoño de 2027, con hasta 1.500 € para producirla', coste: 'Sin coste',
-    quien: 'Mayores de 18, de cualquier país', cedes: 'Los finalistas dejan usar sus fotos, con su nombre, para difundir la convocatoria y la exposición.',
+    fuera: true, quien: 'Mayores de 18, de cualquier país', cedes: 'Los finalistas dejan usar sus fotos, con su nombre, para difundir la convocatoria y la exposición.',
     ia: 'Te preguntan si la has usado', bases: 'https://lensescuela.es/convocatoria-fotografia-lens27/', comprobada: '2026-12-25',
   },
   {
     nombre: 'Premio Internacional de Artes Visuales IDEA, Vila d’Amer', organiza: 'IDEA Associació Cultural', artes: ['pintura', 'ilustracion', 'fotografia'],
     que: 'Una obra única de pintura, dibujo, foto, grabado, collage o técnica mixta.', cierra: '2027-01-10', premio: '3.500 € y 1.500 €', coste: 'Sin coste',
-    quien: 'Mayores de 18, de cualquier país', cedes: 'Las dos obras premiadas se quedan en la colección de quien organiza. De las demás no hemos podido leer las condiciones: míralas en las bases.',
+    fuera: true, quien: 'Mayores de 18, de cualquier país', cedes: 'Las dos obras premiadas se quedan en la colección de quien organiza. De las demás no hemos podido leer las condiciones: míralas en las bases.',
     bases: 'https://www.ideagc.com/idea-mundoarti/', comprobada: '2026-12-25',
   },
   {
     nombre: 'Premio Kreadoras', organiza: 'Kreadoras y Fundación Nadine', artes: ['pintura', 'ilustracion', 'fotografia'],
     que: 'Una obra física (pintura, dibujo, collage, ilustración, foto analógica) o de arte digital.', cierra: '2027-01-10', hora: '23:59', premio: '650 € y 150 € en material por categoría, y exposición en Madrid', coste: 'Sin coste, pero las finalistas pagan embalaje, transporte y marco',
-    quien: 'Mujeres artistas mayores de 18, de cualquier país', cedes: 'Todas las que se presentan, ganen o no, dejan usar las imágenes de su obra dos años para difundir el premio. Si se vende en la exposición, se quedan el 10 %.',
+    fuera: true, quien: 'Mujeres artistas mayores de 18, de cualquier país', cedes: 'Todas las que se presentan, ganen o no, dejan usar las imágenes de su obra dos años para difundir el premio. Si se vende en la exposición, se quedan el 10 %.',
     ia: 'Prohibida en obra física; en digital hay que decirlo', bases: 'https://premiokreadoras.com/bases/', comprobada: '2026-12-25',
   },
   {
@@ -76,19 +78,115 @@ export const CONVOCATORIAS: Convocatoria[] = [
   {
     nombre: 'Festival Panòptic, 9.ª edición', organiza: 'Festival Panòptic, Mataró', artes: ['video'],
     que: 'Un corto de ficción, animación, experimental o documental acabado después del 1 de enero de 2025.', cierra: '2027-02-14', premio: '500 € del jurado, 300 € del público y 50 € a cada corto que se proyecte',
-    quien: 'La página no pone límite de edad ni de país', cedes: 'La página no lo dice y el enlace a las bases no funcionaba: pregúntalo.',
+    fuera: true, quien: 'La página no pone límite de edad ni de país', cedes: 'La página no lo dice y el enlace a las bases no funcionaba: pregúntalo.',
     bases: 'https://festivalpanoptic.com/convocatoria-2027/', comprobada: '2026-12-25',
   },
   {
     nombre: 'Premi Ynglada-Guillot de dibujo', organiza: 'Fundació Vila Casas y Fundació Ynglada-Guillot', artes: ['ilustracion', 'pintura'],
     que: 'Un dibujo original en blanco y negro (pluma, tinta, lápiz, pincel, sepia o sanguina), de 40 × 40 a 90 × 90 cm.', abre: '2027-02-15', cierra: '2027-02-28', premio: '5.000 € y hasta tres menciones',
-    quien: 'Mayores de 18, de cualquier país', cedes: 'El dibujo premiado se queda para el museo de la academia de Bellas Artes de Barcelona. Los demás hay que recogerlos antes del 31 de julio.',
+    fuera: true, quien: 'Mayores de 18, de cualquier país', cedes: 'El dibujo premiado se queda para el museo de la academia de Bellas Artes de Barcelona. Los demás hay que recogerlos antes del 31 de julio.',
     ojo: 'No puede haberse presentado antes a otro concurso o exposición.', bases: 'https://www.fundaciovilacasas.com/ca/bases-premi-ynglada-guillot', comprobada: '2026-12-25',
   },
   {
     nombre: 'Officine Social Movie', organiza: 'Officine Social Movie, Arezzo (Italia)', artes: ['video'],
     que: 'Un corto de 3 a 18 minutos sobre solidaridad, inclusión o derechos, hecho desde 2022. Con subtítulos en inglés.', cierra: '2027-04-10', premio: '500 € al mejor corto y varios de 100 y 200 €', coste: '5 €',
-    quien: 'La página no pone límite de país; en los cortos de institutos, desde 16 años', cedes: 'Todos los que se presentan firman que el festival puede usar el material para difundirse.',
+    fuera: true, quien: 'La página no pone límite de país; en los cortos de institutos, desde 16 años', cedes: 'Todos los que se presentan firman que el festival puede usar el material para difundirse.',
     bases: 'https://www.officinesocialmovie.com/bando/', comprobada: '2026-12-25',
+  },
+  {
+    nombre: 'XXVII Premio Andrés García Madrid', organiza: 'Fundación Sindical Ateneo 1º de Mayo', artes: ['poesia'],
+    que: 'Un poema, o varios de una misma serie, de 14 a 70 versos en total. En castellano y con seudónimo.', cierra: '2027-01-18', hora: '23:59', premio: '500 €, 350 € y 200 €',
+    fuera: true, quien: 'Mayores de 18, de cualquier país. No hace falta ir a recogerlo', cedes: 'Los tres premiados se pueden publicar en las revistas de la fundación y de CCOO. Los demás se guardan en su archivo, y te escribirían antes de publicar el tuyo.',
+    ia: 'Prohibida', ojo: 'Tiene que ser inédito también en internet, y sin premios anteriores.',
+    bases: 'https://www.escritores.org/concursos/Bases%20XXVII%20AGM%202027%20-%2021%20octubre.pdf', comprobada: '2026-12-25',
+  },
+  {
+    nombre: 'Premio Hermanos Argensola 2027', organiza: 'Ayuntamiento de Barbastro', artes: ['poesia'],
+    que: 'Un libro de poemas inédito de 300 versos o más, en castellano.', cierra: '2027-01-18', premio: '10.000 € y la publicación del libro',
+    fuera: true, quien: 'Mayores de 18, de cualquier país, que no se presenten también a su premio de novela', cedes: 'Si ganas, no cobras derechos de autor por la primera edición: van dentro del premio. Los libros que no ganan se destruyen.',
+    ia: 'Prohibida: basta la sospecha para quedar fuera', ojo: 'Si ganas tienes que estar al día con Hacienda y la Seguridad Social.',
+    bases: 'https://www.infosubvenciones.es/bdnstrans/api/convocatorias/documentos?idDocumento=1573596', comprobada: '2026-12-25',
+  },
+  {
+    nombre: 'Convocatoria artística de la Fira Mediterrània', organiza: 'Fira Mediterrània de Manresa', artes: ['musica'],
+    que: 'Un concierto o espectáculo que parta de la música tradicional o popular, aunque la lleve a otro sitio.', cierra: '2027-01-19', hora: '24:00', premio: 'Actuar en la feria, del 14 al 17 de octubre, con un pago que se acuerda a partir de lo que pidas',
+    fuera: true, quien: 'Artistas y grupos de cualquier país', cedes: 'Pueden usar las fotos y los vídeos que hagan de tu actuación para promocionarse.',
+    ojo: 'El alojamiento, en habitación compartida, solo es para quien vive fuera de Cataluña o actúa varios días.',
+    bases: 'https://firamediterrania.cat/professionals/convocatoria-artistica-2027', comprobada: '2026-12-25',
+  },
+  {
+    nombre: 'Residencias Eufònic y Lo Pati', organiza: 'Eufònic y Lo Pati, Amposta', artes: ['musica', 'video'],
+    que: 'Un proyecto de arte sonoro, música, vídeo o arte digital sobre el Delta del Ebro. Un PDF con la idea en tres páginas como mucho.', cierra: '2027-01-25', premio: '1.050 € de honorarios, de 10 a 15 días de alojamiento, hasta 375 € de comida y hasta 200 € de viaje. Eligen dos proyectos',
+    quien: 'Artistas que vivan en España', cedes: 'Los derechos siguen siendo tuyos. Pueden enseñar imágenes y fragmentos, con tu nombre.',
+    ojo: 'Hay que presentar el resultado en el festival, del 15 al 18 de julio, y moverse por la zona por tu cuenta.',
+    bases: 'https://eufonic.net/wp-content/uploads/ES_bases_residencies_eufonic_lo_pati_2027.pdf', comprobada: '2026-12-25',
+  },
+  {
+    nombre: 'XVII Premio Hermanos Machado', organiza: 'Instituto de la Cultura y las Artes de Sevilla y Fundación José Manuel Lara', artes: ['poesia'],
+    que: 'Un libro de poemas inédito, de tema y extensión libres, en español. Se manda por correo electrónico.', cierra: '2027-01-31', premio: '4.000 €, publicación en la colección Vandalia y 25 ejemplares',
+    fuera: true, quien: 'Mayores de 18 con nacionalidad de un país de América Latina de lengua española o portuguesa, España, Portugal o Andorra, vivan donde vivan', cedes: 'Si ganas, la Fundación José Manuel Lara lleva los derechos del libro y decide las condiciones del contrato. Lo que no gana se destruye.',
+    ojo: 'No puede estar a la vez en otro concurso. Hay que rellenar y firmar una solicitud.',
+    bases: 'https://icas.sevilla.org/ficheros/bases-premio-hermanos-machado-2027.pdf', comprobada: '2026-12-25',
+  },
+  {
+    nombre: 'Galería Olivier Debré, programación 2027', organiza: 'Alianza Francesa de Medellín (Colombia)', artes: ['pintura', 'ilustracion', 'fotografia', 'escultura'],
+    que: 'Una propuesta de exposición, individual o en grupo, de cualquier arte visual.', cierra: '2027-02-10', premio: 'La galería durante un mes, ayuda para montar y difusión. La página no habla de dinero',
+    fuera: true, quien: 'Artistas de Colombia, de América Latina o de países de habla francesa, con o sin trayectoria', cedes: 'La página no lo dice: pregúntalo antes de mandar la propuesta.',
+    ojo: 'Cierra a las 23:59 de Colombia. Se puede visitar la sala el 20 de enero a las 17:00 y el 28 a las 12:30.',
+    bases: 'https://medellin.alianzafrancesa.edu.co/artes_visuales_2027/', comprobada: '2026-12-25',
+  },
+  {
+    nombre: 'VII Premio Antonio Ródenas', organiza: 'Fundación Antonio Ródenas García-Nieto', artes: ['poesia'],
+    que: 'Un libro de poemas inédito de 500 a 1.000 versos, en castellano. Dos archivos por correo electrónico: la obra sin tu nombre y tus datos.', cierra: '2027-02-12', hora: '23:59', premio: '6.000 €, publicación en Pre-Textos y 25 ejemplares',
+    fuera: true, quien: 'Mayores de edad de cualquier país', cedes: 'La editorial publica y vende el libro que gane. Las bases no explican los derechos: pídelo por escrito si ganas.',
+    ojo: 'Descartan las obras con faltas de ortografía. Quien gana tiene que ir a la presentación.',
+    bases: 'https://www.fundacionantoniorodenas.com/upload/premio/p_far_27.pdf', comprobada: '2026-12-25',
+  },
+  {
+    nombre: 'XXVI Certamen de Poesía Joven Martín García Ramos', organiza: 'Ayuntamiento de Albox y Fundación Martín García Ramos', artes: ['poesia'],
+    que: 'Un libro de poemas inédito de 700 a 1.000 versos, en español, por la web de MundoArti.', cierra: '2027-02-12', hora: '23:59', premio: '6.000 € y la publicación del libro',
+    fuera: true, quien: 'Hasta 29 años, de cualquier país', cedes: 'Nada por ganar: los derechos se acuerdan aparte entre tú y la editorial, si quieres.',
+    ojo: 'Hay que ir a recogerlo el 17 de abril, salvo que vivas en otro continente.',
+    bases: 'https://www.infosubvenciones.es/bdnstrans/GE/es/convocatoria/936461/document/1540237', comprobada: '2026-12-25',
+  },
+  {
+    nombre: 'IX Concurso de Poesía Lugar Común', organiza: 'Lugar Común, Miami', artes: ['poesia'],
+    que: 'Un libro de poemas inédito de 48 a 80 páginas, en español. Puedes mandar dos.', cierra: '2027-02-23', premio: '1.500 US$ y el libro traducido al inglés y al italiano, en dos ediciones', coste: 'Sin coste',
+    fuera: true, quien: 'Cualquier edad y país, si no has publicado más de dos libros de poesía', cedes: 'Las bases no dicen qué pasa con los derechos del libro que gana. Pregúntalo antes.',
+    bases: 'https://www.escritores.org/concursos/BASES%20-%20IX%20Concurso%20Anual%20de%20Poes%C3%ADa%20Lugar%20Comun.docx.pdf', comprobada: '2026-12-25',
+  },
+  {
+    nombre: 'XXVII Premio Paul Beckett', organiza: 'Fundación Valparaíso', artes: ['poesia'],
+    que: 'Un libro de poemas inédito de 500 a 700 versos, en castellano.', cierra: '2027-02-26', hora: '23:59', premio: '1.000 €, publicación en Pre-Textos y 10 ejemplares',
+    fuera: true, quien: 'Autores de cualquier país', cedes: 'Los 1.000 € pagan tus derechos de la primera edición, de 500 libros. Los que no ganan se destruyen.',
+    ia: 'Prohibida, y lo comprueban', ojo: 'Quien gana se compromete a ir a la entrega, en Madrid, en julio.',
+    bases: 'https://www.escritores.org/recursos-para-escritores/42394-xxvii-premio-paul-beckett-de-poesia', comprobada: '2026-12-25',
+  },
+  {
+    nombre: 'BOmm Connect 2027', organiza: 'Bogotá Music Market, Cámara de Comercio de Bogotá', artes: ['musica'],
+    que: 'Tu proyecto musical, con música publicada, un vídeo en directo y tres conciertos que se puedan comprobar.', cierra: '2027-02-28', premio: 'Entrada para dos al mercado, del 7 al 10 de septiembre, reuniones con programadores y sellos, y opción a tocar', coste: 'Sin coste, pero el viaje, el hotel y las comidas los pagas tú',
+    fuera: true, quien: 'Solistas y grupos de cualquier país, con dos años de recorrido y todos mayores de 18. También representantes', cedes: 'Con solo apuntarte les das permiso para usar tus canciones, fotos y vídeos cinco años y en todo el mundo, pero solo para promocionar el mercado.',
+    bases: 'https://www.bogotamusicmarket.com/convocatoria', comprobada: '2026-12-25',
+  },
+  {
+    nombre: 'Sonora Las Palmas de Gran Canaria', organiza: 'Festival Sonora', artes: ['musica'],
+    que: 'Tres canciones propias, de cualquier estilo. Nada de versiones.', cierra: '2027-02-28', premio: '6.000 €, 3.000 € y 1.500 € para grabar o promocionar un disco, y 500 € a cada finalista',
+    quien: 'Bandas y solistas que vivan en Canarias', cedes: 'Todos los que se apuntan dejan usar sus canciones para promocionar el concurso. De la final se quedan los derechos de la grabación.',
+    ojo: 'El dinero no se da en mano: paga un proyecto que ellos tienen que aprobar.',
+    bases: 'https://www.festivalsonora.com/bases-legales-2027/', comprobada: '2026-12-25',
+  },
+  {
+    nombre: 'Bienal de Cartel BICeBé', organiza: 'BICeBé, Bienal de Diseño y Cartel Bolivia', artes: ['ilustracion', 'fotografia', 'video'],
+    que: 'Hasta 10 carteles impresos y 2 animados, publicados desde abril de 2025 o inéditos. Se mandan por internet.', cierra: '2027-04-02', premio: 'Diploma a los tres primeros de cada categoría y exposición en Bolivia en noviembre. No hay dinero', coste: 'Sin coste, y los carteles los imprimen ellos',
+    fuera: true, quien: 'Diseñadores, artistas y fotógrafos de cualquier país. Hay una categoría para estudiantes de 18 a 25', cedes: 'Los carteles se quedan en su archivo, pero los derechos siguen siendo tuyos.',
+    ia: 'Prohibida: te pueden pedir los bocetos', ojo: 'Cierra a las 23:59 de Bolivia.',
+    bases: 'https://bicebebolivia.com/wp-content/uploads/2026/12/POSTER_CALL_BICeBe2027.pdf', comprobada: '2026-12-25',
+  },
+  {
+    nombre: 'Premio SUR de Fotolibro', organiza: 'ArtexArte, Buenos Aires', artes: ['fotografia'],
+    que: 'Un fotolibro publicado entre enero de 2026 y abril de 2027, con 50 ejemplares o más. No valen maquetas.', abre: '2027-02-01', cierra: '2027-04-10', premio: '2.000 US$ y 1.000 US$, y exposición en Buenos Aires en mayo',
+    fuera: true, quien: 'Mayores de 18 de cualquier país. También editoriales y libros que te has publicado tú', cedes: 'El ejemplar que mandas no vuelve: se queda en su biblioteca. Pueden usar imágenes del libro para difundir el premio, sin venderlas.',
+    ojo: 'No basta con apuntarse: el libro tiene que salir por correo antes del 12 de abril y llegar antes del 23.',
+    bases: 'https://artexarte.com.ar/premio-sur-artexarte-fotolibro-2027/', comprobada: '2026-12-25',
   },
 ];

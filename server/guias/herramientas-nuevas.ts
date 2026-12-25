@@ -102,6 +102,7 @@ export const HERRAMIENTAS_NUEVAS: Record<string, string> = {
 /** What each tool loads, in order. */
 const NECESITA: Record<string, string[]> = {
   dibujo: ['comun', 'cobrar'], video: ['comun', 'cobrar'], mural: ['comun', 'cobrar'], lienzos: ['comun', 'lienzos'], imprimir: ['comun', 'imprimir'],
+  lugar: ['convocatorias'],
   'pt-silabas': ['comun', 'pt-silabas'], 'pt-preco': ['comun', 'pt-preco'], 'pt-grade': ['comun', 'pt-grade'],
 };
 export const ARCHIVOS_NUEVOS = ['/guias/nuevas.css', ...[...new Set(Object.values(NECESITA).flat())].map((name) => `/guias/${name}.js`)];
