@@ -28,6 +28,8 @@ const supabaseAdmin = createClient(
 
 const PENDING_REVIEW_FLAG = 'pending_review';
 const CHECKING_FLAG = 'checking';
+/** Several people reported it (api/reports.ts): editing it never puts it back, a person decides. */
+const REPORTED_FLAG = 'reported';
 const POEM_FONTS = ['clasica', 'elegante', 'moderna', 'maquina', 'manuscrita'];
 const WORK_TYPES = ['pintura', 'fotografia', 'poema', 'cancion', 'video'];
 const REQUIRES_FILE = ['pintura', 'fotografia', 'video'];
@@ -279,7 +281,8 @@ async function editWork(req: VercelRequest, res: VercelResponse, userId: string)
 
   const texts = [title, description, lyrics ?? '', hashtags.join(' ')];
   const textFlags = findBlockedTerms(texts.filter(Boolean).join('\n')).map((term) => `text:${term}`);
-  const held = textFlags.length > 0;
+  const reported = currentFlags.includes(REPORTED_FLAG);
+  const held = textFlags.length > 0 || reported;
   const checking = !held && (added.length > 0 || wasHeld);
 
   const { data: saved, error } = await supabaseAdmin
@@ -293,7 +296,7 @@ async function editWork(req: VercelRequest, res: VercelResponse, userId: string)
       ...(images !== oldImages ? { file_url: images[0], extra_images: images.slice(1) } : {}),
       ...(body.isForSale !== undefined ? { is_for_sale: isForSale, price } : {}),
       ...(body.poemFont ? { poem_font: cleanPoemFont(body.poemFont) } : {}),
-      ...(held ? { status: 'removed_policy', policy_flags: [PENDING_REVIEW_FLAG, ...textFlags] } : {}),
+      ...(held ? { status: 'removed_policy', policy_flags: [PENDING_REVIEW_FLAG, ...(reported ? [REPORTED_FLAG] : []), ...textFlags] } : {}),
       ...(checking ? { status: 'removed_policy', policy_flags: [PENDING_REVIEW_FLAG, CHECKING_FLAG] } : {}),
     })
     .eq('id', id)

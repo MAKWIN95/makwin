@@ -329,11 +329,11 @@ export default function WorkDetail() {
     : '';
 
   const authModalTitle = currentLang === 'es'
-    ? (authModalAction === 'like' ? 'Inicia sesión para dar like' : authModalAction === 'save' ? 'Inicia sesión para guardar' : authModalAction === 'report' ? 'Inicia sesión para reportar' : 'Inicia sesión para continuar')
+    ? (authModalAction === 'like' ? 'Inicia sesión para dar like' : authModalAction === 'save' ? 'Inicia sesión para guardar' : authModalAction === 'report' ? 'Inicia sesión para denunciar' : 'Inicia sesión para continuar')
     : (authModalAction === 'like' ? 'Sign in to like this work.' : authModalAction === 'save' ? 'Sign in to save works to your profile.' : authModalAction === 'report' ? 'Sign in to report a work.' : 'Sign in to continue');
 
   const authModalDescription = currentLang === 'es'
-    ? (authModalAction === 'like' ? 'Necesitas una cuenta para activar el like.' : authModalAction === 'save' ? 'Necesitas una cuenta para guardar obras en tu perfil.' : authModalAction === 'report' ? 'Necesitas una cuenta para reportar esta obra.' : 'Necesitas una cuenta para hacer esto.')
+    ? (authModalAction === 'like' ? 'Necesitas una cuenta para activar el like.' : authModalAction === 'save' ? 'Necesitas una cuenta para guardar obras en tu perfil.' : authModalAction === 'report' ? 'Necesitas una cuenta para denunciar esta obra.' : 'Necesitas una cuenta para hacer esto.')
     : (authModalAction === 'like' ? 'You need an account to like this work.' : authModalAction === 'save' ? 'You need an account to save works to your profile.' : authModalAction === 'report' ? 'You need an account to report a work.' : 'You need an account to do this.');
 
   if (loading) {
@@ -534,7 +534,7 @@ export default function WorkDetail() {
                   </button>
                 </>
               ) : (
-                <button type="button" onClick={handleReport} aria-label={es ? 'Reportar' : 'Report'} title={es ? 'Reportar' : 'Report'}>
+                <button type="button" onClick={handleReport} aria-label={es ? 'Denunciar' : 'Report'} title={es ? 'Denunciar' : 'Report'}>
                   <Flag className="w-5 h-5" />
                 </button>
               )}

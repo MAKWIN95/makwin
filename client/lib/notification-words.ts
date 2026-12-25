@@ -30,7 +30,7 @@ export function wordsFor(item: AppNotification, es: boolean): { title: string; d
     case 'work_held':
       return {
         title: es ? `«${work}» está en revisión` : `"${work}" is in review`,
-        detail: es ? 'El filtro automático ha dudado, así que la mirará una persona. Te avisamos aquí.' : 'The automatic filter was not sure, so a person will look at it. We will tell you here.',
+        detail: es ? 'Algo nos ha hecho dudar, así que la mirará una persona. Te avisamos aquí.' : 'Something made us doubt, so a person will look at it. We will tell you here.',
       };
     case 'work_approved':
       return {

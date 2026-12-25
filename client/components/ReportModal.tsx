@@ -89,7 +89,7 @@ export default function ReportModal({
       }, 2000);
     } catch (err) {
       console.error('[ReportModal] Error:', err);
-      toast.error(currentLang === 'es' ? 'No se pudo enviar el reporte. Inténtalo más tarde.' : 'The report could not be sent. Please try again later.');
+      toast.error(currentLang === 'es' ? 'No se ha podido enviar la denuncia. Inténtalo más tarde.' : 'The report could not be sent. Please try again later.');
     } finally {
       setLoading(false);
     }
@@ -99,7 +99,7 @@ export default function ReportModal({
   // This ensures it's truly fixed and not constrained by parent grid
   const modalContent = (
     <div className="glass-overlay fixed inset-0 flex items-center justify-center z-50 p-4" onClick={onClose}>
-      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={currentLang === 'es' ? 'Reportar obra' : 'Report work'} className="outline-none relative glass-panel max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain p-6" onClick={(e) => e.stopPropagation()}>
+      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={currentLang === 'es' ? 'Denunciar obra' : 'Report work'} className="outline-none relative glass-panel max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain p-6" onClick={(e) => e.stopPropagation()}>
         {/* Close button */}
         <button
           onClick={onClose}
@@ -115,12 +115,12 @@ export default function ReportModal({
             {/* Title */}
             <h3 className="text-xl font-bold text-[hsl(var(--foreground))] mb-2 flex items-center gap-2">
               <AlertCircle className="w-5 h-5 text-orange-500" />
-              {currentLang === 'es' ? 'Reportar obra' : 'Report work'}
+              {currentLang === 'es' ? 'Denunciar obra' : 'Report work'}
             </h3>
 
             <p className="text-sm text-[hsl(var(--muted-foreground))] mb-6">
               {currentLang === 'es' 
-                ? '¿Cuál es el motivo de tu reporte? Puedes marcar hasta dos.'
+                ? '¿Qué le pasa a esta obra? Puedes marcar hasta dos.'
                 : 'What is the reason for your report? You can choose up to two.'}
             </p>
 
@@ -186,7 +186,7 @@ export default function ReportModal({
                 disabled={!isFormValid || loading}
                 className="flex-1"
               >
-                {currentLang === 'es' ? 'Enviar reporte' : 'Send report'}
+                {currentLang === 'es' ? 'Enviar denuncia' : 'Send report'}
               </Button>
             </div>
           </>
@@ -198,7 +198,7 @@ export default function ReportModal({
                 <CheckCircle2 className="w-6 h-6 text-green-500" />
               </div>
               <h3 className="text-lg font-bold text-[hsl(var(--foreground))] mb-2">
-                {currentLang === 'es' ? 'Reporte enviado' : 'Report sent'}
+                {currentLang === 'es' ? 'Denuncia enviada' : 'Report sent'}
               </h3>
               <p className="text-sm text-[hsl(var(--muted-foreground))] text-center">
                 {currentLang === 'es' 

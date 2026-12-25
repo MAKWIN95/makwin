@@ -22,6 +22,8 @@ const supabaseAdmin = createClient(
 
 const PENDING_REVIEW_FLAG = 'pending_review';
 const CHECKING_FLAG = 'checking';
+// Taken out of sight by several reports: only a person may put it back, never its author by editing it.
+const REPORTED_FLAG = 'reported';
 // A check that has not finished by then was cut short, and a person has to look.
 const CHECK_GIVEN_UP_MS = 3 * 60 * 1000;
 const REVIEWED_KEPT_MS = 48 * 60 * 60 * 1000;
@@ -91,8 +93,35 @@ async function createReport(req: VercelRequest, res: VercelResponse) {
   });
   if (error) throw error;
 
+  await reviewIfTakenDown(workId);
   await alertIfBacklogReached(requestBaseUrl(req.headers));
   return res.status(200).json({ success: true });
+}
+
+/**
+ * The database hides a work when several people have reported it. Until v1.1.62 it just vanished: its
+ * author read «the team has taken it down» with nobody having looked. Now it waits in the panel with
+ * the held ones, and its author is told that a person will look at it.
+ */
+async function reviewIfTakenDown(workId: string) {
+  const { data: work } = await supabaseAdmin.from('works').select('user_id, title, status, policy_flags').eq('id', workId).maybeSingle();
+  const flags: string[] = work?.policy_flags ?? [];
+  if (!work || work.status !== 'removed_policy' || flags.includes(PENDING_REVIEW_FLAG) || !flags.length) return;
+  const { data: moved, error } = await supabaseAdmin
+    .from('works')
+    .update({ policy_flags: [PENDING_REVIEW_FLAG, REPORTED_FLAG] })
+    .eq('id', workId)
+    .eq('status', 'removed_policy')
+    .not('policy_flags', 'cs', `{${PENDING_REVIEW_FLAG}}`)
+    .select('id');
+  if (error) { console.error('[REPORTS] Could not queue a reported work:', error.message); return; }
+  if (moved?.length) await notify(supabaseAdmin, work.user_id, 'work_held', { id: workId, title: work.title });
+}
+
+/** A person has looked at the work and it stays: the reports about it are answered, and do not count again. */
+async function answerReports(workId: string) {
+  const { error } = await supabaseAdmin.from('policy_reports').update({ reviewed: true, reviewed_at: new Date().toISOString() }).eq('work_id', workId).eq('reviewed', false);
+  if (error) console.warn('[REPORTS] Could not close the reports of a work:', error.message);
 }
 
 // There is no schedule to run this on: opening the panel is the only moment they could be seen.
@@ -210,6 +239,7 @@ async function decideHeldWork(req: VercelRequest, res: VercelResponse) {
   if (decision === 'approve') {
     const { error: updateError } = await supabaseAdmin.from('works').update({ status: 'published', policy_flags: [] }).eq('id', id);
     if (updateError) throw updateError;
+    await answerReports(id);
   } else {
     await forgetWork(supabaseAdmin, id, work.user_id);
     const { error: deleteError } = await supabaseAdmin.from('works').delete().eq('id', id);
@@ -376,8 +406,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (workStatus !== 'published' && workStatus !== 'removed_policy') {
           return res.status(400).json({ error: 'Datos no válidos' });
         }
-        const { error } = await supabaseAdmin.from('works').update({ status: workStatus }).eq('id', workId);
+        const back = workStatus === 'published';
+        const { error } = await supabaseAdmin.from('works').update({ status: workStatus, policy_flags: [] }).eq('id', workId);
         if (error) throw error;
+        if (back) await answerReports(workId);
         return res.status(200).json({ success: true });
       }
       if (!id || typeof reviewed !== 'boolean') return res.status(400).json({ error: 'Datos no válidos' });
