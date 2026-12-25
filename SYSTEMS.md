@@ -133,6 +133,10 @@ Mientras `ESPERA_ACTIVA` sea `true` en `shared/lanzamiento.ts` (desde v1.1.45; `
 - **Tarjetas QR** (`?t=c1`, `?t=c2`): la página de espera cuenta la visita en Umami y la guarda para el registro de esa visita. Los QR impresos abren `https://makwin.art/?t=c1` y `?t=c2`, que redirigen a `www` sin perder `?t`. Lo protegen `espera.test.ts` y `analytics.test.ts`: no cambiarlos nunca.
 - **Límite conocido:** la base de datos (Supabase) se consulta desde el navegador con la clave pública. Quien ya la tuviera de antes podría leer datos públicos directamente. Cerrarlo del todo exige cambiar esa clave (decisión del dueño).
 
+## 🧯 Fusible de la revisión automática
+
+- `server/lib/check-budget.ts`: mirar fotos es lo que más servidor gasta (unos 2 s por foto) y el plan gratis de Vercel, si te pasas, apaga la web entera hasta 30 días. Tope de 4.000 fotos al mes (`CHECKS_PER_MONTH` en Vercel lo cambia) y 150 al día por persona; un vídeo cuenta como 6. Pasado el tope, la obra espera en el panel («no se ha podido analizar») y la web sigue. Si Redis falla, se revisa como siempre.
+
 ## 🔎 Google y las guías
 
 - **Guías** (`/guias`, `server/guias/`): once páginas con lo que buscan los artistas (portfolio, precio de un cuadro, certificado…). HTML puro servido por `middleware.ts`, abierto también con la web cerrada. Textos en `server/guias/textos/` (Markdown pequeño y estricto, `texto.ts`), herramientas en `herramientas.ts` y `public/guias/guias.js` (calculadora, cartela y certificado: nada sale del navegador). Al cambiar de verdad un texto, cambiar su `actualizada`. No hacer guías en serie: Google lo castiga.

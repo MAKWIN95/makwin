@@ -9,6 +9,7 @@ import { findBlockedTerms } from '../server/lib/moderation-text.js';
 import { withSmallCopies } from '../shared/photo-paths.js';
 import { LIMITS, allow, tooMany } from '../server/lib/rate-limit.js';
 import { keyOf, listObjects, publicUrlOf, r2Config, removeObjects, signedUpload, browserHeaders } from '../server/lib/r2.js';
+import { costOf, mayCheck } from '../server/lib/check-budget.js';
 import { forgetWork } from '../server/lib/forget-work.js';
 import { randomBytes } from 'node:crypto';
 import {
@@ -122,7 +123,15 @@ async function finishCheck(work: WorkInCheck, baseUrl: string, tellAuthor = true
   // nobody else, and a work that is only text has no need of it.
   const hasMedia = !!work.coverUrl || work.extraImages.length > 0 || (!!work.fileUrl && REQUIRES_FILE.includes(work.workType));
   let flags: string[];
-  if (hasMedia) {
+  const media: Array<'image' | 'video'> = [
+    ...(work.fileUrl && REQUIRES_FILE.includes(work.workType) ? [work.workType === 'video' ? 'video' as const : 'image' as const] : []),
+    ...(work.coverUrl ? ['image' as const] : []),
+    ...work.extraImages.map(() => 'image' as const),
+  ];
+  if (hasMedia && !(await mayCheck(work.userId, costOf(media)))) {
+    // The month's allowance is spent (or this person's day): a person decides instead.
+    flags = ['image:unchecked'];
+  } else if (hasMedia) {
     const { moderateWork } = await import('../server/lib/moderation.js');
     flags = await moderateWork(work);
   } else {
@@ -366,6 +375,8 @@ async function checkPortfolioMedia(userId: string, media: Array<{ url: string; k
   const { checkImage, checkVideo } = await import('../server/lib/moderation.js');
   const passed: string[] = [];
   const stopped: string[] = [];
+  // Over the allowance they stay unseen by others and are looked at on a later save.
+  if (!(await mayCheck(userId, costOf(media.map((item) => item.kind))))) return;
   for (const { url, kind } of media) {
     try {
       const flags = kind === 'image' ? await checkImage(url) : await checkVideo(url);
