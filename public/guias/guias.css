@@ -140,8 +140,8 @@ h1 { margin: 22px 0 14px; font-size: clamp(30px, 7.4vw, 44px); font-weight: 800;
 .caja input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; }
 .caja input::placeholder { color: var(--soft); opacity: 0.6; }
 .caja span { flex: none; margin-left: 8px; font-size: 14px; color: var(--soft); }
-.campo input[type='file'] { width: 100%; font: inherit; font-size: 14px; color: var(--soft); }
-.campo input[type='file']::file-selector-button { height: 48px; margin-right: 12px; padding: 0 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.campo .campo-que { display: block; margin-bottom: 5px; font-size: 14px; color: var(--soft); }
+.campo .elige-foto { display: inline-flex; margin: 0; font-size: 16px; color: var(--ink); }
 
 .pared { margin: 0 -20px 24px; overflow: hidden; }
 .pared svg { overflow: visible; }

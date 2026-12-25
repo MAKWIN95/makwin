@@ -34,9 +34,9 @@ export const FERRAMENTAS: Record<string, string> = {
   grade: `
 <section class="util" data-util="pt-grade" aria-labelledby="gra-titulo">
   <h2 id="gra-titulo">Coloque a grade na sua foto</h2>
-  <p class="util-nota">A foto não é enviada para lugar nenhum.</p>
   <form class="util-form">
-    <div class="campo"><label for="g-foto">Sua foto</label><input id="g-foto" type="file" accept="image/*" /></div>
+    <label class="boton elige-foto"><input id="g-foto" class="sr" type="file" accept="image/*" /><span>Escolher minha foto</span></label>
+    <p class="util-nota">A foto não é enviada para lugar nenhum.</p>
     <div class="campos campos-calc aparte">${campo('g-colunas', 'Quadrados na largura', 'value="6"')}</div>
     <p class="opciones-titulo">Seu papel</p>
     ${opciones('g-papel', 'Seu papel', [['21x29.7', 'A4'], ['29.7x42', 'A3'], ['42x59.4', 'A2'], ['40x50', 'Tela 40 × 50'], ['60x80', 'Tela 60 × 80']])}

@@ -58,7 +58,7 @@ export const HERRAMIENTAS: Record<string, string> = {
       ${campo('t-ano', 'Año', 'type="text" autocomplete="off" maxlength="20" placeholder="2026"')}
       ${campo('t-tecnica', 'Técnica y soporte', 'type="text" autocomplete="off" maxlength="120" placeholder="Acrílico sobre lienzo"')}
       ${campo('t-medidas', 'Medidas (alto × ancho)', 'type="text" autocomplete="off" maxlength="60" placeholder="50 × 70 cm"')}
-      <div class="campo"><label for="t-foto">Foto de la obra</label><input id="t-foto" type="file" accept="image/*" /></div>
+      <div class="campo campo-foto"><span class="campo-que">Foto de la obra</span><label class="boton boton-suave elige-foto"><input id="t-foto" class="sr" type="file" accept="image/*" /><span>Elegir la foto</span></label></div>
     </div>
     <details class="mas"><summary>Más datos: copia, firma, número y fecha</summary><div class="campos campos-texto">
       ${campo('t-edicion', '¿Única o copia?', 'type="text" autocomplete="off" maxlength="60" placeholder="Obra única"')}

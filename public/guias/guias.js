@@ -247,6 +247,9 @@
       if (foto) URL.revokeObjectURL(foto);
       foto = this.files && this.files[0] ? URL.createObjectURL(this.files[0]) : null;
       pinta();
+      var words = this.parentNode.querySelector('span');
+      words.style.opacity = 0;
+      setTimeout(function () { words.textContent = foto ? 'Cambiar foto' : 'Elegir la foto'; words.style.opacity = 1; }, 200);
     });
     $('t-imprimir').addEventListener('click', function () {
       cuenta('certificado-imprimir');

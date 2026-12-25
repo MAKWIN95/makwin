@@ -82,9 +82,9 @@ export const HERRAMIENTAS_NUEVAS: Record<string, string> = {
   imprimir: `
 <section class="util" data-util="imprimir" aria-labelledby="imp-titulo">
   <h2 id="imp-titulo">¿Hasta qué tamaño se ve bien?</h2>
-  <p class="util-nota">La foto no se envía a ningún sitio: solo se cuentan sus píxeles.</p>
   <form class="util-form">
-    <div class="campo"><label for="i-foto">Tu foto</label><input id="i-foto" type="file" accept="image/*" /></div>
+    <label class="boton elige-foto"><input id="i-foto" class="sr" type="file" accept="image/*" /><span>Elegir mi foto</span></label>
+    <p class="util-nota">La foto no se envía a ningún sitio: solo se cuentan sus píxeles.</p>
     <p class="util-nota aparte">O escribe sus píxeles:</p>
     <div class="campos campos-calc">${numero('i-ancho', 'Ancho', '4000', 'px')}${numero('i-alto', 'Alto', '3000', 'px')}</div>
   </form>

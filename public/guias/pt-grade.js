@@ -43,7 +43,7 @@
     img.onload = function () {
       var k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
       tela.width = Math.round(img.naturalWidth * k); tela.height = Math.round(img.naturalHeight * k);
-      foto = img; caixa.classList.add('con-foto'); pinta(); u.cuenta('pt-grade');
+      foto = img; caixa.classList.add('con-foto'); pinta(); u.rotulo(campo, 'Trocar foto'); u.cuenta('pt-grade');
     };
     img.onerror = function () { URL.revokeObjectURL(url); campo.value = ''; campo.setCustomValidity('Não dá para abrir essa imagem. Tente com uma JPG ou PNG.'); campo.reportValidity(); campo.setCustomValidity(''); };
     img.src = url;

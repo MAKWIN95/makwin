@@ -37,7 +37,7 @@
       $('i-ver').src = url; $('i-ver').alt = 'Tu foto';
       caja.classList.add('con-foto');
       $('i-aviso').hidden = Math.max(img.naturalWidth, img.naturalHeight) > 2100;
-      pinta(); u.cuenta('imprimir-foto');
+      pinta(); u.rotulo(input, 'Cambiar foto'); u.cuenta('imprimir-foto');
     };
     img.onerror = function () { URL.revokeObjectURL(url); input.value = ''; input.setCustomValidity('Esa imagen no se puede abrir. Prueba con una JPG o PNG.'); input.reportValidity(); input.setCustomValidity(''); };
     img.src = url;

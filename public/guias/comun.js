@@ -139,5 +139,13 @@
     luz.addEventListener('click', diz);
   }
 
-  window.makwinUtil = { $: $, pt: pt, quieto: quieto, lee: lee, campo: campo, redondo: redondo, dinero: dinero, deAqui: deAqui, MONEDAS: MONEDAS, numero: numero, rueda: rueda, cuenta: cuenta, texto: texto, elige: elige, moneda: moneda, copia: copia };
+  /** The words of the button that picks a photo, once there is one. They fade, never jump. */
+  function rotulo(input, palabras) {
+    var span = input.parentNode.querySelector('span');
+    if (!span || span.textContent === palabras) return;
+    span.style.opacity = 0;
+    setTimeout(function () { span.textContent = palabras; span.style.opacity = 1; }, 200);
+  }
+
+  window.makwinUtil = { $: $, rotulo: rotulo, pt: pt, quieto: quieto, lee: lee, campo: campo, redondo: redondo, dinero: dinero, deAqui: deAqui, MONEDAS: MONEDAS, numero: numero, rueda: rueda, cuenta: cuenta, texto: texto, elige: elige, moneda: moneda, copia: copia };
 })(typeof window === 'undefined' ? globalThis : window);
