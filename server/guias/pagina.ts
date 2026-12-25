@@ -5,6 +5,7 @@
 import { MARK_CENTRE, MARK_PATH, MARK_STROKE } from '../../shared/logo';
 import { GRUPOS, GUIAS, guiaPorSlug } from './indice';
 import { HERRAMIENTAS } from './herramientas';
+import { ARCHIVOS_NUEVOS, HERRAMIENTAS_NUEVAS, estiloDe, scriptsDe } from './herramientas-nuevas';
 import { aHtml } from './texto';
 import { HISTORIAS } from '../historias/indice';
 import type { Guia } from './tipos';
@@ -12,7 +13,7 @@ import type { Guia } from './tipos';
 export const SITE = 'https://www.makwin.art';
 export const GUIAS_PATH = '/guias';
 /** What the pages load. Part of the closed site's open files. */
-export const GUIAS_FILES = ['/guias/guias.css', '/guias/guias.js', '/guias/silabas.js', '/guias/tema.js'];
+export const GUIAS_FILES = ['/guias/guias.css', '/guias/guias.js', '/guias/silabas.js', '/guias/tema.js', ...ARCHIVOS_NUEVOS];
 
 export const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** JSON inside a page: «<» is written so that no text can close the script. */
@@ -49,7 +50,7 @@ export function marco(o: { titulo: string; descripcion: string; path: string; ti
 <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml" />
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
 <link rel="stylesheet" href="/guias/guias.css" />
-<script src="/guias/tema.js"></script>
+${estiloDe(o.cuerpo)}<script src="/guias/tema.js"></script>
 ${o.datos.map(jsonLd).join('\n')}
 </head>
 <body class="${o.clase}">
@@ -60,7 +61,7 @@ ${o.cuerpo}
   <nav aria-label="Legal"><a href="/condiciones">Condiciones</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a><a href="/aviso-legal">Aviso legal</a></nav>
 </footer>
 ${o.cuerpo.includes('data-util="silabas"') ? '<script src="/guias/silabas.js" defer></script>\n' : ''}<script src="/guias/guias.js" defer></script>
-</body>
+${scriptsDe(o.cuerpo)}</body>
 </html>`;
 }
 
@@ -90,7 +91,7 @@ export const invitacion = ({ cerrada }: GuiasOpciones) => `
 </aside>`;
 
 export function paginaGuia(guia: Guia, opciones: GuiasOpciones): string {
-  const { html, apartados } = aHtml(guia.texto, HERRAMIENTAS);
+  const { html, apartados } = aHtml(guia.texto, { ...HERRAMIENTAS, ...HERRAMIENTAS_NUEVAS });
   const path = `${GUIAS_PATH}/${guia.slug}`;
   const indice = `<details class="indice"><summary>En esta guía</summary><ol>${apartados.map((a) => `<li><a href="#${a.id}">${esc(a.titulo)}</a></li>`).join('')}</ol></details>`;
   // Whoever comes for the tool finds it first; what the guide holds is listed right after it.

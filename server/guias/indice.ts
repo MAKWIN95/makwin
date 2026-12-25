@@ -13,6 +13,11 @@ import { derechos } from './textos/derechos-de-autor-artistas';
 import { contadorSilabas } from './textos/contador-de-silabas';
 import { cuadricula } from './textos/cuadricula-para-dibujar';
 import { paleta } from './textos/paleta-de-colores';
+import { cuantoCobrarDibujo } from './textos/cuanto-cobrar-por-un-dibujo';
+import { cuantoCobrarVideo } from './textos/cuanto-cobrar-por-editar-un-video';
+import { cuantoCobrarMural } from './textos/cuanto-cobrar-por-un-mural';
+import { medidasLienzos } from './textos/medidas-de-lienzos';
+import { imprimirFoto } from './textos/tamano-para-imprimir-una-foto';
 
 export const GRUPOS: { id: GrupoGuia; titulo: string }[] = [
   { id: 'crear', titulo: 'Crear' },
@@ -22,9 +27,9 @@ export const GRUPOS: { id: GrupoGuia; titulo: string }[] = [
 ];
 
 export const GUIAS: Guia[] = [
-  cuadricula, paleta, contadorSilabas,
+  cuadricula, medidasLienzos, paleta, imprimirFoto, contadorSilabas,
   portfolioArtistico, statement, fotografiar, fichaTecnica, redes, poemas,
-  cuantoCobrarCuadro, vender, certificado,
+  cuantoCobrarCuadro, cuantoCobrarDibujo, cuantoCobrarMural, cuantoCobrarVideo, vender, certificado,
   firmar, derechos,
 ];
 

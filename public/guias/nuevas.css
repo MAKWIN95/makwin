@@ -1,0 +1,47 @@
+/* What the newer tools add to guias.css; every colour comes from there. */
+.caja select { flex: 1; min-width: 0; height: 100%; margin: 0 -6px 0 0; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; cursor: pointer; }
+.caja select option { color: #111; background: #fff; }
+.caja input:disabled { opacity: 0.4; }
+.util .campos + .opciones, .util .opciones + .campos { margin-top: 14px; }
+.util .opciones-titulo { margin: 0 0 8px; font-size: 14px; color: var(--soft); }
+.campo, .es-digital .solo-papel { transition: opacity 0.3s var(--ease); }
+.es-digital .solo-papel { opacity: 0.4; }
+.alguien { transition: transform 0.45s var(--ease); }
+.alguien { fill: var(--soft); opacity: 0.55; }
+.pared text { transition: x 0.45s var(--ease), y 0.45s var(--ease); }
+.pared .lienzo.marco { fill: var(--line); }
+
+/* A price list, to read at a glance and to copy. */
+.precios { width: 100%; margin: 6px 0 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.precios th, .precios td { padding: 11px 0 11px 10px; border-top: 1px solid var(--line); text-align: right; font-size: 16px; color: var(--ink); white-space: nowrap; }
+.precios thead th { border-top: 0; padding-block: 4px; font-size: 13px; font-weight: 400; color: var(--soft); }
+.precios tbody td { font-weight: 600; }
+.precios th:first-child { padding-left: 0; text-align: left; font-weight: 400; white-space: normal; }
+.precios tbody.llega { animation: llega 0.45s var(--ease) both; }
+@media (max-width: 420px) { .precios th, .precios td { font-size: 15px; padding-left: 6px; } }
+@media (max-width: 350px) { .precios th, .precios td { font-size: 14px; } }
+.res-grande output { font-size: clamp(36px, 11.4vw, 64px); white-space: nowrap; }
+
+.otros { margin: 4px 0 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.otros li { display: flex; align-items: baseline; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.otros span { flex: 1; white-space: nowrap; color: var(--ink); }
+.otros strong { font-weight: 600; transition: color 0.3s var(--ease); }
+.otros small { width: 64px; text-align: right; font-size: 14px; color: var(--soft); }
+.otros li[data-nota='0'] strong { color: var(--soft); font-weight: 400; }
+.resultado + .otros, .resultado + .precios { margin-top: 18px; }
+.util .aparte { margin: 14px 0 8px; }
+.util h3 { margin: 22px 0 2px; font-size: 16px; font-weight: 600; }
+.datos { margin: 14px 0 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.5; }
+.datos li { padding: 9px 0; border-top: 1px solid var(--line); }
+.foto-chica { display: none; max-width: 100%; max-height: 220px; margin: 0 0 16px; border-radius: 10px; }
+.con-foto .foto-chica { display: block; animation: llega 0.5s var(--ease) both; }
+/* Tables of sizes stay as tables on a phone: they are short numbers to run down with the eye. */
+@media (max-width: 560px) {
+  [data-util='lienzos'] ~ .tabla:has(td:nth-child(4)) table, [data-util='imprimir'] ~ .tabla:has(td:nth-child(3)) table { font-size: 14px; }
+  [data-util='lienzos'] ~ .tabla:has(td:nth-child(4)) thead, [data-util='imprimir'] ~ .tabla:has(td:nth-child(3)) thead { position: static; display: table-header-group; clip-path: none; }
+  :is([data-util='lienzos'] ~ .tabla:has(td:nth-child(4)), [data-util='imprimir'] ~ .tabla:has(td:nth-child(3))) tr { display: table-row; padding: 0; }
+  :is([data-util='lienzos'] ~ .tabla:has(td:nth-child(4)), [data-util='imprimir'] ~ .tabla:has(td:nth-child(3))) :is(th, td) { display: table-cell; width: auto; margin: 0; padding: 9px 8px 9px 0; border-top: 1px solid var(--line); font-size: 14px; white-space: nowrap; }
+  :is([data-util='lienzos'] ~ .tabla:has(td:nth-child(4)), [data-util='imprimir'] ~ .tabla:has(td:nth-child(3))) tbody th { white-space: normal; }
+  :is([data-util='lienzos'] ~ .tabla:has(td:nth-child(4)), [data-util='imprimir'] ~ .tabla:has(td:nth-child(3))) td::before { content: none; }
+}
+@media print { .precios th, .precios td { color: #111; } }
