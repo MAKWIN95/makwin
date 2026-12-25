@@ -368,6 +368,9 @@
     function dibujate() {
       var yo = ++turno, start = null;
       if (quieto) { pinta(); return; }
+      // The picture is there at once; if the drawing of the lines never runs, they are put anyway.
+      pinta(0);
+      setTimeout(function () { if (yo === turno) pinta(); }, 2200);
       requestAnimationFrame(function paso(ahora) {
         if (yo !== turno) return;
         if (start === null) start = ahora;

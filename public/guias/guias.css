@@ -149,7 +149,7 @@ h1 { margin: 22px 0 14px; font-size: clamp(30px, 7.4vw, 44px); font-weight: 800;
 .pared svg { display: block; width: 100%; height: clamp(210px, 58vw, 290px); }
 .pared .piso { fill: var(--floor); }
 /* A stretched canvas hanging: its side, its shadow and, if there is one, its picture. */
-.pared :is(.lienzo, .canto, .cuadro, .sombra) { transition: x 0.55s var(--ease), y 0.55s var(--ease), width 0.55s var(--ease), height 0.55s var(--ease), opacity 0.4s var(--ease); }
+.pared :is(.lienzo, .canto, .cuadro, .sombra) { transition: x 0.55s var(--ease), y 0.55s var(--ease), width 0.55s var(--ease), height 0.55s var(--ease), transform 0.55s var(--ease), opacity 0.4s var(--ease); }
 .pared .lienzo { fill: #fbf7ec; }
 .pared .canto { fill: #cdbfa4; }
 .pared .marco { fill: #a8743f; opacity: 0; }
@@ -407,6 +407,12 @@ main > .escena-convocatorias img { width: 262px; margin-inline: auto; }
   .convo-dia strong { font-size: 56px; }
   .convo dl div { display: grid; grid-template-columns: 104px 1fr; gap: 12px; }
 }
+@media (max-width: 350px) {
+  .marca { font-size: 18px; }
+  .secciones { gap: 10px; }
+  .secciones a { font-size: 14px; }
+  .tema { margin-left: -12px; }
+}
 @media (min-width: 900px) {
   h1 { margin-top: 36px; }
   /* The tool and the picture breathe wider than the text. */
@@ -433,7 +439,7 @@ main > .escena-convocatorias img { width: 262px; margin-inline: auto; }
   .grupo .estante > li:nth-child(n) .escena img, .grupo .estante > li:last-child:nth-child(even) .escena img { height: 208px; }
   .grupo .estante > li:nth-child(n) strong { font-size: 19px; }
   .estante .que { display: block; }
-  .siguientes .estante { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .siguientes .estante { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
   .portada .a-convos a { display: grid; grid-template-columns: 380px 1fr; align-items: end; border-bottom: 1px solid var(--shelf); }
   .portada .a-convos .escena { width: 100%; }
   .portada .a-convos-que { padding: 0 0 30px 34px; background: none; }

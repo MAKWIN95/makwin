@@ -28,7 +28,9 @@
         var b = borde || 0, d = enMuro ? 0 : Math.min(4, 1.6 + Math.min(w, h) / 40);
         pon(marco, x - b, y - b, w + b * 2, h + b * 2);
         pon(canto, x + (b ? 0 : d), y + (b ? 0 : d), w, h);
-        pon(lienzo, x, y, w, h); pon(cuadro, x, y, w, h);
+        pon(lienzo, x, y, w, h);
+        // Safari does not place a picture by x and y written as style: it is moved instead.
+        pon(cuadro, 0, 0, w, h); cuadro.style.transform = 'translate(' + x + 'px,' + y + 'px)';
         pon(sombra, x - b + d * 2.2, y - b + d * 2.6, w + b * 2, h + b * 2);
         marco.classList.toggle('hay', b > 0); svg.classList.toggle('en-muro', !!enMuro);
       },
