@@ -8,6 +8,8 @@
 
 import { GUIAS, GRUPOS } from '../guias/indice';
 import { GUIAS_PATH, SITE } from '../guias/pagina';
+import { HISTORIAS } from '../historias/indice';
+import { HISTORIAS_PATH } from '../historias/pagina';
 
 export interface Source { url: string; key: string }
 
@@ -174,6 +176,8 @@ const entry = ({ path, lastmod }: Entry) => `<url><loc>${esc(SITE + path)}</loc>
 const guides = (): Entry[] => [
   { path: GUIAS_PATH, lastmod: GUIAS.map((g) => g.actualizada).sort().reverse()[0] },
   ...GUIAS.map((g) => ({ path: `${GUIAS_PATH}/${g.slug}`, lastmod: g.actualizada })),
+  ...(HISTORIAS.length ? [{ path: HISTORIAS_PATH }] : []),
+  ...HISTORIAS.map((h) => ({ path: `${HISTORIAS_PATH}/${h.slug}`, lastmod: h.publicada })),
 ];
 
 /** Every address worth finding. While the site is closed, only the guides: the rest shows the countdown. */

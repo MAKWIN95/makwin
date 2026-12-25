@@ -6,6 +6,7 @@ import { LEGAL_PATHS, paginaLegal } from './server/espera/legal';
 import { cardFor } from './server/compartir/tarjeta';
 import type { LegalDoc } from './client/lib/legal-texts';
 import { GUIAS_FILES, guiasEn } from './server/guias/pagina';
+import { historiasEn } from './server/historias/pagina';
 import { mapaDelSitio, paginaParaBuscador } from './server/buscadores/buscadores';
 
 // The waiting room (v1.1.33). While it is on, makwin.art is closed: every address answers
@@ -321,6 +322,8 @@ async function siempreAbierto(req: Request): Promise<Response | null> {
     new Response(req.method === 'HEAD' ? null : body, { status, headers: { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'public, max-age=0, must-revalidate', ...extra } });
   if (path === '/sitemap.xml') return answer(200, 'application/xml', await mapaDelSitio(cuenta(), estaCerrada()));
   if (GUIAS_FILES.includes(path)) return null;
+  const historia = historiasEn(path, { cerrada: estaCerrada() });
+  if (historia) return answer(historia.status, 'text/html', historia.html);
   const guia = guiasEn(path, { cerrada: estaCerrada() });
   if (!guia) return null;
   return answer(guia.status, 'text/html', guia.html, guia.a ? { Location: guia.a } : {});

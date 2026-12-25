@@ -140,6 +140,7 @@ Mientras `ESPERA_ACTIVA` sea `true` en `shared/lanzamiento.ts` (desde v1.1.45; `
 ## 🔎 Google y las guías
 
 - **Guías** (`/guias`, `server/guias/`): once páginas con lo que buscan los artistas (portfolio, precio de un cuadro, certificado…). HTML puro servido por `middleware.ts`, abierto también con la web cerrada. Textos en `server/guias/textos/` (Markdown pequeño y estricto, `texto.ts`), herramientas en `herramientas.ts` y `public/guias/guias.js` (calculadora, cartela y certificado: nada sale del navegador). Al cambiar de verdad un texto, cambiar su `actualizada`. No hacer guías en serie: Google lo castiga.
+- **Historias de una obra** (`/historias`, `server/historias/`): un artista real contesta cinco preguntas (`PREGUNTAS`) sobre una obra. Un archivo por historia en `textos/`, añadido en `indice.ts`. Solo con su sí por escrito al texto y a las fotos (`permiso`), nunca nada inventado. Con la lista vacía, la dirección no existe.
 - **Buscadores** (`server/buscadores/buscadores.ts`): con la web abierta, los robots de búsqueda (y solo ellos) reciben la misma página con la obra, el perfil o la portada ya escritos dentro, y un 404 de verdad si no existe. Si la base no contesta, reciben la web normal. Las cuentas `ejemplo_*` no salen.
 - **Mapa** (`/sitemap.xml`): lo escribe el middleware. Cerrada, solo portada y guías; abierta, también obras y artistas.
 - **IA:** `robots.txt` cierra el paso a los robots que entrenan modelos (no a los de búsqueda) y se reserva el derecho de minería de datos (`/.well-known/tdmrep.json` y la cabecera `tdm-reservation`).

@@ -6,6 +6,7 @@ import { MARK_CENTRE, MARK_PATH, MARK_STROKE } from '../../shared/logo';
 import { GRUPOS, GUIAS, guiaPorSlug } from './indice';
 import { HERRAMIENTAS } from './herramientas';
 import { aHtml } from './texto';
+import { HISTORIAS } from '../historias/indice';
 import type { Guia } from './tipos';
 
 export const SITE = 'https://www.makwin.art';
@@ -13,7 +14,7 @@ export const GUIAS_PATH = '/guias';
 /** What the pages load. Part of the closed site's open files. */
 export const GUIAS_FILES = ['/guias/guias.css', '/guias/guias.js'];
 
-const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** JSON inside a page: «<» is written so that no text can close the script. */
 const jsonLd = (data: unknown) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 const dia = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' });
@@ -25,7 +26,7 @@ export interface GuiasOpciones {
   cerrada: boolean;
 }
 
-function marco(o: { titulo: string; descripcion: string; path: string; tipo: 'article' | 'website'; datos: unknown[]; cuerpo: string; clase: string }): string {
+export function marco(o: { titulo: string; descripcion: string; path: string; tipo: 'article' | 'website'; datos: unknown[]; cuerpo: string; clase: string; imagen?: string }): string {
   const url = SITE + o.path;
   return `<!doctype html>
 <html lang="es">
@@ -43,9 +44,7 @@ function marco(o: { titulo: string; descripcion: string; path: string; tipo: 'ar
 <meta property="og:url" content="${url}" />
 <meta property="og:title" content="${esc(o.titulo)}" />
 <meta property="og:description" content="${esc(o.descripcion)}" />
-<meta property="og:image" content="${SITE}/compartir.png?v=3" />
-<meta property="og:image:width" content="1200" />
-<meta property="og:image:height" content="630" />
+<meta property="og:image" content="${o.imagen ? esc(o.imagen) : `${SITE}/compartir.png?v=3`}" />${o.imagen ? '' : '\n<meta property="og:image:width" content="1200" />\n<meta property="og:image:height" content="630" />'}
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48" />
 <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml" />
@@ -55,7 +54,7 @@ function marco(o: { titulo: string; descripcion: string; path: string; tipo: 'ar
 ${o.datos.map(jsonLd).join('\n')}
 </head>
 <body class="${o.clase}">
-<header class="cabecera"><a class="marca" href="/">${MARK}<span>makwin</span></a><a class="a-guias" href="${GUIAS_PATH}">Guías</a></header>
+<header class="cabecera"><a class="marca" href="/">${MARK}<span>makwin</span></a><nav class="secciones" aria-label="Secciones">${HISTORIAS.length ? '<a href="/historias">Historias</a>' : ''}<a href="${GUIAS_PATH}">Guías</a></nav></header>
 ${o.cuerpo}
 <footer class="pie">
   <p>MAKWIN, la red social para artistas. Todo tu arte, en un enlace.</p>
@@ -76,9 +75,9 @@ const migas = (guia?: Guia) => ({
   ],
 });
 
-const EDITOR = { '@type': 'Organization', name: 'MAKWIN', url: `${SITE}/`, logo: `${SITE}/icon-512.png` };
+export const EDITOR = { '@type': 'Organization', name: 'MAKWIN', url: `${SITE}/`, logo: `${SITE}/icon-512.png` };
 
-const invitacion = ({ cerrada }: GuiasOpciones) => `
+export const invitacion = ({ cerrada }: GuiasOpciones) => `
 <aside class="invita">
   <h2>Tus obras, juntas y bien puestas</h2>
   <p>MAKWIN es una red solo para obras: pintura, ilustración, foto, música, poesía y vídeo. Con lo que subes montas tu portfolio y lo mandas en un enlace.</p>
