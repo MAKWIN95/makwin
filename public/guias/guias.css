@@ -426,6 +426,16 @@ main > .escena-convocatorias img { width: 262px; margin-inline: auto; }
   [data-util='calculadora'] > :is(h2, form) { grid-column: 1 / -1; }
   [data-util='calculadora'] > .pared { grid-row: 2; margin: 0 0 24px; border-radius: 14px; background: var(--bg); }
   .mesa .tu-foto { left: 14px; top: 14px; }
+  .mesa > .escena { width: 540px; }
+  /* What is being made on one side, what changes it on the other. */
+  :is([data-util='paleta'], [data-util='cuadricula'], [data-util='certificado']) { display: grid; grid-template-columns: 1.15fr 1fr; column-gap: 36px; align-items: start; align-content: start; }
+  :is([data-util='paleta'], [data-util='cuadricula'], [data-util='certificado']) > * { grid-column: 2; min-width: 0; }
+  :is([data-util='paleta'], [data-util='cuadricula'], [data-util='certificado']) > h2 { grid-column: 1 / -1; }
+  :is([data-util='paleta'], [data-util='cuadricula']) > .muestra-util { grid-column: 1; grid-row: 2 / span 5; }
+  [data-util='certificado'] { grid-template-columns: 1fr 1.15fr; }
+  [data-util='certificado'] > :not(h2) { grid-column: 1; }
+  [data-util='certificado'] > .escritorio { grid-column: 2; grid-row: 2 / span 5; width: 100%; margin-top: 0; }
+  [data-util='certificado'] .campos-texto { grid-template-columns: 1fr; }
   [data-util='calculadora'] > .resultado { grid-row: 2; align-content: center; padding: 0; border: 0; margin-bottom: 24px; }
   .portada .cabecera, .portada main, .portada .pie { width: min(100% - 64px, 1080px); }
   .portada :is(h1, .entrada, .invita > *) { max-width: 680px; }
@@ -456,7 +466,8 @@ main > .escena-convocatorias img { width: 262px; margin-inline: auto; }
 @media print {
   body { background: #fff; color: #111; }
   .cabecera, .indice, .invita, .siguientes, .pie, .util-form, .util-botones, .guino, .escena, .tu-foto { display: none; }
-  .mesa { margin: 0; }
+  .mesa { margin: 0 !important; }
+  .mesa .util { display: block; padding: 0; }
   .escritorio { max-width: none; margin: 0; }
   .escritorio .papel { transform: none; }
   main { padding: 18mm 0; }
