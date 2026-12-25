@@ -24,7 +24,7 @@ No hay una red mejor que las demás. Hay redes para **que te descubran** y sitio
 | **Cara** | Ilustración y arte digital hechos por personas | Sobre todo hay artistas mirando a otros artistas, y casi todo en inglés |
 | **DeviantArt** | Fan art, personajes y comunidades de años | Mucho ruido, y tiene su propio generador de imágenes con IA |
 | **pixiv** | Manga, anime y novela ligera | Está pensada para Japón |
-| **MAKWIN** | Pintura, foto, poesía, música y vídeo juntos, en español, con portfolio | Es nueva: abre el 10 de enero de 2027 y al principio seremos pocos |
+| **MAKWIN** | Pintura, foto, poesía, música y vídeo juntos, en español, con portfolio | Es nueva, de enero de 2027, y todavía somos pocos |
 
 ## Según lo que haces
 
@@ -67,7 +67,7 @@ Si las tres respuestas son no, déjala sin remordimientos.
 
 Una red solo para obras: pintura, ilustración, fotografía, música, poesía y vídeo. Sin selfis y sin fotos del día a día. Cada perfil es una pared con tu trabajo, y con esas mismas obras montas un portfolio que mandas con un enlace o descargas en PDF.
 
-Lo que todavía no tiene es lo que tienen las grandes: muchísima gente. Las obras que se suban antes de abrir llevan para siempre un sello, «Primeras obras», y salen arriba la primera semana.
+Lo que todavía no tiene es lo que tienen las grandes: muchísima gente. A cambio, cada obra nueva se ve.
 `,
   fuentes: [
     ['Cara, Wikipedia (en inglés)', 'https://en.wikipedia.org/wiki/Cara_(app)'],
