@@ -1,11 +1,17 @@
 /**
- * «Historia de una obra»: a real artist answers five questions about one work of theirs. Only with
+ * «Historia de una obra»: a real artist answers three questions about one work of theirs. Only with
  * their written yes to these exact words and pictures. Nothing here may ever be invented.
  */
 export interface Historia {
   /** «ventana-de-la-cocina-marta-gil»: the work and who made it. */
   slug: string;
-  obra: { titulo: string; ano: string; tecnica: string; medidas?: string; imagen: string; ancho: number; alto: number; id?: string };
+  obra: {
+    titulo: string; ano: string; tecnica: string; medidas?: string; id?: string;
+    /** The picture of a painting or a photo, or the cover of a song. A poem may have none. */
+    imagen?: string; ancho?: number; alto?: number;
+    /** The poem itself, or the song to listen to. */
+    poema?: string; audio?: string;
+  };
   artista: { nombre: string; usuario: string; lugar?: string; frase: string };
   /** One sentence that makes you want to read it, in the artist's own words when possible. */
   entrada: string;
@@ -18,11 +24,9 @@ export interface Historia {
   permiso: string;
 }
 
-/** The same five for everyone, so they can be answered from the phone in ten minutes. */
+/** Asked one first and two later, by message, so nobody is faced with a form. «ve» becomes «oye» or «nota» as the work asks. */
 export const PREGUNTAS = [
+  '¿Qué hay en ella que casi nadie ve?',
   '¿Qué estaba pasando en tu vida cuando la empezaste?',
   '¿Cuál fue la parte más difícil?',
-  '¿Qué hay en ella que casi nadie ve?',
-  '¿Cuándo supiste que estaba terminada?',
-  '¿Qué te gustaría que hiciera quien la mira?',
 ];

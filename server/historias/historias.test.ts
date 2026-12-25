@@ -20,9 +20,19 @@ describe('historias de una obra', () => {
     expect(historiasEn('/historias/azotea-ana', { cerrada: true }, [prueba])!.html).not.toContain('href="/u/ana"');
     expect(historiasEn('/historias/otra', { cerrada: true }, [prueba])!.status).toBe(404);
   });
+  it('un poema se lee entero, sin foto', () => {
+    const { imagen, ancho, alto, ...obra } = prueba.obra;
+    const poema = { ...prueba, obra: { ...obra, poema: 'Uno\ndos\n\ntres' } };
+    const html = historiasEn('/historias/azotea-ana', { cerrada: true }, [poema])!.html;
+    expect(html).toContain('<blockquote class="poema"><p>Uno<br />dos</p>\n<p>tres</p></blockquote>');
+    expect(html).toContain('compartir.png');
+    expect(html).not.toContain('undefined');
+    expect(historiasEn('/historias', { cerrada: true }, [poema])!.html).not.toContain('undefined');
+  });
   it.each(HISTORIAS.map((h) => [h.slug, h] as const))('%s tiene el permiso y está completa', (_, h) => {
     expect(h.permiso <= h.publicada).toBe(true);
     expect(h.preguntas.length).toBeGreaterThanOrEqual(3);
-    expect(h.obra.ancho * h.obra.alto).toBeGreaterThan(0);
+    expect(!!(h.obra.imagen || h.obra.poema || h.obra.audio)).toBe(true);
+    if (h.obra.imagen) expect(h.obra.ancho! * h.obra.alto!).toBeGreaterThan(0);
   });
 });

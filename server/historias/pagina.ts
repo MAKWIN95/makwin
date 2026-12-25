@@ -22,18 +22,18 @@ export function paginaHistoria(h: Historia, opciones: GuiasOpciones): string {
     path,
     tipo: 'article',
     clase: 'historia',
-    imagen: medio(obra.imagen),
+    imagen: obra.imagen && medio(obra.imagen),
     datos: [{
       '@context': 'https://schema.org', '@type': 'Article', headline: titular(h), description: h.entrada, inLanguage: 'es',
-      datePublished: h.publicada, mainEntityOfPage: SITE + path, image: medio(obra.imagen), author: EDITOR, publisher: EDITOR,
-      about: { '@type': 'VisualArtwork', name: obra.titulo, dateCreated: obra.ano, artMedium: obra.tecnica, image: medio(obra.imagen), creator: autor },
+      datePublished: h.publicada, mainEntityOfPage: SITE + path, ...(obra.imagen ? { image: medio(obra.imagen) } : {}), author: EDITOR, publisher: EDITOR,
+      about: { '@type': obra.audio ? 'MusicRecording' : obra.poema ? 'CreativeWork' : 'VisualArtwork', name: obra.titulo, dateCreated: obra.ano, ...(obra.imagen ? { image: medio(obra.imagen) } : {}), ...(obra.audio || obra.poema ? {} : { artMedium: obra.tecnica }), creator: autor },
     }],
     cuerpo: `
 <main>
   <article>
     <h1>${esc(h.obra.titulo)}</h1>
     <p class="fecha">${esc(artista.nombre)}${artista.lugar ? `, ${esc(artista.lugar)}` : ''}</p>
-    <figure class="obra-sola"><img src="${esc(obra.imagen)}" width="${obra.ancho}" height="${obra.alto}" alt="${esc(alt)}" /><figcaption class="obra-ficha">${esc(artista.nombre)}. <em>${esc(obra.titulo)}</em>, ${esc(obra.ano)}. ${esc(obra.tecnica)}${obra.medidas ? `, ${esc(obra.medidas)}` : ''}</figcaption></figure>
+    <figure class="obra-sola">${obra.imagen ? `<img src="${esc(obra.imagen)}" width="${obra.ancho}" height="${obra.alto}" alt="${esc(alt)}" />` : ''}${obra.poema ? `<blockquote class="poema">${parrafos(obra.poema)}</blockquote>` : ''}${obra.audio ? `<audio controls preload="none" src="${esc(obra.audio)}"></audio>` : ''}<figcaption class="obra-ficha">${esc(artista.nombre)}. <em>${esc(obra.titulo)}</em>, ${esc(obra.ano)}. ${esc(obra.tecnica)}${obra.medidas ? `, ${esc(obra.medidas)}` : ''}</figcaption></figure>
     <p class="quien">${esc(artista.frase)}</p>
     <div class="texto">
 ${h.preguntas.map(({ p, r }, i) => `<h2>${esc(p)}</h2>\n${parrafos(r)}${h.proceso?.[i] ? `\n<figure class="proceso"><img src="${esc(h.proceso[i].imagen)}" width="${h.proceso[i].ancho}" height="${h.proceso[i].alto}" alt="${esc(h.proceso[i].pie)}" loading="lazy" /><figcaption>${esc(h.proceso[i].pie)}</figcaption></figure>` : ''}`).join('\n')}
@@ -46,7 +46,7 @@ ${h.preguntas.map(({ p, r }, i) => `<h2>${esc(p)}</h2>\n${parrafos(r)}${h.proces
 }
 
 export function paginaHistorias(historias: Historia[], opciones: GuiasOpciones): string {
-  const descripcion = 'Una obra, su artista y cinco preguntas: qué pasaba cuando la empezó, qué fue lo más difícil y lo que casi nadie ve.';
+  const descripcion = 'Una sola obra, contada por quien la hizo: lo que casi nadie ve, qué pasaba cuando la empezó y qué fue lo más difícil.';
   return marco({
     titulo: 'Historias de una obra',
     descripcion,
@@ -58,7 +58,7 @@ export function paginaHistorias(historias: Historia[], opciones: GuiasOpciones):
 <main>
   <h1>Historias de una obra</h1>
   <p class="entrada">${descripcion}</p>
-  <ul class="lista-historias">${historias.map((h) => `<li><a href="${HISTORIAS_PATH}/${h.slug}"><img src="${esc(h.obra.imagen)}" width="${h.obra.ancho}" height="${h.obra.alto}" alt="" loading="lazy" /><strong>${esc(h.obra.titulo)}</strong><span>${esc(h.artista.nombre)}</span></a></li>`).join('')}</ul>
+  <ul class="lista-historias">${historias.map((h) => `<li><a href="${HISTORIAS_PATH}/${h.slug}">${h.obra.imagen ? `<img src="${esc(h.obra.imagen)}" width="${h.obra.ancho}" height="${h.obra.alto}" alt="" loading="lazy" />` : h.obra.poema ? `<p class="poema">${esc(h.obra.poema.trim().split('\n').slice(0, 4).join('\n')).replace(/\n/g, '<br />')}</p>` : ''}<strong>${esc(h.obra.titulo)}</strong><span>${esc(h.artista.nombre)}</span></a></li>`).join('')}</ul>
   ${invitacion(opciones)}
 </main>`,
   });
