@@ -17,7 +17,8 @@ describe('as páginas em português', () => {
       const html = slug ? paginaPt(PAGINAS_PT.find((p) => p.slug === slug)!, { cerrada }) : indicePt({ cerrada });
       expect(html).toContain('<html lang="pt-BR"');
       // Words and letters Portuguese does not have. The sum in the text about Spanish verse is allowed.
-      const dicho = palabras(html).replace(/<[^>]*(?:class|href|id|src)="[^"]*"[^>]*>/g, (tag) => (tag.match(/(?:aria-label|content|placeholder)="[^"]*"/g) ?? []).join(' ')).replace('endecasílabo', '');
+      // The way to the Spanish page says so in Spanish.
+      const dicho = palabras(html).replace(/<a class="idioma"[^>]*>ES<\/a>/, '').replace(/<[^>]*(?:class|href|id|src)="[^"]*"[^>]*>/g, (tag) => (tag.match(/(?:aria-label|content|placeholder)="[^"]*"/g) ?? []).join(' ')).replace('endecasílabo', '');
       expect(dicho).not.toMatch(/ñ|¿|¡|\b(?:Guías|Convocatorias|Secciones|Cambiar|Condiciones|Privacidad|artistas en|enlace|tus|hasta|cuánto|obras de tu|Sigue|Otras guías|abre el)\b/);
       expect(html).toContain('/guias/comun.js');
       expect(html.match(/<h1>/g)).toHaveLength(1);

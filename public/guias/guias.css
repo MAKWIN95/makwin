@@ -413,6 +413,10 @@ main > .escena-convocatorias img { width: 262px; margin-inline: auto; }
   .secciones a { font-size: 14px; }
   .tema { margin-left: -12px; }
 }
+/* With the other language too, the narrow phones keep the mark and hide its word (still read aloud). */
+@media (max-width: 385px) {
+  .marca:has(+ .secciones > :nth-child(4)) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 @media (min-width: 900px) {
   h1 { margin-top: 36px; }
   /* The tool and the picture breathe wider than the text. */

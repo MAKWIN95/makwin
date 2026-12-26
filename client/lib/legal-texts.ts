@@ -19,7 +19,7 @@ export interface LegalText {
 export const LEGAL_DOCS: LegalDoc[] = ['condiciones', 'privacidad', 'cookies', 'aviso-legal'];
 
 /** Day the texts were last changed, shown at the top of each page. */
-export const LEGAL_UPDATED = '2026-12-25';
+export const LEGAL_UPDATED = '2026-12-26';
 
 const OWNER_ES: LegalBlock = {
   ul: ['Titular: {name}', 'NIF: {taxId}', 'Domicilio: {address}', 'Correo electrónico: {email}', 'Sitio web: makwin.art'],
@@ -125,6 +125,7 @@ export const LEGAL_TEXTS: Record<'es' | 'en', Record<LegalDoc, LegalText>> = {
             ['Sesión (sb-…-auth-token)', 'Mantener tu sesión iniciada', 'Hasta que cierras sesión'],
             ['theme', 'Recordar el modo claro u oscuro', 'Hasta que lo borras'],
             ['language', 'Recordar tu idioma', 'Hasta que lo borras'],
+            ['makwin_idioma', 'Recordar que prefieres las guías en español', '1 año'],
             ['onboarding\u200BCompleted', 'No volver a enseñarte la bienvenida', 'Hasta que lo borras'],
           ],
         } },
@@ -294,6 +295,7 @@ export const LEGAL_TEXTS: Record<'es' | 'en', Record<LegalDoc, LegalText>> = {
             ['Session (sb-…-auth-token)', 'Keep you signed in', 'Until you sign out'],
             ['theme', 'Remember light or dark mode', 'Until you clear it'],
             ['language', 'Remember your language', 'Until you clear it'],
+            ['makwin_idioma', 'Remember that you prefer the guides in Spanish', '1 year'],
             ['onboarding\u200BCompleted', 'Not show you the welcome again', 'Until you clear it'],
           ],
         } },

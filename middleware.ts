@@ -9,7 +9,8 @@ import { GUIAS_FILES, guiasEn } from './server/guias/pagina';
 import { CONVOCATORIAS_PATH, paginaConvocatorias } from './server/convocatorias/pagina';
 import { ptEn } from './server/pt/pagina';
 import { historiasEn } from './server/historias/pagina';
-import { mapaDelSitio, paginaParaBuscador } from './server/buscadores/buscadores';
+import { eligeIdioma } from './server/guias/idiomas';
+import { isSearchRobot, mapaDelSitio, paginaParaBuscador } from './server/buscadores/buscadores';
 
 // The waiting room (v1.1.33). While it is on, makwin.art is closed: every address answers
 // with the countdown page and its early-access password box, and nothing else of the site
@@ -330,6 +331,13 @@ async function siempreAbierto(req: Request): Promise<Response | null> {
   if (historia) return answer(historia.status, 'text/html', historia.html);
   const guia = guiasEn(path, { cerrada: estaCerrada() }) ?? ptEn(path, { cerrada: estaCerrada() });
   if (!guia) return null;
+  // A phone in Portuguese gets the Portuguese page when there is one, unless its owner chose Spanish.
+  const idioma = guia.status === 200 ? eligeIdioma(req, isSearchRobot(req.headers.get('user-agent'))) : null;
+  if (idioma) {
+    const headers = { Vary: 'Accept-Language, Cookie, Referer', 'Cache-Control': 'private, no-cache', ...(idioma.cookie ? { 'Set-Cookie': idioma.cookie } : {}) };
+    // 302: for this visitor and this time. The Spanish address stays what it is.
+    return idioma.a ? answer(302, 'text/html', '', { ...headers, Location: idioma.a }) : answer(200, 'text/html', guia.html, headers);
+  }
   return answer(guia.status, 'text/html', guia.html, guia.a ? { Location: guia.a } : {});
 }
 

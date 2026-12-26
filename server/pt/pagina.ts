@@ -23,7 +23,7 @@ const TODOS = 'Dez artistas trabalhando lado a lado: pintam, desenham, tocam vio
 const PALABRAS: [RegExp, string][] = [
   [/<html lang="es"/, '<html lang="pt-BR"'],
   [/content="es_ES"/, 'content="pt_BR"'],
-  [/<nav class="secciones" aria-label="Secciones">[\s\S]*?(?=<button|<\/nav>)/, `<nav class="secciones" aria-label="Seções"><a href="${PT_PATH}">Ferramentas</a>`],
+  [/<nav class="secciones" aria-label="Secciones">[\s\S]*?(?=<a class="idioma"|<button|<\/nav>)/, `<nav class="secciones" aria-label="Seções"><a href="${PT_PATH}">Ferramentas</a>`],
   [/aria-label="Cambiar a oscuro"/, 'aria-label="Mudar para escuro"'],
   [/MAKWIN, la red social para artistas\. Todo tu arte, en un enlace\./, 'MAKWIN, a rede social para artistas. Toda a sua arte, em um link.'],
   [/>Condiciones</, '>Condições (em espanhol)<'],
