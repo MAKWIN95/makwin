@@ -162,8 +162,8 @@ const estante = (guias: Guia[], conTexto = false) => `<ul class="estante">${guia
   .map((g, i) => tarjeta(`${GUIAS_PATH}/${g.slug}`, escena(...ESCENAS[g.slug], `(min-width: 900px) 360px, ${conTexto && (i === 0 || (i === guias.length - 1 && i % 2)) ? 60 : 32}vw`), g.corto, conTexto ? g.descripcion : '')).join('')}</ul>`;
 
 const aConvocatorias = () => {
-  const open = abiertas();
-  return `<p class="a-convos"><a href="/convocatorias">${escena(...ESCENAS.convocatorias, '(min-width: 900px) 360px, 45vw')}<span class="a-convos-que"><strong>Convocatorias abiertas</strong><span>${open.length > 1 ? `Ahora hay ${open.length}. La primera: ${cuandoCierra(open[0], hoyEn(Date.now())).toLowerCase()}.` : 'Concursos y premios comprobados uno a uno, con lo que cedes si te presentas.'}</span><span class="boton">Ver las convocatorias</span></span></a></p>`;
+  const hoy = hoyEn(Date.now()), open = abiertas(), pronto = open.filter((c) => c.abre && c.abre > hoy).length;
+  return `<p class="a-convos"><a href="/convocatorias">${escena(...ESCENAS.convocatorias, '(min-width: 900px) 360px, 45vw')}<span class="a-convos-que"><strong>Convocatorias abiertas</strong><span>${open.length > 1 ? `Ahora hay ${open.length - pronto}${pronto ? `, y ${pronto} más que ${pronto === 1 ? 'abre' : 'abren'} pronto` : ''}. La primera: ${cuandoCierra(open[0], hoy).toLowerCase()}.` : 'Concursos y premios comprobados uno a uno, con lo que cedes si te presentas.'}</span><span class="boton">Ver las convocatorias</span></span></a></p>`;
 };
 
 export function paginaIndice(opciones: GuiasOpciones): string {
