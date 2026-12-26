@@ -78,9 +78,9 @@ export const CONVOCATORIAS: Convocatoria[] = [
   },
   {
     nombre: 'Festival Panòptic, 9.ª edición', organiza: 'Festival Panòptic, Mataró', artes: ['video'],
-    que: 'Un corto de hasta 30 minutos sobre tecnología o vida digital, acabado después del 1 de enero de 2025. De ficción, animación, experimental o documental.', cierra: '2027-02-14', premio: '500 € del jurado, 300 € del público y 50 € a cada corto que se proyecte', coste: 'Sin coste por Festhome',
-    fuera: true, quien: 'La página no pone límite de edad ni de país', cedes: 'En su web y en Festhome no piden ceder nada, y el enlace a las bases está roto. Si quieres asegurarte, escribe a panopticfestival@gmail.com.',
-    ojo: 'Si no está en catalán ni en castellano, necesita subtítulos en catalán, castellano o inglés.', bases: 'https://festivalpanoptic.com/convocatoria-2027/', comprobada: '2026-12-26',
+    que: 'Un corto de hasta 30 minutos sobre tecnología o vida digital, acabado después del 1 de enero de 2025. De ficción, animación, experimental o documental.', cierra: '2027-02-14', hora: '23:59', premio: '500 € del jurado, 300 € del público y 50 € a cada corto que se proyecte', coste: 'Sin coste por Festhome. También hay un formulario en su web',
+    fuera: true, quien: 'Las bases no ponen límite de edad ni de país', cedes: 'Con presentarte les dejas proyectar tu corto en el festival y en pases para promocionarlo, sin ánimo de lucro y avisándote antes. Si lo eligen, pueden usar hasta 30 segundos en su web y sus redes.',
+    ojo: 'Si no está en catalán ni en castellano, necesita subtítulos en catalán, castellano o inglés.', bases: 'https://festivalpanoptic.com/es/convocatoria-2027-2/', comprobada: '2026-12-26',
   },
   {
     nombre: 'Premi Ynglada-Guillot de dibujo', organiza: 'Fundació Vila Casas y Fundació Ynglada-Guillot', artes: ['ilustracion', 'pintura'],
