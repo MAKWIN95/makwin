@@ -52,7 +52,7 @@ body {
 
 .brand { display: flex; align-items: center; gap: 12px; }
 .mark { width: 34px; height: 34px; color: var(--ink); }
-.name { font-weight: 800; font-size: 34px; letter-spacing: -0.03em; line-height: 1; }
+.name { margin: 0; font-weight: 800; font-size: 34px; letter-spacing: -0.03em; line-height: 1; }
 
 .kicker {
   margin: 0 0 18px;
@@ -265,8 +265,8 @@ html.opening .room { opacity: 0; transform: scale(1.015); }
 .acc-note.show { opacity: 1; max-height: 40px; margin-top: -4px; }
 .acc-note.bad { color: var(--error); }
 .acc-legal { margin: 14px 2px 0; font-size: 13px; line-height: 1.5; color: var(--soft); }
-.acc-legal a, .legal-links a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); transition: text-decoration-color 0.3s var(--ease); }
-.acc-legal a:hover, .legal-links a:hover { text-decoration-color: var(--ink); }
+.acc-legal a, .legal-links a, .mientras a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); transition: text-decoration-color 0.3s var(--ease); }
+.acc-legal a:hover, .legal-links a:hover, .mientras a:hover { text-decoration-color: var(--ink); }
 .acc-go {
   height: 48px; margin-top: 4px; border: 0; border-radius: 12px; background: var(--ink); color: var(--bg);
   font: inherit; font-weight: 600; font-size: 16px; cursor: pointer;
@@ -309,6 +309,8 @@ html.opening .room { opacity: 0; transform: scale(1.015); }
 .acc-captcha.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
 
 /* The legal pages, readable while the site is closed. */
+/* What is already open while the site is closed: the way in for people and for search engines. */
+.mientras { margin: -32px 0 0; font-size: 14px; line-height: 1.7; color: var(--soft); opacity: 0; animation: arrive 0.9s var(--ease) 0.48s forwards; }
 .legal-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin-top: -24px; font-size: 13px; opacity: 0; animation: arrive 0.9s var(--ease) 0.5s forwards; }
 .legal { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; font-size: 15px; line-height: 1.65; color: var(--soft); animation: arrive 0.6s var(--ease) both; }
 .legal h1 { margin: 18px 0 4px; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; color: var(--ink); }

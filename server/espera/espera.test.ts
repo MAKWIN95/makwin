@@ -74,6 +74,10 @@ describe('los buscadores mientras está cerrada', () => {
     expect(html).not.toContain('noindex');
     expect(html).toContain('<link rel="canonical" href="https://www.makwin.art/" />');
     expect(() => JSON.parse(html.match(/ld\+json">([\s\S]*?)<\/script>/)![1])).not.toThrow();
+    // The front page is the only one others link to: from it, search engines reach what is open.
+    expect(html).toContain('href="/guias"');
+    expect(html).toContain('href="/convocatorias"');
+    expect(html).toContain('<h1 class="name">');
     for (const other of ['/galeria', '/?acceso', '/?t=c1', '/work/123']) {
       const res = await middleware(get(other));
       expect(res.headers.get('x-robots-tag'), other).toBe('noindex');

@@ -129,7 +129,7 @@ export function paginaEspera(launchIso: string, cuenta: CuentaConfig | null = nu
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>makwin · Abrimos muy pronto</title>
+<title>MAKWIN · La red social para artistas</title>
 <meta name="description" content="${DESCRIPTION}" />
 ${opciones.portada ? BUSCADORES : '<meta name="robots" content="noindex" />'}
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfaf8" />
@@ -155,7 +155,7 @@ ${opciones.portada ? BUSCADORES : '<meta name="robots" content="noindex" />'}
 </head>
 <body>
 <main class="room" data-launch="${launchIso}"${cuenta ? ` data-sb-url="${attr(cuenta.url)}" data-sb-key="${attr(cuenta.key)}"` : ''}>
-  <header class="brand">${MARK}<span class="name">makwin</span></header>
+  <header class="brand">${MARK}<h1 class="name">makwin</h1></header>
 
   <section class="count" aria-live="off">
     <p class="kicker">Abrimos en</p>
@@ -170,6 +170,7 @@ ${opciones.dentro || cuenta ? entrarHtml(!!opciones.dentro) : ''}
 ${!opciones.dentro && (PISTA_EN_VIDEOS || opciones.acceso) ? earlyHtml(PISTA_EN_VIDEOS) : ''}
 ${cuenta ? cuentaHtml() : ''}
   <a class="tiktok" href="https://www.tiktok.com/@makwin.art" target="_blank" rel="noopener">Síguenos en TikTok · @makwin.art</a>
+  <p class="mientras">Mientras tanto, para artistas:<br /><a href="/guias">Guías y herramientas</a> · <a href="/convocatorias">Convocatorias abiertas</a></p>
   <footer class="legal-links"><a href="/condiciones">Condiciones</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a><a href="/aviso-legal">Aviso legal</a></footer>
 </main>
 <script src="/espera/espera.js" defer></script>
