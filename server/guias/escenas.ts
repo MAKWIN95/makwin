@@ -1,6 +1,7 @@
 // The pictures of the guides: our clay people at work, one scene for each page, by day and by
 // night. They stand on the lines of the page: the edge of the tool, a rule, a shelf. How they are
 // made: docs/disenos-guias-25dic/LEEME.md. The measures come from there too (MEDIDAS).
+import { PAGINAS_EN } from '../en/paginas';
 import { PAGINAS_PT } from '../pt/paginas';
 import { MEDIDAS } from './escenas-medidas';
 
@@ -43,7 +44,7 @@ export function escena(name: Escena, alt: string, sizes: string, primera = false
 
 /** Everything the pages show, and the picture each link carries: open while the site is closed. */
 export const IMAGENES = [
-  ...[...Object.keys(ESCENAS), ...PAGINAS_PT.map((p) => p.slug), 'guias', 'ferramentas'].map((name) => `/guias/compartir/${name}.jpg`),
+  ...[...Object.keys(ESCENAS), ...PAGINAS_PT.map((p) => p.slug), ...PAGINAS_EN.map((p) => p.slug), 'guias', 'ferramentas', 'guides'].map((name) => `/guias/compartir/${name}.jpg`),
   '/guias/img/ventana.webp',
   ...(Object.keys(MEDIDAS) as Escena[]).flatMap((name) => MEDIDAS[name].an.flatMap((width) => ['dia', 'noche'].map((luz) => `/guias/img/${name}-${luz}-${width}.webp`))),
 ];

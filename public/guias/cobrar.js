@@ -33,8 +33,8 @@
   if (typeof document === 'undefined') return;
 
   /* ---------- the pages ---------- */
-  var u = root.makwinUtil, $ = u.$, n = u.numero;
-  var horasDe = function (h) { var r = h < 10 ? Math.round(h * 2) / 2 : Math.round(h); return n(r) + (r === 1 ? ' hora' : ' horas'); };
+  var T = root.makwinT, U = root.makwinUnidad, u = root.makwinUtil, $ = u.$, n = u.numero;
+  var horasDe = function (h) { var r = h < 10 ? Math.round(h * 2) / 2 : Math.round(h); return T(r === 1 ? '{0} hora' : '{0} horas', n(r)); };
 
   function dibujo(caja) {
     var form = caja.querySelector('form'), dinero, que, primera = true;
@@ -42,16 +42,16 @@
     function pinta() {
       var d = datos(), filas = lista(d), tabla = $('d-lista'), hay = d.horas * d.hora + d.material > 0;
       u.rueda('d-precio', hay ? u.redondo(filas[d.digital ? 0 : 1].precios[0]) : 0, dinero);
-      $('d-que').textContent = d.digital ? 'Por un busto digital, pide' : 'Por un A4 con una cara, pide';
+      $('d-que').textContent = T(d.digital ? 'Por un busto digital, pide' : 'Por un A4 con una cara, pide');
       caja.classList.toggle('es-digital', d.digital);
       $('d-material').disabled = d.digital;
-      $('d-horas-que').textContent = d.digital ? 'Un busto te lleva' : 'Un A4 te lleva';
+      $('d-horas-que').textContent = T(d.digital ? 'Un busto te lleva' : 'Un A4 te lleva');
       // Pesos have many figures: the sign is said once, above, and the numbers fit on a phone.
-      var signo = u.MONEDAS[$('d-moneda').value].signo, sinSigno = function (p) { return signo === '€' ? p : p.replace(signo + '\u00a0', ''); };
-      $('d-en').textContent = signo === '€' ? 'Tu lista' : 'En ' + signo;
+      var signo = u.MONEDAS[$('d-moneda').value].signo, sinSigno = function (p) { return signo === '€' && !U ? p : p.replace(signo, '').trim(); };
+      $('d-en').textContent = signo === '€' && !U ? 'Tu lista' : T('En {0}', signo);
       var cuerpo = document.createElement('tbody');
       filas.forEach(function (f) {
-        var tr = document.createElement('tr'), th = u.texto('th', f.nombre);
+        var tr = document.createElement('tr'), th = u.texto('th', T(f.nombre));
         th.scope = 'row';
         tr.appendChild(th);
         f.precios.forEach(function (p) { tr.appendChild(u.texto('td', hay ? sinSigno(dinero(u.redondo(p))) : '–')); });
@@ -60,15 +60,15 @@
       tabla.replaceChild(cuerpo, tabla.tBodies[0]);
       if (!primera) cuerpo.className = 'llega';
       primera = false;
-      $('d-consejo').textContent = !hay ? 'Pon tus horas y lo que quieres ganar.' : d.digital ? '«Con fondo» es un cuerpo entero con un escenario detrás. Un color liso no cuenta.' : 'Los tamaños carta y doble carta van con el A4 y el A3. El envío y el marco se cobran aparte.';
+      $('d-consejo').textContent = T(!hay ? 'Pon tus horas y lo que quieres ganar.' : d.digital ? '«Con fondo» es un cuerpo entero con un escenario detrás. Un color liso no cuenta.' : 'Los tamaños carta y doble carta van con el A4 y el A3. El envío y el marco se cobran aparte.');
     }
     que = u.elige($('d-tipo'), function () { pinta(); u.cuenta('dibujo'); });
     dinero = u.moneda($('d-moneda'), pinta);
     form.addEventListener('input', function () { pinta(); u.cuenta('dibujo'); });
     $('d-copiar').addEventListener('click', function () {
-      var d = datos(), lineas = lista(d).map(function (f) { return f.nombre + ': ' + f.precios.map(function (p, i) { return (i + 1) + (d.digital ? (i ? ' personajes ' : ' personaje ') : (i ? ' caras ' : ' cara ')) + dinero(u.redondo(p)).replace(/\u00a0/g, ' '); }).join(' · '); });
+      var d = datos(), lineas = lista(d).map(function (f) { return T(f.nombre) + ': ' + f.precios.map(function (p, i) { return T(d.digital ? (i ? '{0} personajes' : '{0} personaje') : (i ? '{0} caras' : '{0} cara'), i + 1) + ' ' + dinero(u.redondo(p)).replace(/\u00a0/g, ' '); }).join(' · '); });
       u.cuenta('dibujo-copiar');
-      u.copia(this, ['Precios de mis dibujos', ''].concat(lineas, ['', 'Incluye dos cambios pequeños. La mitad al empezar y la otra mitad al terminar.' + (d.digital ? '' : ' El envío va aparte.')]).join('\n'), 'Copiada', 'No se ha podido copiar');
+      u.copia(this, [T('Precios de mis dibujos'), ''].concat(lineas, ['', T('Incluye dos cambios pequeños. La mitad al empezar y la otra mitad al terminar.') + (d.digital ? '' : ' ' + T('El envío va aparte.'))]).join('\n'), T('Copiada'), T('No se ha podido copiar'));
     });
     pinta();
   }
@@ -79,10 +79,10 @@
     function pinta() {
       var d = datos(), v = video(d), dice = [];
       u.rueda('v-precio', u.redondo(v.precio), dinero);
-      if (!v.precio) dice.push('Pon los minutos del vídeo y lo que quieres ganar por hora.');
+      if (!v.precio) dice.push(T('Pon los minutos del vídeo y lo que quieres ganar por hora.'));
       else {
-        dice.push(d.horas ? 'Con tus ' + horasDe(d.horas) + ' de trabajo.' : 'Son unas ' + horasDe(v.horas) + ': ' + (v.ver >= 0.25 ? horasDe(Math.max(0.5, v.ver)) + ' viendo lo grabado, ' : '') + horasDe(Math.max(0.5, v.montar)) + ' montando y 1 hora entre exportar y cambios.');
-        if (d.minutos > 1) dice.push('Sale a ' + dinero(u.redondo(v.precio) / d.minutos) + ' por minuto terminado.');
+        dice.push(d.horas ? T('Con tus {0} de trabajo.', horasDe(d.horas)) : T('Son unas {0}: {1}{2} montando y 1 hora entre exportar y cambios.', horasDe(v.horas), v.ver >= 0.25 ? T('{0} viendo lo grabado, ', horasDe(Math.max(0.5, v.ver))) : '', horasDe(Math.max(0.5, v.montar))));
+        if (d.minutos > 1) dice.push(T('Sale a {0} por minuto terminado.', dinero(u.redondo(v.precio) / d.minutos)));
       }
       $('v-consejo').textContent = dice.join(' ');
       // The same kind of video, other lengths: the footage grows with it.
@@ -109,7 +109,7 @@
       // The wall stands on the floor, a little behind the person.
       var x = 392 - w * k, y = SUELO - 12 - a * k;
       muro.cuelga(x, y, w * k, a * k, 0, true);
-      muro.cota(alto && ancho ? n(alto, 2) + ' × ' + n(ancho, 2) + ' m' : '', x + w * k / 2, y - 7);
+      muro.cota(alto && ancho ? U ? U.por([alto, ancho], false, 'm') : n(alto, 2) + ' × ' + n(ancho, 2) + ' m' : '', x + w * k / 2, y - 7);
       muro.gente(Math.max(30 * k + 4, x - 22 * k), k * 0.944);
     }
     function pinta() {
@@ -117,11 +117,11 @@
       var m = mural(d), dice = [];
       dibuja(d.alto, d.ancho);
       u.rueda('m-precio', u.redondo(m.precio), dinero);
-      if (!m.precio) dice.push('Pon las medidas de la pared.');
+      if (!m.precio) dice.push(T('Pon las medidas de la pared.'));
       else {
-        dice.push('Son ' + n(m.metros) + ' m², a ' + dinero(u.redondo(m.precio) / m.metros) + ' el metro.');
-        dice.push((d.horas ? 'Con tus ' : 'Unas ') + horasDe(m.horas) + ' de trabajo' + (d.horas ? '' : ', contando el boceto') + (m.horas > 9 ? ': unos ' + n(Math.ceil(m.horas / 7), 0) + ' días' : '') + '.');
-        if (!d.extras && d.alto > 2.7) dice.push('A esa altura hará falta andamio: súmalo en «Andamio, viaje…».');
+        dice.push(U && U.pulgadas() ? T('Son {0} pies cuadrados, a {1} cada uno.', n(m.metros * 10.764, 0), dinero(u.redondo(m.precio) / m.metros / 10.764)) : T('Son {0} m², a {1} el metro.', n(m.metros), dinero(u.redondo(m.precio) / m.metros)));
+        dice.push(T(d.horas ? 'Con tus {0} de trabajo{1}.' : 'Unas {0} de trabajo, contando el boceto{1}.', horasDe(m.horas), m.horas > 9 ? T(': unos {0} días', n(Math.ceil(m.horas / 7), 0)) : ''));
+        if (!d.extras && d.alto > 2.7) dice.push(T('A esa altura hará falta andamio: súmalo en «Andamio, viaje…».'));
       }
       $('m-consejo').textContent = dice.join(' ');
     }

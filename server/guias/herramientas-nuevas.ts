@@ -110,4 +110,5 @@ export const ARCHIVOS_NUEVOS = ['/guias/nuevas.css', ...[...new Set(Object.value
 const usadas = (html: string) => [...new Set([...html.matchAll(/data-util="([a-z-]+)"/g)].flatMap((m) => NECESITA[m[1]] ?? []))];
 /** The lines a page with one of these tools adds to its head and to its end; nothing for the rest. */
 export const estiloDe = (html: string) => (usadas(html).length ? '<link rel="stylesheet" href="/guias/nuevas.css" />\n' : '');
-export const scriptsDe = (html: string) => usadas(html).map((name) => `<script src="/guias/${name}.js" defer></script>\n`).join('');
+/** `ya`: the ones the page has already loaded. */
+export const scriptsDe = (html: string, ya: string[] = []) => usadas(html).filter((name) => !ya.includes(name)).map((name) => `<script src="/guias/${name}.js" defer></script>\n`).join('');

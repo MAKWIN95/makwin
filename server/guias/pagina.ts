@@ -7,7 +7,7 @@ import { diaApertura } from '../../shared/lanzamiento';
 import { GRUPOS, GUIAS, guiaPorSlug } from './indice';
 import { HERRAMIENTAS } from './herramientas';
 import { ARCHIVOS_NUEVOS, HERRAMIENTAS_NUEVAS, estiloDe, scriptsDe } from './herramientas-nuevas';
-import { alternosDe, enlaceIdioma } from './idiomas';
+import { LENGUAS, alternosDe, lenguaDe, selectorDe, type Lengua } from './idiomas';
 import { ESCENAS, IMAGENES, escena } from './escenas';
 import { aHtml } from './texto';
 import { abiertas, cuandoCierra, hoyEn } from '../convocatorias/abiertas';
@@ -17,7 +17,7 @@ import type { Guia } from './tipos';
 export const SITE = 'https://www.makwin.art';
 export const GUIAS_PATH = '/guias';
 /** What the pages load. Part of the closed site's open files. */
-export const GUIAS_FILES = ['/guias/guias.css', '/guias/guias.js', '/guias/silabas.js', '/guias/tema.js', '/guias/pared.js', ...ARCHIVOS_NUEVOS, ...IMAGENES];
+export const GUIAS_FILES = ['/guias/guias.css', '/guias/guias.js', '/guias/silabas.js', '/guias/tema.js', '/guias/pared.js', '/guias/en.js', '/guias/unidades.js', ...ARCHIVOS_NUEVOS, ...IMAGENES];
 
 export const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** JSON inside a page: «<» is written so that no text can close the script. */
@@ -32,15 +32,36 @@ export interface GuiasOpciones {
 }
 
 /** The mark goes back to the start of these pages; only from that start does it go on to MAKWIN. */
-const inicioDe = (path: string) => {
-  const inicio = path.startsWith('/pt/') ? '/pt/ferramentas' : GUIAS_PATH;
-  return path === inicio ? 'href="/"' : `href="${inicio}" aria-label="makwin, volver al inicio de las guías"`;
+const inicioDe = (path: string, volver: string) => {
+  const { inicio } = LENGUAS[lenguaDe(path)];
+  return path === inicio ? 'href="/"' : `href="${inicio}" aria-label="${volver}"`;
 };
 
+/** The few words of the frame, in each language. */
+const MARCO: Record<Lengua, { secciones: string; enlaces: string; volver: string; oscuro: string; claro: string; lema: string; legal: [string, string, string, string] }> = {
+  es: {
+    secciones: 'Secciones', enlaces: `${HISTORIAS.length ? '<a href="/historias">Historias</a>' : ''}<a href="/convocatorias">Convocatorias</a><a href="${GUIAS_PATH}">Guías</a>`,
+    volver: 'makwin, volver al inicio de las guías', oscuro: 'Cambiar a oscuro', claro: 'Cambiar a claro', lema: 'MAKWIN, la red social para artistas. Todo tu arte, en un enlace.', legal: ['Condiciones', 'Privacidad', 'Cookies', 'Aviso legal'],
+  },
+  en: {
+    secciones: 'Sections', enlaces: `<a href="${LENGUAS.en.inicio}">Guides</a>`,
+    volver: 'makwin, back to the start of the guides', oscuro: 'Switch to dark', claro: 'Switch to light', lema: 'MAKWIN, the social network for artists. All your art, in one link.', legal: ['Terms', 'Privacy', 'Cookies', 'Legal notice'],
+  },
+  pt: {
+    secciones: 'Seções', enlaces: `<a href="${LENGUAS.pt.inicio}">Ferramentas</a>`,
+    volver: 'makwin, voltar ao início das ferramentas', oscuro: 'Mudar para escuro', claro: 'Mudar para claro', lema: 'MAKWIN, a rede social para artistas. Toda a sua arte, em um link.', legal: ['Condições (em inglês)', 'Privacidade', 'Cookies', 'Aviso legal'],
+  },
+};
+/** What each language loads before the tools. In English they speak through a dictionary (en.js),
+ *  and measures and money can be changed. */
+const ANTES: Record<Lengua, string[]> = { es: [], en: ['en', 'unidades', 'comun'], pt: ['comun'] };
+
 export function marco(o: { titulo: string; descripcion: string; path: string; tipo: 'article' | 'website'; datos: unknown[]; cuerpo: string; clase: string; imagen?: string }): string {
-  const url = SITE + o.path;
+  const url = SITE + o.path, lengua = lenguaDe(o.path), di = MARCO[lengua];
+  const antes = ANTES[lengua].map((name) => `<script src="/guias/${name}.js" defer></script>\n`).join('');
+  const propios = scriptsDe(o.cuerpo, ANTES[lengua]);
   return `<!doctype html>
-<html lang="es">
+<html lang="${LENGUAS[lengua].html}">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -50,7 +71,7 @@ export function marco(o: { titulo: string; descripcion: string; path: string; ti
 ${alternosDe(o.path)}<meta name="theme-color" content="#f7f3ea" />
 <meta property="og:site_name" content="MAKWIN" />
 <meta property="og:type" content="${o.tipo}" />
-<meta property="og:locale" content="es_ES" />
+<meta property="og:locale" content="${LENGUAS[lengua].og}" />
 <meta property="og:url" content="${url}" />
 <meta property="og:title" content="${esc(o.titulo)}" />
 <meta property="og:description" content="${esc(o.descripcion)}" />
@@ -64,14 +85,14 @@ ${estiloDe(o.cuerpo)}<script src="/guias/tema.js"></script>
 ${o.datos.map(jsonLd).join('\n')}
 </head>
 <body class="${o.clase}">
-<header class="cabecera"><a class="marca" ${inicioDe(o.path)}>${MARK}<span>makwin</span></a><nav class="secciones" aria-label="Secciones">${HISTORIAS.length ? '<a href="/historias">Historias</a>' : ''}<a href="/convocatorias">Convocatorias</a><a href="${GUIAS_PATH}">Guías</a>${enlaceIdioma(o.path)}<button type="button" class="tema" id="tema" aria-label="Cambiar a oscuro"><svg viewBox="0 0 24 24" aria-hidden="true"><mask id="luna"><rect width="24" height="24" fill="#fff" /><circle class="tema-sombra" cx="12" cy="12" r="6.5" fill="#000" /></mask><circle class="tema-sol" cx="12" cy="12" r="8" fill="currentColor" mask="url(#luna)" /><g class="tema-rayos" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 1.5v2.2M12 20.3v2.2M1.5 12h2.2M20.3 12h2.2M4.6 4.6l1.5 1.5M17.9 17.9l1.5 1.5M4.6 19.4l1.5-1.5M17.9 6.1l1.5-1.5" /></g></svg></button></nav></header>
+<header class="cabecera"><a class="marca" ${inicioDe(o.path, di.volver)}>${MARK}<span>makwin</span></a><nav class="secciones" aria-label="${di.secciones}">${di.enlaces}${selectorDe(o.path)}<button type="button" class="tema" id="tema" aria-label="${di.oscuro}" data-oscuro="${di.oscuro}" data-claro="${di.claro}"><svg viewBox="0 0 24 24" aria-hidden="true"><mask id="luna"><rect width="24" height="24" fill="#fff" /><circle class="tema-sombra" cx="12" cy="12" r="6.5" fill="#000" /></mask><circle class="tema-sol" cx="12" cy="12" r="8" fill="currentColor" mask="url(#luna)" /><g class="tema-rayos" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 1.5v2.2M12 20.3v2.2M1.5 12h2.2M20.3 12h2.2M4.6 4.6l1.5 1.5M17.9 17.9l1.5 1.5M4.6 19.4l1.5-1.5M17.9 6.1l1.5-1.5" /></g></svg></button></nav></header>
 ${o.cuerpo}
 <footer class="pie">
-  <p>MAKWIN, la red social para artistas. Todo tu arte, en un enlace.</p>
-  <nav aria-label="Legal"><a href="/condiciones">Condiciones</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a><a href="/aviso-legal">Aviso legal</a></nav>
+  <p>${di.lema}</p>
+  <nav aria-label="Legal">${['condiciones', 'privacidad', 'cookies', 'aviso-legal'].map((doc, i) => `<a href="/${doc}">${di.legal[i]}</a>`).join('')}</nav>
 </footer>
-${o.cuerpo.includes('data-util="silabas"') ? '<script src="/guias/silabas.js" defer></script>\n' : ''}${o.cuerpo.includes('class="pared"') ? '<script src="/guias/pared.js" defer></script>\n' : ''}<script src="/guias/guias.js" defer></script>
-${scriptsDe(o.cuerpo)}</body>
+${antes}${o.cuerpo.includes('data-util="silabas"') ? '<script src="/guias/silabas.js" defer></script>\n' : ''}${o.cuerpo.includes('class="pared"') ? '<script src="/guias/pared.js" defer></script>\n' : ''}<script src="/guias/guias.js" defer></script>
+${propios}</body>
 </html>`;
 }
 

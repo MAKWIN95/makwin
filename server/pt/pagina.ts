@@ -1,5 +1,5 @@
-// MAKWIN's tools in Portuguese (/pt/ferramentas). They wear the frame of the guides, whatever it
-// looks like, with its few Spanish words changed; a test fails if a new one slips through.
+// MAKWIN's tools in Portuguese (/pt/ferramentas). They wear the frame of the guides, in
+// their own words; a test fails if a Spanish one slips through.
 import { esc, marco, tarjeta, compartir, conHerramienta, SITE, EDITOR, type GuiasOpciones } from '../guias/pagina';
 import { diaApertura } from '../../shared/lanzamiento';
 import { ESCENAS, escena } from '../guias/escenas';
@@ -20,24 +20,6 @@ const VISTO: Record<string, string> = {
 };
 const cena = (p: PaginaPt, sizes: string) => escena(ESCENAS[p.es!][0], VISTO[p.es!], sizes);
 const TODOS = 'Dez artistas trabalhando lado a lado: pintam, desenham, tocam violão e violino, cantam, leem, carregam um quadro, fotografam e esculpem';
-
-const PALABRAS: [RegExp, string][] = [
-  [/<html lang="es"/, '<html lang="pt-BR"'],
-  [/content="es_ES"/, 'content="pt_BR"'],
-  [/<nav class="secciones" aria-label="Secciones">[\s\S]*?(?=<a class="idioma"|<button|<\/nav>)/, `<nav class="secciones" aria-label="Seções"><a href="${PT_PATH}">Ferramentas</a>`],
-  [/aria-label="makwin, volver al inicio de las guías"/, 'aria-label="makwin, voltar ao início das ferramentas"'],
-  [/aria-label="Cambiar a oscuro"/, 'aria-label="Mudar para escuro"'],
-  [/MAKWIN, la red social para artistas\. Todo tu arte, en un enlace\./, 'MAKWIN, a rede social para artistas. Toda a sua arte, em um link.'],
-  [/>Condiciones</, '>Condições (em espanhol)<'],
-  [/>Privacidad</, '>Privacidade<'],
-  [/>Cookies</, '>Cookies<'],
-  [/>Aviso legal</, '>Aviso legal<'],
-];
-/** The frame in Portuguese. comun.js goes in every page: it also puts the light button in Portuguese. */
-function moldura(o: Parameters<typeof marco>[0]): string {
-  const html = PALABRAS.reduce((page, [from, to]) => page.replace(from, () => to), marco(o));
-  return html.includes('/guias/comun.js') ? html : html.replace('</body>', () => '<script src="/guias/comun.js" defer></script>\n</body>');
-}
 
 const convite = ({ cerrada }: GuiasOpciones) => `
 <aside class="invita" id="makwin">
@@ -65,7 +47,7 @@ export function paginaPt(p: PaginaPt, opciones: GuiasOpciones): string {
   const cenario = util.replace(ESCENAS[p.es!][1], VISTO[p.es!]);
   const linha = `<p class="guino">${esc(p.convite)} <a href="${opciones.cerrada ? '#makwin' : '/registro'}">${opciones.cerrada ? `MAKWIN abre em ${diaApertura('pt-BR')}` : 'No MAKWIN'}</a></p>`;
   const indice = `<details class="indice"><summary>Nesta página</summary><ol>${apartados.map((a) => `<li><a href="#${a.id}">${esc(a.titulo)}</a></li>`).join('')}</ol></details>`;
-  return moldura({
+  return marco({
     titulo: p.titulo, descripcion: p.descricao, path, tipo: 'article', clase: 'guia', imagen: compartir(p.slug),
     datos: [
       {
@@ -95,7 +77,7 @@ ${indice}${resto.slice(corte)}
 
 export function indicePt(opciones: GuiasOpciones): string {
   const descripcion = 'Ferramentas para artistas em português: contador de sílabas poéticas, preço de um quadro, grade para desenho e tamanhos de telas.';
-  return moldura({
+  return marco({
     titulo: 'Ferramentas para artistas', descripcion, path: PT_PATH, tipo: 'website', clase: 'portada', imagen: compartir('ferramentas'),
     datos: [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Ferramentas para artistas', description: descripcion, inLanguage: 'pt-BR', url: SITE + PT_PATH, publisher: EDITOR }, migalhas()],
     cuerpo: `

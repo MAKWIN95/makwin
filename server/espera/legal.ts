@@ -41,13 +41,14 @@ function block(b: LegalBlock, owner: LegalOwner): string {
   return `<div class="legal-table"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
-export function paginaLegal(doc: LegalDoc, owner: LegalOwner): string {
-  const texts = LEGAL_TEXTS.es;
+/** In Spanish, or in English for everybody who does not read Spanish. */
+export function paginaLegal(doc: LegalDoc, owner: LegalOwner, lengua: 'es' | 'en' = 'es'): string {
+  const texts = LEGAL_TEXTS[lengua], en = lengua === 'en';
   const text = texts[doc];
-  const updated = new Date(`${LEGAL_UPDATED}T12:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' });
+  const updated = new Date(`${LEGAL_UPDATED}T12:00:00Z`).toLocaleDateString(en ? 'en-US' : 'es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' });
   const nav = LEGAL_DOCS.map((d) => `<a href="/${d}"${d === doc ? ' aria-current="page"' : ''}>${esc(texts[d].short)}</a>`).join('');
   return `<!doctype html>
-<html lang="es">
+<html lang="${lengua}">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -60,10 +61,10 @@ export function paginaLegal(doc: LegalDoc, owner: LegalOwner): string {
 </head>
 <body>
 <main class="legal">
-  <a class="legal-back" href="/">← Volver</a>
-  <nav class="legal-nav" aria-label="Textos legales">${nav}</nav>
+  <a class="legal-back" href="/">← ${en ? 'Back' : 'Volver'}</a>
+  <nav class="legal-nav" aria-label="${en ? 'Legal texts' : 'Textos legales'}">${nav}</nav>
   <h1>${esc(text.title)}</h1>
-  <p class="legal-date">Actualizado el ${esc(updated)}</p>
+  <p class="legal-date">${en ? 'Updated' : 'Actualizado el'} ${esc(updated)}</p>
   <p class="legal-intro">${filled(text.intro, owner)}</p>
   ${text.blocks.map((b) => block(b, owner)).join('\n  ')}
 </main>

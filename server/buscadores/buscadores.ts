@@ -8,6 +8,8 @@
 
 import { GUIAS, GRUPOS } from '../guias/indice';
 import { GUIAS_PATH, SITE } from '../guias/pagina';
+import { PAGINAS_EN } from '../en/paginas';
+import { EN_PATH } from '../en/pagina';
 import { PAGINAS_PT } from '../pt/paginas';
 import { PT_PATH } from '../pt/pagina';
 import { abiertas, CONVOCATORIAS_PATH } from '../convocatorias/pagina';
@@ -179,6 +181,8 @@ const entry = ({ path, lastmod }: Entry) => `<url><loc>${esc(SITE + path)}</loc>
 const guides = (): Entry[] => [
   { path: GUIAS_PATH, lastmod: GUIAS.map((g) => g.actualizada).sort().reverse()[0] },
   ...GUIAS.map((g) => ({ path: `${GUIAS_PATH}/${g.slug}`, lastmod: g.actualizada })),
+  { path: EN_PATH, lastmod: PAGINAS_EN.map((p) => p.actualizada).sort().reverse()[0] },
+  ...PAGINAS_EN.map((p) => ({ path: `${EN_PATH}/${p.slug}`, lastmod: p.actualizada })),
   { path: PT_PATH, lastmod: PAGINAS_PT.map((p) => p.atualizada).sort().reverse()[0] },
   ...PAGINAS_PT.map((p) => ({ path: `${PT_PATH}/${p.slug}`, lastmod: p.atualizada })),
   ...(abiertas().length ? [{ path: CONVOCATORIAS_PATH }] : []),

@@ -5,17 +5,21 @@
   var document = window.document || { documentElement: { lang: 'es' } };
   var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function (id) { return document.getElementById(id); };
-  var pt = document.documentElement.lang.slice(0, 2) === 'pt';
+  var lengua = document.documentElement.lang.slice(0, 2), pt = lengua === 'pt', en = lengua === 'en', U = window.makwinUnidad;
 
   // How each currency is written where it is used, and an example of an hour's work to start from.
   var MONEDAS = {
-    EUR: { idioma: pt ? 'pt-PT' : 'es-ES', signo: '€', hora: 15, detras: true },
+    EUR: { idioma: pt ? 'pt-PT' : en ? 'en-IE' : 'es-ES', signo: '€', hora: 15, detras: !en },
     MXN: { idioma: 'es-MX', signo: '$', hora: 200 },
     ARS: { idioma: 'es-AR', signo: '$', hora: 12000 },
     COP: { idioma: 'es-CO', signo: '$', hora: 35000 },
     CLP: { idioma: 'es-CL', signo: '$', hora: 10000 },
     PEN: { idioma: 'es-PE', signo: 'S/', hora: 35 },
-    USD: { idioma: 'en-US', signo: 'US$', hora: 15 },
+    USD: { idioma: 'en-US', signo: en ? '$' : 'US$', hora: 15 },
+    GBP: { idioma: 'en-GB', signo: '£', hora: 15 },
+    CAD: { idioma: 'en-CA', signo: 'C$', hora: 20 },
+    AUD: { idioma: 'en-AU', signo: 'A$', hora: 25 },
+    INR: { idioma: 'en-IN', signo: '₹', hora: 300 },
     BRL: { idioma: 'pt-BR', signo: 'R$', hora: 40 },
   };
   var ZONAS = [
@@ -25,7 +29,11 @@
     [/^(America\/(Santiago|Punta_Arenas|Coyhaique)|Pacific\/Easter)$/, 'CLP'],
     [/^America\/Lima$/, 'PEN'],
     [/^America\/(Sao_Paulo|Bahia|Fortaleza|Recife|Belem|Manaus|Cuiaba|Campo_Grande|Porto_Velho|Boa_Vista|Rio_Branco|Maceio|Araguaina|Santarem|Eirunepe|Noronha)$/, 'BRL'],
-    [/^America\//, 'USD'],
+    [/^Europe\/(London|Belfast|Jersey|Guernsey|Isle_of_Man)$/, 'GBP'],
+    [/^America\/(Toronto|Vancouver|Edmonton|Winnipeg|Halifax|Regina|St_Johns|Moncton|Montreal|Calgary)$/, 'CAD'],
+    [/^Australia\//, 'AUD'],
+    [/^Asia\/(Kolkata|Calcutta)$/, 'INR'],
+    [/^(America|Pacific)\//, 'USD'],
   ];
   /** The currency of where the clock of this phone says it is; nobody is asked nor told. */
   function deAqui(zona) {
@@ -42,7 +50,7 @@
     var n = parseFloat(raw);
     return isFinite(n) && n > 0 ? n : 0;
   }
-  var campo = function (id) { var el = $(id); return el ? lee(el.value) : 0; };
+  var campo = function (id) { var el = $(id); return el ? lee(el.value) * (U ? U.k(el) : 1) : 0; };
 
   /** Prices people really put: 183 becomes 185 and 41.320 becomes 41.500, always upwards. */
   function redondo(n) {
@@ -52,9 +60,9 @@
   }
   function dinero(n, moneda) {
     var m = MONEDAS[moneda], cifra = Math.round(n).toLocaleString(m.idioma, { useGrouping: 'always', maximumFractionDigits: 0 });
-    return m.detras ? cifra + '\u00a0' + m.signo : m.signo + '\u00a0' + cifra;
+    return m.detras ? cifra + '\u00a0' + m.signo : m.signo + (en ? '' : '\u00a0') + cifra;
   }
-  var idioma = pt ? 'pt-BR' : 'es-ES';
+  var idioma = pt ? 'pt-BR' : en ? 'en-US' : 'es-ES';
   var numero = function (n, decimales) { return n.toLocaleString(idioma, { maximumFractionDigits: decimales === undefined ? 1 : decimales }); };
 
   /** The figure runs to its new value instead of jumping. */
@@ -103,14 +111,18 @@
     try { guardada = localStorage.getItem('makwin-moneda'); } catch (e) { /* private mode */ }
     try { zona = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { /* very old browser */ }
     select.value = guardada && MONEDAS[guardada] ? guardada : pt && deAqui(zona) !== 'BRL' && !/^(Europe|Atlantic)\//.test(zona) ? 'BRL' : deAqui(zona);
-    if (!select.value) select.value = 'EUR';
+    // A currency this page does not offer: euros in Europe, dollars in the rest of the world.
+    if (!select.value) select.value = /^(America|Pacific)\//.test(zona) || (en && !/^Europe\//.test(zona)) ? 'USD' : 'EUR';
     var campos = [].slice.call(document.querySelectorAll('[data-dinero]'));
     campos.forEach(function (c) { c.addEventListener('input', function () { c.dataset.suyo = '1'; }); });
     function pon() {
       var m = MONEDAS[select.value];
       campos.forEach(function (c) {
         // What somebody typed is theirs; only our examples change.
-        if (!c.dataset.suyo && c.dataset.dinero !== '') c.value = Math.max(1, redondo(m.hora * parseFloat(c.dataset.dinero))).toLocaleString(m.idioma, { useGrouping: 'always' });
+        if (!c.dataset.suyo && c.dataset.dinero !== '') {
+          var justo = m.hora * parseFloat(c.dataset.dinero) / (U ? U.k(c) : 1);
+          c.value = justo < 2 && U ? justo.toFixed(2) : Math.max(1, redondo(justo)).toLocaleString(m.idioma, { useGrouping: 'always' });
+        }
         var pie = c.parentNode.querySelector('.signo');
         if (pie) pie.textContent = m.signo;
       });
@@ -130,14 +142,6 @@
     var di = function (p) { span.style.opacity = 0; setTimeout(function () { span.textContent = p; span.style.opacity = 1; }, 200); };
     navigator.clipboard.writeText(que).then(function () { di(dicho); }, function () { di(fallo); });
     setTimeout(function () { di(antes); }, 2200);
-  }
-
-  // guias.js speaks Spanish: on a Portuguese page the light button says it in Portuguese.
-  var luz = pt && $('tema');
-  if (luz) {
-    var diz = function () { luz.setAttribute('aria-label', document.documentElement.classList.contains('dark') ? 'Mudar para claro' : 'Mudar para escuro'); };
-    diz();
-    luz.addEventListener('click', diz);
   }
 
   /** The words of the button that picks a photo, once there is one. They fade, never jump. */

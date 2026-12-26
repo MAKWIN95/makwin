@@ -7,10 +7,11 @@ import { cardFor } from './server/compartir/tarjeta';
 import type { LegalDoc } from './client/lib/legal-texts';
 import { GUIAS_FILES, guiasEn } from './server/guias/pagina';
 import { CONVOCATORIAS_PATH, paginaConvocatorias } from './server/convocatorias/pagina';
+import { enEn } from './server/en/pagina';
 import { ptEn } from './server/pt/pagina';
 import { historiasEn } from './server/historias/pagina';
 import { visitasEn } from './server/visitas/visitas';
-import { eligeIdioma } from './server/guias/idiomas';
+import { eligeIdioma, lenguaDelVisitante, recuerda, LENGUAS, type Lengua } from './server/guias/idiomas';
 import { isSearchRobot, mapaDelSitio, paginaParaBuscador } from './server/buscadores/buscadores';
 
 // The waiting room (v1.1.33). While it is on, makwin.art is closed: every address answers
@@ -51,6 +52,7 @@ const TRIES = { max: 8, seconds: 10 * 60 };
 const OPEN_FILES = new Set([
   '/espera/espera.css',
   '/espera/espera.js',
+  '/espera/palabras.js',
   '/contador.js',
   '/espera/inter-400.woff2',
   '/espera/inter-600.woff2',
@@ -333,13 +335,13 @@ async function siempreAbierto(req: Request): Promise<Response | null> {
   if (path === CONVOCATORIAS_PATH) return answer(200, 'text/html', paginaConvocatorias({ cerrada: estaCerrada() }));
   const historia = historiasEn(path, { cerrada: estaCerrada() });
   if (historia) return answer(historia.status, 'text/html', historia.html);
-  const guia = guiasEn(path, { cerrada: estaCerrada() }) ?? ptEn(path, { cerrada: estaCerrada() });
+  const guia = guiasEn(path, { cerrada: estaCerrada() }) ?? enEn(path, { cerrada: estaCerrada() }) ?? ptEn(path, { cerrada: estaCerrada() });
   if (!guia) return null;
-  // A phone in Portuguese gets the Portuguese page when there is one, unless its owner chose Spanish.
+  // Everybody gets the page in their language when there is one, unless they chose another.
   const idioma = guia.status === 200 ? eligeIdioma(req, isSearchRobot(req.headers.get('user-agent'))) : null;
   if (idioma) {
-    const headers = { Vary: 'Accept-Language, Cookie, Referer', 'Cache-Control': 'private, no-cache', ...(idioma.cookie ? { 'Set-Cookie': idioma.cookie } : {}) };
-    // 302: for this visitor and this time. The Spanish address stays what it is.
+    const headers = { Vary: 'Accept-Language, Cookie, Referer, X-Vercel-IP-Country', 'Cache-Control': 'private, no-cache', ...(idioma.cookie ? { 'Set-Cookie': idioma.cookie } : {}) };
+    // 302: for this visitor and this time. Every address stays what it is.
     return idioma.a ? answer(302, 'text/html', '', { ...headers, Location: idioma.a }) : answer(200, 'text/html', guia.html, headers);
   }
   return answer(guia.status, 'text/html', guia.html, guia.a ? { Location: guia.a } : {});
@@ -380,11 +382,16 @@ export default async function middleware(req: Request): Promise<Response> {
   const invited = await enterFromLink(req, url);
   if (invited) return invited;
 
+  // The language: chosen with the selector (?idioma=en, remembered), or the one the browser says.
+  const pedida = url.searchParams.get('idioma');
+  const elegida = pedida && Object.keys(LENGUAS).includes(pedida) ? (pedida as Lengua) : null;
+  const lengua: Lengua = isSearchRobot(req.headers.get('user-agent')) ? 'es' : elegida ?? lenguaDelVisitante(req) ?? 'es';
+
   // Accounts can be made in the waiting room, so the terms and privacy policy must be readable.
   if ((req.method === 'GET' || req.method === 'HEAD') && LEGAL_PATHS.has(path)) {
     const e = env();
     const owner = { name: (e.VITE_LEGAL_NAME || '').trim(), taxId: (e.VITE_LEGAL_TAX_ID || '').trim(), address: (e.VITE_LEGAL_ADDRESS || '').trim(), email: 'help@makwin.art' };
-    return new Response(req.method === 'HEAD' ? null : paginaLegal(path.slice(1) as LegalDoc, owner), {
+    return new Response(req.method === 'HEAD' ? null : paginaLegal(path.slice(1) as LegalDoc, owner, lengua === 'es' ? 'es' : 'en'), {
       status: 200,
       headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, private', 'X-Robots-Tag': 'noindex' },
     });
@@ -396,12 +403,13 @@ export default async function middleware(req: Request): Promise<Response> {
 
   // Only the plain front page may be kept by search engines; every other address says the same.
   const portada = path === '/' && !url.search;
-  return new Response(req.method === 'HEAD' ? null : paginaEspera(LANZAMIENTO, cuenta(), { acceso: url.searchParams.has('acceso'), dentro: pass === 'ok', portada }), {
+  return new Response(req.method === 'HEAD' ? null : paginaEspera(LANZAMIENTO, cuenta(), { acceso: url.searchParams.has('acceso'), dentro: pass === 'ok', portada, lengua }), {
     status: 200,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store, private',
       ...(portada ? {} : { 'X-Robots-Tag': 'noindex' }),
+      ...(elegida ? { 'Set-Cookie': recuerda(elegida) } : {}),
     },
   });
 }

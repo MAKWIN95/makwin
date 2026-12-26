@@ -10,21 +10,23 @@
   root.makwinImprimir = { PAPELES: PAPELES, dpi: dpi, nota: nota, tamano: tamano };
   if (typeof document === 'undefined') return;
 
-  var u = root.makwinUtil, $ = u.$, n = u.numero, caja = document.querySelector('[data-util="imprimir"]');
+  var T = root.makwinT, U = root.makwinUnidad, u = root.makwinUtil, $ = u.$, n = u.numero, caja = document.querySelector('[data-util="imprimir"]');
   if (!caja) return;
   var DICE = ['Borrosa', 'Bien', 'Nítida'];
+  var PULGADAS = [[4, 6], [5, 7], [8, 10], [11, 14], [16, 20], [18, 24], [24, 36], [30, 40]].map(function (p) { return [p[0] + ' × ' + p[1] + ' in', p[0] * 2.54, p[1] * 2.54]; });
+  var papeles = function () { return U && U.pulgadas() ? PULGADAS : PAPELES; };
   function pinta() {
     var w = Math.round(u.campo('i-ancho')), h = Math.round(u.campo('i-alto')), hay = w > 0 && h > 0;
-    var cm = function (v) { return n(v, v < 20 ? 1 : 0); }, por = function (ppp) { return cm(tamano(w, ppp)) + ' × ' + cm(tamano(h, ppp)) + ' cm'; };
+    var cm = function (v) { return n(v, v < 20 ? 1 : 0); }, por = function (ppp) { return U ? U.por([tamano(w, ppp), tamano(h, ppp)]) : cm(tamano(w, ppp)) + ' × ' + cm(tamano(h, ppp)) + ' cm'; };
     $('i-medida').textContent = hay ? por(300) : '–';
-    $('i-consejo').textContent = hay ? 'A ese tamaño se ve perfecta de cerca (300 ppp). Para colgarla en una pared aguanta hasta ' + por(150) + '.' : 'Elige una foto o escribe sus píxeles.';
+    $('i-consejo').textContent = hay ? T('A ese tamaño se ve perfecta de cerca (300 ppp). Para colgarla en una pared aguanta hasta {0}.', por(150)) : T('Elige una foto o escribe sus píxeles.');
     var lista = $('i-papeles');
-    lista.replaceChildren.apply(lista, PAPELES.map(function (p) {
+    lista.replaceChildren.apply(lista, papeles().map(function (p) {
       var li = document.createElement('li'), ppp = hay ? dpi(w, h, p[1], p[2]) : 0, que = nota(ppp, p[2]);
       li.dataset.nota = hay ? que : '';
       li.appendChild(u.texto('span', p[0]));
-      li.appendChild(u.texto('strong', hay ? DICE[que] : '–'));
-      li.appendChild(u.texto('small', hay ? Math.round(ppp) + ' ppp' : ''));
+      li.appendChild(u.texto('strong', hay ? T(DICE[que]) : '–'));
+      li.appendChild(u.texto('small', hay ? T('{0} ppp', Math.round(ppp)) : ''));
       return li;
     }));
   }
@@ -34,19 +36,20 @@
     var url = URL.createObjectURL(file), img = new Image();
     img.onload = function () {
       $('i-ancho').value = img.naturalWidth; $('i-alto').value = img.naturalHeight;
-      $('i-ver').src = url; $('i-ver').alt = 'Tu foto';
+      $('i-ver').src = url; $('i-ver').alt = T('Tu foto');
       caja.classList.add('con-foto');
       $('i-aviso').hidden = Math.max(img.naturalWidth, img.naturalHeight) > 2100;
-      pinta(); u.rotulo(input, 'Cambiar foto'); u.cuenta('imprimir-foto');
+      pinta(); u.rotulo(input, T('Cambiar foto')); u.cuenta('imprimir-foto');
     };
-    img.onerror = function () { URL.revokeObjectURL(url); input.value = ''; input.setCustomValidity('Esa imagen no se puede abrir. Prueba con una JPG o PNG.'); input.reportValidity(); input.setCustomValidity(''); };
+    img.onerror = function () { URL.revokeObjectURL(url); input.value = ''; input.setCustomValidity(T('Esa imagen no se puede abrir. Prueba con una JPG o PNG.')); input.reportValidity(); input.setCustomValidity(''); };
     img.src = url;
   });
   ['i-ancho', 'i-alto'].forEach(function (id) { $(id).addEventListener('input', function () { pinta(); u.cuenta('imprimir'); }); });
   function alReves() {
     var a = u.campo('i-cm-ancho'), b = u.campo('i-cm-alto'), px = function (cm, ppp) { return Math.ceil(cm / 2.54 * ppp); };
-    $('i-hace-falta').textContent = a && b ? 'Hacen falta ' + n(px(a, 300), 0) + ' × ' + n(px(b, 300), 0) + ' píxeles para verla perfecta de cerca, y ' + n(px(a, 150), 0) + ' × ' + n(px(b, 150), 0) + ' si va en una pared.' : '';
+    $('i-hace-falta').textContent = a && b ? T('Hacen falta {0} × {1} píxeles para verla perfecta de cerca, y {2} × {3} si va en una pared.', n(px(a, 300), 0), n(px(b, 300), 0), n(px(a, 150), 0), n(px(b, 150), 0)) : '';
   }
   ['i-cm-ancho', 'i-cm-alto'].forEach(function (id) { $(id).addEventListener('input', alReves); });
   alReves(); pinta();
+  document.addEventListener('makwin-unidad', function () { alReves(); pinta(); });
 })(typeof window === 'undefined' ? globalThis : window);

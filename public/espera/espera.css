@@ -50,6 +50,7 @@ body {
 .brand, .count, .early { opacity: 0; transform: translateY(14px); animation: arrive 0.9s var(--ease) forwards; }
 .count { animation-delay: 0.12s; }
 .early { animation-delay: 0.26s; }
+.room > .idiomas { opacity: 0; animation: arrive 0.9s var(--ease) 0.4s forwards; }
 @keyframes arrive { to { opacity: 1; transform: none; } }
 
 .brand { display: flex; align-items: center; gap: 12px; }
@@ -346,3 +347,20 @@ html.opening .room { opacity: 0; transform: scale(1.015); }
 .legal table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .legal th, .legal td { padding: 8px 12px; text-align: left; border-top: 1px solid var(--line); }
 .legal thead th { border-top: 0; color: var(--ink); font-weight: 600; }
+
+/* The language selector: a small piece that opens. */
+.room > .idiomas { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 18px; z-index: 5; }
+.idiomas summary { display: flex; align-items: center; gap: 5px; min-height: 44px; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; list-style: none; -webkit-user-select: none; user-select: none; transition: transform 0.25s var(--ease); }
+.idiomas summary::-webkit-details-marker { display: none; }
+.idiomas summary:active { transform: scale(0.94); }
+.idiomas svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.idiomas .idiomas-mas { width: 11px; height: 11px; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.35s var(--ease); }
+.idiomas[open] .idiomas-mas { transform: rotate(180deg); }
+.idiomas ul { position: absolute; top: calc(100% + 2px); right: -8px; min-width: 156px; margin: 0; padding: 6px; list-style: none; border-radius: 18px; background: var(--ink); color: var(--bg); box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.5); transform-origin: 80% 0; animation: idiomas-abre 0.32s var(--ease); }
+@keyframes idiomas-abre { from { opacity: 0; transform: translateY(-8px) scale(0.94); } }
+.idiomas li { margin: 0; }
+.idiomas ul a { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 14px; border-radius: 12px; color: inherit; font-size: 15px; font-weight: 600; text-decoration: none; transition: background-color 0.25s var(--ease), transform 0.25s var(--ease); }
+.idiomas ul a:active { transform: scale(0.97); }
+.idiomas ul a[aria-current]::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+@media (hover: hover) { .idiomas ul a:hover { background: color-mix(in srgb, var(--bg) 16%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .idiomas ul { animation: none; } }

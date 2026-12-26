@@ -58,7 +58,7 @@ export function aHtml(source: string, tools: Record<string, string> = {}): { htm
       const wrong = body.find((row) => row.length !== head.length);
       if (wrong) throw new Error(`Tabla descuadrada: ${wrong.join(' | ')}`);
       // On a phone each row stands on its own and every cell says which column it is.
-      out.push(`<div class="tabla${body.every((r) => r.length > 2 && r.slice(1).every((c) => /^[\d.]+ €$/.test(c))) ? ' cifras' : ''}"><table><thead><tr>${head.map((c) => `<th scope="col">${linea(c)}</th>`).join('')}</tr></thead><tbody>${body
+      out.push(`<div class="tabla${body.every((r) => r.length > 2 && r.slice(1).every((c) => /^(?:[\d.]+ €|\$[\d,]+)$/.test(c))) ? ' cifras' : ''}"><table><thead><tr>${head.map((c) => `<th scope="col">${linea(c)}</th>`).join('')}</tr></thead><tbody>${body
         .map((row) => `<tr>${row.map((c, n) => (n === 0 ? `<th scope="row">${linea(c)}</th>` : `<td data-de="${esc(head[n].replace(/\*/g, ''))}">${linea(c)}</td>`)).join('')}</tr>`)
         .join('')}</tbody></table></div>`);
       continue;

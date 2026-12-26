@@ -1,6 +1,4 @@
 /* What the newer tools add to guias.css; every colour comes from there. */
-.caja select { flex: 1; min-width: 0; height: 100%; margin: 0 -6px 0 0; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; cursor: pointer; }
-.caja select option { color: #111; background: #fff; }
 .caja input:disabled { opacity: 0.4; }
 .util .campos + .opciones, .util .opciones + .campos { margin-top: 14px; }
 .util .opciones-titulo { margin: 0 0 8px; font-size: 14px; color: var(--soft); }

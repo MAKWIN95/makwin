@@ -2,6 +2,8 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  // T: the words, in the language of the page. U: centimetres or inches, only where the page lets choose.
+  var T = window.makwinT, U = window.makwinUnidad, LOCAL = { es: 'es-ES', en: 'en-US' }[document.documentElement.lang.slice(0, 2)] || document.documentElement.lang;
   var quieto = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Visits, as on the rest of the site: no cookies, and only on the real address.
@@ -22,7 +24,7 @@
   var html = document.documentElement, boton = $('tema');
   function tema() {
     var oscuro = html.classList.contains('dark');
-    boton.setAttribute('aria-label', oscuro ? 'Cambiar a claro' : 'Cambiar a oscuro');
+    boton.setAttribute('aria-label', oscuro ? boton.dataset.claro : boton.dataset.oscuro);
     document.querySelector('meta[name="theme-color"]').content = oscuro ? '#0b0b0c' : '#f7f3ea';
   }
   if (boton) {
@@ -60,6 +62,7 @@
 
   /** «1.250,5», «1250.5» and «1 250» are all numbers; anything else is 0. */
   function numero(id) {
+    if (U) return window.makwinUtil.campo(id);
     var raw = $(id).value.replace(/\s/g, '');
     if (raw.indexOf(',') > -1) raw = raw.replace(/\./g, '').replace(',', '.');
     else if (/^\d{1,3}(\.\d{3})+$/.test(raw)) raw = raw.replace(/\./g, '');
@@ -67,20 +70,26 @@
     return isFinite(n) && n > 0 ? n : 0;
   }
 
+  /** A length and a size as they are said here: «3,5 cm», «50 × 70 cm», «20 × 28 in». */
+  function cifra(n, d) { return n.toLocaleString(LOCAL, { maximumFractionDigits: d === undefined ? 1 : d }); }
+  function mide(cm) { return U ? U.mide(cm) : cifra(cm) + ' cm'; }
+  function por(a, b) { return U ? U.por([a, b]) : cifra(a) + ' × ' + cifra(b) + ' cm'; }
+
   // The same work goes through the three tools: what was typed in one is waiting in the others.
   // Kept only in this browser.
   var MISMO = { autor: ['f-autor', 't-autor'], titulo: ['f-titulo', 't-titulo'], ano: ['f-ano', 't-ano'], tecnica: ['f-tecnica', 't-tecnica'], alto: ['f-alto', 'c-alto'], ancho: ['f-ancho', 'c-ancho'], medidas: ['t-medidas'] };
   function recuerda() {
     var obra = {};
     try { obra = JSON.parse(localStorage.getItem('makwin-obra') || '{}') || {}; } catch (e) { /* private mode */ }
-    if (!obra.medidas && obra.alto && obra.ancho) obra.medidas = obra.alto + ' × ' + obra.ancho + ' cm';
+    if (!obra.medidas && obra.alto && obra.ancho) obra.medidas = U ? U.por([+obra.alto, +obra.ancho], true) : obra.alto + ' × ' + obra.ancho + ' cm';
     Object.keys(MISMO).forEach(function (dato) {
       MISMO[dato].forEach(function (id) {
         var campo = $(id);
         if (!campo) return;
-        if (typeof obra[dato] === 'string' && obra[dato]) campo.value = obra[dato];
+        if (typeof obra[dato] === 'string' && obra[dato]) { campo.value = obra[dato]; campo.dataset.tocado = '1'; }
         campo.addEventListener('input', function () {
-          obra[dato] = campo.value;
+          // Kept in centimetres, whatever it was written in.
+          obra[dato] = U && U.k(campo) !== 1 ? String(Math.round(numero(id) * 10) / 10 || '') : campo.value;
           if (dato === 'alto' || dato === 'ancho') delete obra.medidas;
           try { localStorage.setItem('makwin-obra', JSON.stringify(obra)); } catch (e) { /* nothing kept, nothing lost */ }
         });
@@ -92,8 +101,7 @@
 
   /* ---------- the price ---------- */
   function calculadora() {
-    var euros = function (n) { return Math.round(n).toLocaleString('es-ES', { useGrouping: 'always' }) + '\u00a0€'; };
-    var corto = function (n, d) { return n.toLocaleString('es-ES', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 1 }); };
+    var euros = $('c-moneda') ? window.makwinUtil.moneda($('c-moneda'), function () { haz(); }) : function (n) { return Math.round(n).toLocaleString('es-ES', { useGrouping: 'always' }) + '\u00a0€'; };
     var visto = {};
     // The figure runs to its new value instead of jumping.
     function rueda(id, to) {
@@ -119,7 +127,7 @@
       if (x + w > 392) x = 392 - w;
       y = Math.max(y, 16);
       pared.cuelga(x, y, w, h);
-      pared.cota(alto && ancho ? corto(alto) + ' × ' + corto(ancho) + ' cm' : '', x + w / 2, y - 7);
+      pared.cota(alto && ancho ? por(alto, ancho) : '', x + w / 2, y - 7);
       pared.gente(Math.max(34 * k + 4, x - 62 * k), k);
       donde = [x + w / 2, Math.min(y + h + 13, SUELO - 34)];
     }
@@ -129,9 +137,9 @@
       c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
       c.toBlob(function (blob) {
         pared.cuadro(URL.createObjectURL(blob));
-        $('c-foto').parentNode.querySelector('span').textContent = 'Cambiar foto';
+        $('c-foto').parentNode.querySelector('span').textContent = T('Cambiar foto');
         // The example measures take the shape of the photo; the ones somebody wrote are left alone.
-        if (!tocado) { $('c-alto').value = h > w ? 70 : Math.round(70 * h / w); $('c-ancho').value = h > w ? Math.round(70 * w / h) : 70; haz(); }
+        if (!tocado) { var pon = function (id, cm) { $(id).value = Math.round(cm / (U ? U.k($(id)) : 1)); }; pon('c-alto', h > w ? 70 : 70 * h / w); pon('c-ancho', h > w ? 70 * w / h : 70); haz(); }
         cuenta('calculadora-foto');
       }, 'image/jpeg', 0.9);
     });
@@ -147,13 +155,13 @@
       rueda('r-precio', tuyo ? redondo(tuyo / (1 - parte)) : 0);
       pared.etiqueta(tuyo && alto && ancho ? euros(redondo(tuyo / (1 - parte))) : '', donde[0], donde[1]);
       var dice = [];
-      if (!tuyo) dice.push('Pon tus horas y tus materiales, y te digo cuánto pedir.');
+      if (!tuyo) dice.push(T('Pon tus horas y tus materiales, y te digo cuánto pedir.'));
       else {
-        dice.push(minimo ? 'Tu trabajo y los materiales suman ' + euros(minimo) + ': por debajo de eso pierdes dinero.' : 'Faltan tus horas para saber si cubre tu trabajo.');
-        if (tamano >= minimo && tamano) dice.push('Por el tamaño, un cuadro así se paga a unos ' + euros(tamano) + '.');
-        else if (tamano) dice.push('Los cuadros parecidos se pagan a unos ' + euros(tamano) + ', menos de lo que te cuesta. Prueba un formato más rápido o sube poco a poco.');
-        if (parte) dice.push('Quien lo venda se queda ' + euros(redondo(tuyo / (1 - parte)) * parte) + ' y a ti te llegan ' + euros(redondo(tuyo / (1 - parte)) * (1 - parte)) + '.');
-        if (!tamano) dice.push('Si sabes por cuánto se vendió uno parecido, añádelo.');
+        dice.push(minimo ? T('Tu trabajo y los materiales suman {0}: por debajo de eso pierdes dinero.', euros(minimo)) : T('Faltan tus horas para saber si cubre tu trabajo.'));
+        if (tamano >= minimo && tamano) dice.push(T('Por el tamaño, un cuadro así se paga a unos {0}.', euros(tamano)));
+        else if (tamano) dice.push(T('Los cuadros parecidos se pagan a unos {0}, menos de lo que te cuesta. Prueba un formato más rápido o sube poco a poco.', euros(tamano)));
+        if (parte) dice.push(T('Quien lo venda se queda {0} y a ti te llegan {1}.', euros(redondo(tuyo / (1 - parte)) * parte), euros(redondo(tuyo / (1 - parte)) * (1 - parte))));
+        if (!tamano) dice.push(T('Si sabes por cuánto se vendió uno parecido, añádelo.'));
       }
       $('r-consejo').textContent = dice.join(' ');
     }
@@ -171,6 +179,7 @@
   function ficha() {
     var caja = $('cartela'), v = function (id) { return $(id).value.trim(); };
     function medidas() {
+      if (U) return U.por(['f-alto', 'f-ancho', 'f-fondo'].map(numero).filter(Boolean), true);
       var t = [v('f-alto'), v('f-ancho'), v('f-fondo')].filter(Boolean).map(function (n) { return n.replace('.', ','); });
       return t.length ? t.join(' × ') + ' cm' : '';
     }
@@ -180,12 +189,12 @@
         v('f-autor'),
         [v('f-titulo'), v('f-ano')],
         v('f-tecnica'),
-        [medidas(), copia ? 'Edición ' + copia : ''].filter(Boolean).join('. '),
+        [medidas(), copia ? T('Edición {0}', copia) : ''].filter(Boolean).join('. '),
       ];
     }
     function pinta() {
       var l = lineas(), alguna = l[0] || l[1][0] || l[1][1] || l[2] || l[3];
-      var ver = alguna ? l : ['Marta Gil', ['Ventana de la cocina', '2026'], 'Acrílico sobre lienzo', '50 × 70 cm'];
+      var ver = alguna ? l : ['Marta Gil', [T('Ventana de la cocina'), '2026'], T('Acrílico sobre lienzo'), por(50, 70)];
       caja.replaceChildren();
       caja.classList.toggle('vacio', !alguna);
       ver.forEach(function (dato) {
@@ -201,14 +210,14 @@
     pinta();
     document.querySelector('[data-util="ficha"] form').addEventListener('input', function () { pinta(); cuenta('ficha'); });
     $('f-copiar').addEventListener('click', function () {
-      var label = this.querySelector('span'), before = 'Copiar la ficha';
+      var label = this.querySelector('span'), before = T('Copiar la ficha');
       var plain = lineas().map(function (d) { return Array.isArray(d) ? d.filter(Boolean).join(', ') : d; }).filter(Boolean).join('\n');
       var say = function (words) {
         label.style.opacity = 0;
         setTimeout(function () { label.textContent = words; label.style.opacity = 1; }, 200);
       };
-      if (!plain) { say('Rellena algo primero'); setTimeout(function () { say(before); }, 2200); return; }
-      navigator.clipboard.writeText(plain).then(function () { say('Copiada'); }, function () { say('No se ha podido copiar'); });
+      if (!plain) { say(T('Rellena algo primero')); setTimeout(function () { say(before); }, 2200); return; }
+      navigator.clipboard.writeText(plain).then(function () { say(T('Copiada')); }, function () { say(T('No se ha podido copiar')); });
       setTimeout(function () { say(before); }, 2200);
     });
     $('f-imprimir').addEventListener('click', function () { cuenta('ficha-imprimir'); imprime(); });
@@ -221,33 +230,33 @@
     function pinta() {
       var hoja = document.createElement('div');
       hoja.className = 'papel-in';
-      hoja.appendChild(texto('h3', 'Certificado de autenticidad'));
-      if (v('t-numero')) hoja.appendChild(texto('p', 'N.º ' + v('t-numero'), 'papel-num'));
+      hoja.appendChild(texto('h3', T('Certificado de autenticidad')));
+      if (v('t-numero')) hoja.appendChild(texto('p', T('N.º {0}', v('t-numero')), 'papel-num'));
       var marco = document.createElement('div');
       marco.className = 'papel-foto';
       if (foto) {
         var img = new Image();
         img.src = foto;
-        img.alt = v('t-titulo') || 'La obra';
+        img.alt = v('t-titulo') || T('La obra');
         marco.appendChild(img);
-      } else marco.textContent = 'La foto de tu obra';
+      } else marco.textContent = T('La foto de tu obra');
       hoja.appendChild(marco);
       var dl = document.createElement('dl');
       [['Artista', 't-autor'], ['Título', 't-titulo'], ['Año', 't-ano'], ['Técnica', 't-tecnica'], ['Medidas', 't-medidas'], ['Edición', 't-edicion'], ['Firma', 't-firma']].forEach(function (d) {
         var dicho = v(d[1]);
-        dl.appendChild(texto('dt', d[0]));
+        dl.appendChild(texto('dt', T(d[0])));
         dl.appendChild(texto('dd', dicho || $(d[1]).placeholder, dicho ? '' : 'vacio'));
       });
       hoja.appendChild(dl);
-      hoja.appendChild(texto('p', 'Certifico que la obra descrita en este documento es original y la he hecho yo. Los derechos de reproducción siguen siendo del artista.', 'papel-dice'));
+      hoja.appendChild(texto('p', T('Certifico que la obra descrita en este documento es original y la he hecho yo. Los derechos de reproducción siguen siendo del artista.'), 'papel-dice'));
       var firma = document.createElement('div');
       firma.className = 'papel-firma';
       firma.appendChild(texto('span', v('t-lugar') || $('t-lugar').placeholder, v('t-lugar') ? '' : 'vacio'));
-      firma.appendChild(texto('span', 'Firma'));
+      firma.appendChild(texto('span', T('Firma')));
       hoja.appendChild(firma);
       papel.replaceChildren(hoja);
     }
-    $('t-lugar').placeholder = 'Valencia, ' + new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+    $('t-lugar').placeholder = T('Valencia, {0}', new Date().toLocaleDateString(LOCAL, { day: 'numeric', month: 'long', year: 'numeric' }));
     pinta();
     document.querySelector('[data-util="certificado"] form').addEventListener('input', function () { pinta(); cuenta('certificado'); });
     $('t-foto').addEventListener('change', function () {
@@ -256,7 +265,7 @@
       pinta();
       var words = this.parentNode.querySelector('span');
       words.style.opacity = 0;
-      setTimeout(function () { words.textContent = foto ? 'Cambiar foto' : 'Elegir la foto'; words.style.opacity = 1; }, 200);
+      setTimeout(function () { words.textContent = T(foto ? 'Cambiar foto' : 'Elegir la foto'); words.style.opacity = 1; }, 200);
     });
     $('t-imprimir').addEventListener('click', function () {
       cuenta('certificado-imprimir');
@@ -287,7 +296,7 @@
         listo(img, Math.round(img.naturalWidth * k), Math.round(img.naturalHeight * k));
         URL.revokeObjectURL(url);
       };
-      img.onerror = function () { URL.revokeObjectURL(url); input.value = ''; input.setCustomValidity('Esa imagen no se puede abrir. Prueba con una JPG o PNG.'); input.reportValidity(); input.setCustomValidity(''); };
+      img.onerror = function () { URL.revokeObjectURL(url); input.value = ''; input.setCustomValidity(T('Esa imagen no se puede abrir. Prueba con una JPG o PNG.')); input.reportValidity(); input.setCustomValidity(''); };
       img.src = url;
     });
   }
@@ -371,8 +380,7 @@
       for (var x = 1; x < n; x++) { c.moveTo(x * lado, 0); c.lineTo(x * lado, lienzo.height * parte()); }
       for (var y = 1; y <= filas; y++) { c.moveTo(0, y * lado); c.lineTo(lienzo.width * parte(), y * lado); }
       c.stroke();
-      var cm = function (v) { return v.toLocaleString('es-ES', { maximumFractionDigits: 1 }); };
-      $('q-como').textContent = papel ? 'En el papel, dibuja cuadros de ' + cm(papel / n) + ' cm: ' + n + ' a lo ancho y ' + Math.ceil(lienzo.height / lado - 0.01) + ' a lo alto. El dibujo te medirá ' + cm(papel) + ' × ' + cm(papel * lienzo.height / lienzo.width) + ' cm.' : '';
+      $('q-como').textContent = papel ? T('En el papel, dibuja cuadros de {0}: {1} a lo ancho y {2} a lo alto. El dibujo te medirá {3}.', mide(papel / n), n, Math.ceil(lienzo.height / lado - 0.01), por(papel, papel * lienzo.height / lienzo.width)) : '';
     }
     var turno = 0;
     function dibujate() {
@@ -397,7 +405,7 @@
       cuenta('cuadricula-guardar');
       if (dentroDeApp) $('q-aviso').hidden = false;
       lienzo.toBlob(function (blob) {
-        var file = new File([blob], 'foto-con-cuadricula.jpg', { type: 'image/jpeg' });
+        var file = new File([blob], T('foto-con-cuadricula.jpg'), { type: 'image/jpeg' });
         // On a phone this is how a picture gets to the photo roll.
         if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(function () {}); return; }
         var a = document.createElement('a');
@@ -472,7 +480,7 @@
       var b = document.createElement('button'), codigo = hex(q);
       b.type = 'button';
       b.className = 'muestra';
-      b.setAttribute('aria-label', 'Copiar ' + codigo);
+      b.setAttribute('aria-label', T('Copiar {0}', codigo));
       var mancha = document.createElement('i');
       mancha.style.background = codigo;
       b.appendChild(mancha);
@@ -483,7 +491,7 @@
     }
     function pinta() {
       if (!puntos) return;
-      $('p-muestras').replaceChildren.apply($('p-muestras'), (tocado ? [muestra(tocado, 'El que has tocado')] : []).concat(agrupa(cuantos).map(function (q) { return muestra(q.color, Math.max(1, Math.round(q.parte * 100)) + ' %'); })));
+      $('p-muestras').replaceChildren.apply($('p-muestras'), (tocado ? [muestra(tocado, T('El que has tocado'))] : []).concat(agrupa(cuantos).map(function (q) { return muestra(q.color, Math.max(1, Math.round(q.parte * 100)) + ' %'); })));
     }
     abre($('p-foto'), 1400, function (img, w, h) { lienzo.width = w; lienzo.height = h; c.drawImage(img, 0, 0, w, h); tocado = null; caja.classList.remove('ejemplo'); caja.classList.add('con-foto'); lee(); pinta(); cuenta('paleta'); });
     ejemplo(function (img) { if (puntos) return; lienzo.width = img.naturalWidth; lienzo.height = img.naturalHeight; c.drawImage(img, 0, 0); caja.classList.add('ejemplo'); lee(); pinta(); });
@@ -531,6 +539,7 @@
 
   document.querySelectorAll('.util form').forEach(function (f) { f.addEventListener('submit', function (e) { e.preventDefault(); }); });
   recuerda();
+  if (U) U.empieza();
   if (document.querySelector('[data-util="silabas"]')) silabas();
   if (document.querySelector('[data-util="cuadricula"]')) cuadricula();
   if (document.querySelector('[data-util="paleta"]')) paleta();

@@ -22,7 +22,7 @@ export const SE_ABRE_SOLA = true;
 const OPENS = Date.parse(LANZAMIENTO);
 
 /** The opening day in words, for every page that says it: «20 de enero», «miércoles 20 de enero». */
-export function diaApertura(idioma: 'es' | 'pt-BR' = 'es', conSemana = false): string {
+export function diaApertura(idioma: 'es' | 'pt-BR' | 'en-US' = 'es', conSemana = false): string {
   const dia = new Date(OPENS).toLocaleDateString(idioma, { ...(conSemana ? { weekday: 'long' as const } : {}), day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' });
   return idioma === 'es' ? dia.replace(',', '') : dia;
 }

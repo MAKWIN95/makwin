@@ -2,6 +2,8 @@
 // No inline script or style (the site's security rules forbid them): the look is in
 // /espera/espera.css and the countdown and password box in /espera/espera.js.
 
+import { LENGUAS, selector, type Lengua } from '../guias/idiomas';
+import { traduce } from './palabras';
 import { MARK_CENTRE, MARK_PATH, MARK_STROKE } from '../../shared/logo';
 
 const MARK =
@@ -132,8 +134,21 @@ function entrarHtml(dentro: boolean): string {
  * box, just the way back in.
  * `portada`: the front page itself, the only one search engines may keep while the site is closed:
  * whoever hears of MAKWIN and looks for the name has to find it.
+ * `lengua`: the one its visitor reads (server/guias/idiomas.ts). Search engines get Spanish.
  */
-export function paginaEspera(launchIso: string, cuenta: CuentaConfig | null = null, opciones: { acceso?: boolean; dentro?: boolean; portada?: boolean } = {}): string {
+export function paginaEspera(launchIso: string, cuenta: CuentaConfig | null = null, opciones: { acceso?: boolean; dentro?: boolean; portada?: boolean; lengua?: Lengua } = {}): string {
+  const lengua = opciones.lengua ?? 'es', es = paginaEs(launchIso, cuenta, opciones);
+  if (lengua === 'es') return es;
+  return traduce(es, lengua)
+    .replace('<html lang="es">', `<html lang="${LENGUAS[lengua].html}">`).replace('content="es_ES"', `content="${LENGUAS[lengua].og}"`)
+    .replace('href="/guias"', `href="${LENGUAS[lengua].inicio}"`)
+    // After the translation: the names of the languages are each in their own.
+    .replace(/<details class="idiomas">[\s\S]*?<\/details>/, selector(lengua, eligeAqui));
+}
+/** Here the page is one for all the languages: choosing is this address, which remembers it. */
+const eligeAqui = (l: Lengua) => `/?idioma=${l}`;
+
+function paginaEs(launchIso: string, cuenta: CuentaConfig | null, opciones: { acceso?: boolean; dentro?: boolean; portada?: boolean }): string {
   const unit = (name: string, label: string) =>
     `<div class="unit"><div class="digits" data-u="${name}"><span class="d">00</span></div><div class="label">${label}</div></div>`;
   return `<!doctype html>
@@ -167,6 +182,7 @@ ${opciones.portada ? BUSCADORES : '<meta name="robots" content="noindex" />'}
 </head>
 <body>
 <main class="room" data-launch="${launchIso}"${cuenta ? ` data-sb-url="${attr(cuenta.url)}" data-sb-key="${attr(cuenta.key)}"` : ''}>
+  ${selector('es', eligeAqui)}
   <header class="brand">${MARK}<h1 class="name">makwin</h1></header>
 
   <section class="count" aria-live="off">
@@ -186,6 +202,7 @@ ${cuenta ? cuentaHtml() : ''}
   <a class="tiktok" href="https://www.tiktok.com/@makwin.art" target="_blank" rel="noopener">Síguenos en TikTok · @makwin.art</a>
   <footer class="legal-links"><a href="/condiciones">Condiciones</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a><a href="/aviso-legal">Aviso legal</a></footer>
 </main>
+<script src="/espera/palabras.js" defer></script>
 <script src="/espera/espera.js" defer></script>
 </body>
 </html>`;

@@ -17,8 +17,8 @@ describe('as páginas em português', () => {
       const html = slug ? paginaPt(PAGINAS_PT.find((p) => p.slug === slug)!, { cerrada }) : indicePt({ cerrada });
       expect(html).toContain('<html lang="pt-BR"');
       // Words and letters Portuguese does not have. The sum in the text about Spanish verse is allowed.
-      // The way to the Spanish page says so in Spanish.
-      const dicho = palabras(html).replace(/<a class="idioma"[^>]*>ES<\/a>/, '').replace(/<[^>]*(?:class|href|id|src)="[^"]*"[^>]*>/g, (tag) => (tag.match(/(?:aria-label|content|placeholder)="[^"]*"/g) ?? []).join(' ')).replace('endecasílabo', '');
+      // The selector says each language in its own words.
+      const dicho = palabras(html).replace(/<details class="idiomas">[\s\S]*?<\/details>/, '').replace(/<[^>]*(?:class|href|id|src)="[^"]*"[^>]*>/g, (tag) => (tag.match(/(?:aria-label|content|placeholder)="[^"]*"/g) ?? []).join(' ')).replace('endecasílabo', '');
       expect(dicho).not.toMatch(/ñ|¿|¡|\b(?:Guías|Convocatorias|Secciones|Cambiar|Condiciones|Privacidad|artistas en|enlace|tus|hasta|cuánto|obras de tu|Sigue|Otras guías|abre el)\b/);
       expect(html).toContain('/guias/comun.js');
       expect(html.match(/<h1>/g)).toHaveLength(1);
@@ -39,7 +39,7 @@ describe('as páginas em português', () => {
         expect(html).toContain(`hreflang="pt" href="https://www.makwin.art${PT_PATH}/${p.slug}"`);
       }
     }
-    expect(paginaGuia(guiaPorSlug.get('firmar-un-cuadro')!, { cerrada: true })).not.toContain('hreflang');
+    expect(paginaGuia(guiaPorSlug.get('firmar-un-cuadro')!, { cerrada: true })).not.toContain('rel="alternate" hreflang="pt"');
   });
   it('abrem com o site fechado, e o que não existe é um 404', async () => {
     const res = await get(`${PT_PATH}/${PAGINAS_PT[0].slug}`);

@@ -2,6 +2,8 @@
 // (Umami: no cookies, nothing about who visits). The password is checked only on the server.
 (function () {
   var room = document.querySelector('.room');
+  // The words, in the language of the page (palabras.js); Spanish if there are none.
+  var T = window.makwinT || function (frase) { return frase; }, lengua = document.documentElement.lang.slice(0, 2);
   if (!room) return;
 
   /* ---------- countdown ---------- */
@@ -99,7 +101,7 @@
     var button = document.createElement('button');
     button.type = 'button';
     button.className = 'soon-in';
-    button.textContent = 'Ya hemos abierto. Entrar';
+    button.textContent = T('Ya hemos abierto. Entrar');
     button.addEventListener('click', goIn);
     soon.replaceChildren(button);
   }
@@ -244,7 +246,7 @@
     e.preventDefault();
     if (busy) return;
     var clave = (input.value || '').trim();
-    if (!clave) { wrong('Escribe la contraseña.'); return; }
+    if (!clave) { wrong(T('Escribe la contraseña.')); return; }
     busy = true;
     button.disabled = true;
     say('Comprobando…');
@@ -269,9 +271,9 @@
           });
           return;
         }
-        wrong((r.body && r.body.error) || 'Esa no es. Sigue buscando.');
+        wrong(T((r.body && r.body.error) || 'Esa no es. Sigue buscando.'));
       })
-      .catch(function () { wrong('No hay conexión. Prueba otra vez.'); })
+      .catch(function () { wrong(T('No hay conexión. Prueba otra vez.')); })
       .then(function () { busy = false; button.disabled = false; });
   });
 
@@ -369,7 +371,7 @@
       askAccess(false).then(function (b) {
         if (!readSession()) return;
         var yes = !!(b && b.acceso);
-        if (signedHint) signedHint.textContent = yes ? 'Ya puedes entrar con tu cuenta cuando quieras.' : signedHintText;
+        if (signedHint) signedHint.textContent = yes ? T('Ya puedes entrar con tu cuenta cuando quieras.') : signedHintText;
         showEnter(yes);
       });
     }
@@ -416,7 +418,7 @@
             id = ts.render(el, {
               sitekey: TURNSTILE_KEY,
               appearance: 'interaction-only',
-              language: 'es',
+              language: lengua,
               theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
               'before-interactive-callback': function () { el.classList.add('show'); },
               'after-interactive-callback': function () { el.classList.remove('show'); },
@@ -431,15 +433,15 @@
 
     function errorText(b) {
       var raw = String((b && (b.error_code || '')) + ' ' + (b && (b.msg || b.error_description || b.message || b.error || ''))).toLowerCase();
-      if (raw.indexOf('invalid_credentials') !== -1 || raw.indexOf('invalid login') !== -1) return 'El correo o la contraseña no son correctos.';
-      if (raw.indexOf('email_not_confirmed') !== -1 || raw.indexOf('not confirmed') !== -1) return 'Antes confirma tu correo: abre el enlace que te enviamos al crear la cuenta.';
-      if (raw.indexOf('profiles_username') !== -1 || raw.indexOf('database error saving new user') !== -1) return 'Ese nombre de usuario ya está en uso.';
-      if (raw.indexOf('already registered') !== -1 || raw.indexOf('already exists') !== -1 || raw.indexOf('user_already_exists') !== -1) return 'Este correo ya tiene una cuenta. Inicia sesión.';
-      if (raw.indexOf('captcha') !== -1) return 'No hemos podido comprobar que eres una persona. Recarga la página y prueba otra vez.';
-      if (raw.indexOf('rate limit') !== -1 || raw.indexOf('too many') !== -1 || raw.indexOf('security purposes') !== -1 || raw.indexOf('over_') !== -1) return 'Demasiados intentos. Espera unos minutos y vuelve a probar.';
-      if (raw.indexOf('weak_password') !== -1 || raw.indexOf('password') !== -1) return 'La contraseña no vale. Usa al menos 8 caracteres, sin espacios.';
-      if (raw.indexOf('email') !== -1) return 'Revisa la dirección de correo.';
-      return 'Algo ha fallado. Prueba otra vez.';
+      if (raw.indexOf('invalid_credentials') !== -1 || raw.indexOf('invalid login') !== -1) return T('El correo o la contraseña no son correctos.');
+      if (raw.indexOf('email_not_confirmed') !== -1 || raw.indexOf('not confirmed') !== -1) return T('Antes confirma tu correo: abre el enlace que te enviamos al crear la cuenta.');
+      if (raw.indexOf('profiles_username') !== -1 || raw.indexOf('database error saving new user') !== -1) return T('Ese nombre de usuario ya está en uso.');
+      if (raw.indexOf('already registered') !== -1 || raw.indexOf('already exists') !== -1 || raw.indexOf('user_already_exists') !== -1) return T('Este correo ya tiene una cuenta. Inicia sesión.');
+      if (raw.indexOf('captcha') !== -1) return T('No hemos podido comprobar que eres una persona. Recarga la página y prueba otra vez.');
+      if (raw.indexOf('rate limit') !== -1 || raw.indexOf('too many') !== -1 || raw.indexOf('security purposes') !== -1 || raw.indexOf('over_') !== -1) return T('Demasiados intentos. Espera unos minutos y vuelve a probar.');
+      if (raw.indexOf('weak_password') !== -1 || raw.indexOf('password') !== -1) return T('La contraseña no vale. Usa al menos 8 caracteres, sin espacios.');
+      if (raw.indexOf('email') !== -1) return T('Revisa la dirección de correo.');
+      return T('Algo ha fallado. Prueba otra vez.');
     }
 
     function tell(text, kind) {
@@ -478,7 +480,7 @@
       for (var i = 0; i < tabs.length; i++) tabs[i].setAttribute('aria-selected', String(tabs[i].getAttribute('data-mode') === next));
       placePill(!opening);
       aform.classList.toggle('is-login', next === 'entrar');
-      goTxt.textContent = next === 'entrar' ? 'Iniciar sesión' : 'Crear cuenta';
+      goTxt.textContent = next === 'entrar' ? T('Iniciar sesión') : T('Crear cuenta');
       clave.setAttribute('autocomplete', next === 'entrar' ? 'current-password' : 'new-password');
       fold.classList.add('open');
       tell('');
@@ -492,7 +494,7 @@
     see.addEventListener('click', function () {
       var showing = clave.type === 'text';
       clave.type = showing ? 'password' : 'text';
-      see.textContent = showing ? 'Ver' : 'Ocultar';
+      see.textContent = showing ? T('Ver') : T('Ocultar');
       see.setAttribute('aria-pressed', String(!showing));
     });
 
@@ -508,8 +510,8 @@
     // The same names as shared/username.ts: nobody can pass for MAKWIN itself.
     var RESERVED = /^(makwin(art|web|app|oficial|official|soporte|support|ayuda|help|team|equipo|admin)?|admin|administrador|administrator|soporte|support|ayuda|moderador|moderacion|moderator|oficial|official)$/;
     function userProblem(u) {
-      if (u.length < 3 || u.length > 24) return 'Entre 3 y 24 caracteres.';
-      if (!USER_RE.test(u)) return 'Solo letras, números, puntos y guion bajo. Sin punto al principio ni al final.';
+      if (u.length < 3 || u.length > 24) return T('Entre 3 y 24 caracteres.');
+      if (!USER_RE.test(u)) return T('Solo letras, números, puntos y guion bajo. Sin punto al principio ni al final.');
       return '';
     }
     function isTaken(u) {
@@ -529,7 +531,7 @@
         lastChecked = clean;
         isTaken(clean).then(function (taken) {
           if (usuario.value !== lastChecked) return;
-          noteSay(taken ? 'Ese nombre ya está en uso.' : '@' + clean + ' está libre.', taken ? 'bad' : '');
+          noteSay(taken ? T('Ese nombre ya está en uso.') : T('{0} está libre.', '@' + clean), taken ? 'bad' : '');
         });
       }, 450);
     });
@@ -557,9 +559,9 @@
       var meta = (user && user.user_metadata) || {};
       function paint(name, username, picture) {
         hello.replaceChildren();
-        hello.appendChild(document.createTextNode('Has iniciado sesión como '));
+        hello.appendChild(document.createTextNode(T('Has iniciado sesión como ')));
         var b = document.createElement('strong');
-        b.textContent = username ? '@' + username : (name || (user && user.email) || 'tu cuenta');
+        b.textContent = username ? '@' + username : (name || (user && user.email) || T('tu cuenta'));
         hello.appendChild(b);
         avatar.replaceChildren();
         if (picture && /^https:\/\//.test(picture)) {
@@ -627,7 +629,7 @@
       if (working) return;
       working = true;
       gbox.classList.add('busy');
-      tell('Abriendo Google…');
+      tell(T('Abriendo Google…'));
       try { sessionStorage.setItem(GOOGLE_BACK, '1'); } catch (e) { /* private mode: still works */ }
       // The same return address the site uses, already allowed by the accounts service.
       var back = location.origin + '/galeria?makwin_oauth=google';
@@ -637,7 +639,7 @@
       if (gbox.classList.contains('ready')) return;
       if (insideApp && !toldGoogle) {
         toldGoogle = true;
-        tell('Google no deja entrar desde ' + insideApp + '. Usa tu correo aquí mismo, o abre esta página en tu navegador (menú ··· y «Abrir en el navegador»).');
+        tell(T('Google no deja entrar desde {0}. Usa tu correo aquí mismo, o abre esta página en tu navegador (menú ··· y «Abrir en el navegador»).', insideApp));
         return;
       }
       googleRedirect();
@@ -667,7 +669,7 @@
       if (working) return;
       working = true;
       gbox.classList.add('busy');
-      tell('Entrando con Google…');
+      tell(T('Entrando con Google…'));
       call('POST', '/auth/v1/token?grant_type=id_token', { provider: 'google', id_token: token, nonce: nonce })
         .then(function (r) {
           if (!r.ok || !r.body.access_token || !saveSession(r.body)) throw new Error('refused');
@@ -697,7 +699,7 @@
         });
         gover.replaceChildren();
         // Google's widest; the box clips it, so every part of ours is Google's tap.
-        g.accounts.id.renderButton(gover, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'center', width: 400, locale: 'es' });
+        g.accounts.id.renderButton(gover, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'center', width: 400, locale: lengua });
         gbox.classList.add('ready');
         gbtn.setAttribute('tabindex', '-1');
         gbtn.setAttribute('aria-hidden', 'true');
@@ -711,7 +713,7 @@
         return call('POST', '/auth/v1/token?grant_type=password', { email: email, password: password, gotrue_meta_security: { captcha_token: token } });
       }).then(function (r) {
         if (!r.ok || !r.body.access_token) { fail(errorText(r.body), clave); return; }
-        if (!saveSession(r.body)) { fail('Tu navegador no deja guardar la sesión (¿modo privado?).'); return; }
+        if (!saveSession(r.body)) { fail(T('Tu navegador no deja guardar la sesión (¿modo privado?).')); return; }
         if (counted) track('inicio-sesion-espera');
         tell('');
         showSignedIn(r.body.user, true);
@@ -720,12 +722,12 @@
 
     function signUp(name, username, email, password) {
       return isTaken(username).then(function (taken) {
-        if (taken) { noteSay('Ese nombre ya está en uso.', 'bad'); fail('Ese nombre de usuario ya está en uso.', usuario); return; }
+        if (taken) { noteSay(T('Ese nombre ya está en uso.'), 'bad'); fail(T('Ese nombre de usuario ya está en uso.'), usuario); return; }
         return captcha().then(function (token) {
           return call('POST', '/auth/v1/signup?redirect_to=' + encodeURIComponent(location.origin + '/login'), {
             email: email,
             password: password,
-            data: { username: username, display_name: name, language_preference: 'es', avatar_url: DEFAULT_AVATAR },
+            data: { username: username, display_name: name, language_preference: lengua === 'es' ? 'es' : 'en', avatar_url: DEFAULT_AVATAR },
             gotrue_meta_security: { captcha_token: token },
           });
         }).then(function (r) {
@@ -736,7 +738,7 @@
           var user = r.body.user || r.body;
           if (!r.body.access_token && user && Array.isArray(user.identities) && user.identities.length === 0) {
             setMode('entrar');
-            fail('Este correo ya tiene una cuenta. Inicia sesión.', clave);
+            fail(T('Este correo ya tiene una cuenta. Inicia sesión.'), clave);
             return;
           }
           if (counted) track('registro', card ? { metodo: 'email-espera', tarjeta: card } : { metodo: 'email-espera' });
@@ -747,7 +749,7 @@
           mode = null;
           aform.reset();
           noteSay('');
-          tell('Te hemos enviado un correo a ' + email + '. Abre el enlace para confirmar tu cuenta y quedará la sesión iniciada aquí.', 'good');
+          tell(T('Te hemos enviado un correo a {0}. Abre el enlace para confirmar tu cuenta y quedará la sesión iniciada aquí.', email), 'good');
         });
       });
     }
@@ -761,23 +763,23 @@
       if (mode === 'registro') {
         var name = (nombre.value || '').replace(/\s+/g, ' ').trim();
         var username = (usuario.value || '').trim().toLowerCase();
-        if (!name) return fail('Escribe tu nombre.', nombre);
+        if (!name) return fail(T('Escribe tu nombre.'), nombre);
         var problem = userProblem(username);
-        if (problem) return fail(username ? problem : 'Elige un nombre de usuario.', usuario);
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Revisa la dirección de correo.', correo);
-        if (password.length < 8) return fail('La contraseña debe tener al menos 8 caracteres.', clave);
-        if (/\s/.test(password)) return fail('La contraseña no puede tener espacios.', clave);
-        tell('Creando tu cuenta…');
+        if (problem) return fail(username ? problem : T('Elige un nombre de usuario.'), usuario);
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(T('Revisa la dirección de correo.'), correo);
+        if (password.length < 8) return fail(T('La contraseña debe tener al menos 8 caracteres.'), clave);
+        if (/\s/.test(password)) return fail(T('La contraseña no puede tener espacios.'), clave);
+        tell(T('Creando tu cuenta…'));
         job = signUp(name, username, email, password);
       } else {
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Revisa la dirección de correo.', correo);
-        if (!password) return fail('Escribe la contraseña de tu cuenta.', clave);
-        tell('Entrando…');
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(T('Revisa la dirección de correo.'), correo);
+        if (!password) return fail(T('Escribe la contraseña de tu cuenta.'), clave);
+        tell(T('Entrando…'));
         job = signIn(email, password);
       }
       working = true;
       go.disabled = true;
-      job.catch(function () { fail('No hay conexión. Prueba otra vez.'); })
+      job.catch(function () { fail(T('No hay conexión. Prueba otra vez.')); })
         .then(function () { working = false; go.disabled = false; });
     });
 
@@ -805,11 +807,11 @@
         tidy();
         if (google) {
           var cancelled = /access_denied/i.test(q.get('error') || '');
-          tell(cancelled ? 'Has cancelado el inicio con Google.' : 'No hemos podido entrar con Google. Prueba otra vez.', cancelled ? '' : 'bad');
+          tell(cancelled ? T('Has cancelado el inicio con Google.') : T('No hemos podido entrar con Google. Prueba otra vez.'), cancelled ? '' : 'bad');
           return false;
         }
         var expired = /expired|otp/i.test((q.get('error_code') || '') + ' ' + (q.get('error_description') || ''));
-        tell(expired ? 'Ese enlace ya no vale. Inicia sesión, o crea la cuenta otra vez si no llegaste a confirmarla.' : 'No hemos podido confirmar la cuenta con ese enlace.', 'bad');
+        tell(expired ? T('Ese enlace ya no vale. Inicia sesión, o crea la cuenta otra vez si no llegaste a confirmarla.') : T('No hemos podido confirmar la cuenta con ese enlace.'), 'bad');
         return false;
       }
       // A new-password link is left for the site itself, once inside.
@@ -822,16 +824,16 @@
         token_type: q.get('token_type'),
       };
       tidy();
-      tell(google ? 'Entrando con Google…' : 'Confirmando tu cuenta…');
+      tell(google ? T('Entrando con Google…') : T('Confirmando tu cuenta…'));
       call('GET', '/auth/v1/user', null, b.access_token).then(function (r) {
         if (!r.ok || !r.body || !r.body.id || !saveSession(b, r.body)) {
-          tell(google ? 'No hemos podido entrar con Google. Prueba otra vez.' : 'No hemos podido confirmar la cuenta. Inicia sesión.', 'bad');
+          tell(google ? T('No hemos podido entrar con Google. Prueba otra vez.') : T('No hemos podido confirmar la cuenta. Inicia sesión.'), 'bad');
           return;
         }
         if (google && counted) track('google-espera');
-        tell(google ? '' : 'Cuenta confirmada. Ya está la sesión iniciada.', 'good');
+        tell(google ? '' : T('Cuenta confirmada. Ya está la sesión iniciada.'), 'good');
         showSignedIn(r.body, true);
-      }).catch(function () { tell('No hay conexión. Inicia sesión cuando puedas.', 'bad'); });
+      }).catch(function () { tell(T('No hay conexión. Inicia sesión cuando puedas.'), 'bad'); });
       return true;
     }
 
