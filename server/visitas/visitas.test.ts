@@ -94,6 +94,22 @@ describe('solo el dueño lee', () => {
   });
 });
 
+describe('los totales de MAKWIN', () => {
+  it('no cuentan las cuentas inventadas ni lo que hacen, y lo que falle queda vacío', async () => {
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.startsWith('https://redis.prueba')) return new Response('{"result":"17"}');
+      if (url.includes('select=id,title')) return new Response('[{"id":"x","title":"La noche"}]');
+      asked.push(url);
+      return url.includes('/likes') ? new Response(null, { status: 500 }) : new Response(null, { headers: { 'content-range': '0-0/4' } });
+    }));
+    const res = await visitasEn(new Request(`${site}/__v/totales`, { headers: { authorization: `Bearer ${KEY}` } }), env, '1', { url: 'https://base.prueba', service: 's' }, NOW, HASH);
+    expect(await res!.json()).toEqual({ cuentas: 4, obras: 4, meGusta: null, guardadas: 4, seguimientos: 4, comentarios: 4, entradas: 17, titulos: { x: 'La noche' } });
+    expect(asked).toHaveLength(6);
+    for (const url of asked) expect(url).toContain('not.like.ejemplo_*');
+  });
+});
+
 describe('en la puerta de la web', () => {
   it('el contador funciona con la web cerrada y no abre nada más', async () => {
     expect((await middleware(new Request(`${site}/contador.js`))).headers.get('x-middleware-next')).toBe('1');

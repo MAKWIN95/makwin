@@ -121,15 +121,28 @@ async function cuantos(supa: NonNullable<Supa>, query: string): Promise<number |
   }
 }
 
+/** The names of the works, so the app can say «La noche» and not a number. */
+async function titulos(supa: Supa): Promise<Record<string, string>> {
+  if (!supa) return {};
+  try {
+    const res = await fetch(`${supa.url}/rest/v1/works?select=id,title&order=created_at.desc&limit=1000`, { headers: { apikey: supa.service, Authorization: `Bearer ${supa.service}` } });
+    const works = res.ok ? ((await res.json()) as { id: string; title: string | null }[]) : [];
+    return Object.fromEntries(works.map((w) => [w.id, String(w.title ?? '').slice(0, 80)]));
+  } catch {
+    return {};
+  }
+}
+
 async function totales(env: Env, supa: Supa) {
-  // The invented accounts (ejemplo_*) are not people.
-  const real = 'profiles.username=not.like.ejemplo_*';
-  const [cuentas, obras, meGusta, guardadas, seguimientos, comentarios, entradas] = await Promise.all([
-    ...['profiles?select=id&username=not.like.ejemplo_*', `works?select=id,profiles!inner(username)&status=eq.published&${real}`, 'likes?select=*', 'saves?select=*', 'follows?select=*', 'comments?select=*']
+  // The invented accounts (ejemplo_*) are not people: neither they nor what they do is counted.
+  const de = (table: string, who: string) => `${table}?select=created_at,profiles!${who}!inner(username)&profiles.username=not.like.ejemplo_*`;
+  const [cuentas, obras, meGusta, guardadas, seguimientos, comentarios, entradas, nombres] = await Promise.all([
+    ...['profiles?select=id&username=not.like.ejemplo_*', `${de('works', 'user_id')}&status=eq.published`, de('likes', 'user_id'), de('saves', 'user_id'), de('follows', 'follower_id'), de('comments', 'user_id')]
       .map((q) => (supa ? cuantos(supa, q) : null)),
     redis(env, ['GET', 'espera:entradas']).then((n) => Number(n) || 0, () => null),
+    titulos(supa),
   ]);
-  return { cuentas, obras, meGusta, guardadas, seguimientos, comentarios, entradas };
+  return { cuentas, obras, meGusta, guardadas, seguimientos, comentarios, entradas, titulos: nombres };
 }
 
 /** Everything under /__v. Null when the address is not ours. */
