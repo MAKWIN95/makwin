@@ -7,7 +7,7 @@ export const cuantoCobrarDibujo: Guia = {
   corto: 'Hacer tu lista de precios de dibujos',
   descripcion: 'Di cuánto tardas en un dibujo y sal con la lista de precios hecha: a lápiz, a color o digital, por tamaño y por número de caras.',
   creada: '2026-12-25',
-  actualizada: '2026-12-25',
+  actualizada: '2026-12-26',
   guino: 'Ya tienes precios. Ahora, un sitio donde vean lo que haces.',
   texto: `
 Piensa en el último dibujo que hiciste y di cuántas horas te llevó. De ahí salen todos los demás precios. Cuando estés conforme, copia la lista y pégala donde te piden encargos.
@@ -15,6 +15,21 @@ Piensa en el último dibujo que hiciste y di cuántas horas te llevó. De ahí s
 {{dibujo}}
 
 *Las cifras que vienen puestas son un ejemplo para que veas cómo funciona. Cámbialas por las tuyas.*
+
+## Precios de ejemplo de un dibujo a mano
+
+Ganando 15 € por hora y con 4 € de papel y material en un A4. Busca la columna de lo que tardas tú en un A4 con una cara:
+
+| Dibujo | Si tardas 2 h | Si tardas 4 h | Si tardas 8 h |
+|---|---|---|---|
+| A5, una cara | 21 € | 39 € | 75 € |
+| A4, una cara | 34 € | 64 € | 125 € |
+| A4, dos caras | 55 € | 110 € | 210 € |
+| A3, una cara | 58 € | 110 € | 215 € |
+| A3, dos caras | 94 € | 185 € | 355 € |
+| A2, una cara | 96 € | 180 € | 350 € |
+
+Son cuentas, no una tarifa oficial: esa no existe.
 
 ## De dónde salen los precios
 

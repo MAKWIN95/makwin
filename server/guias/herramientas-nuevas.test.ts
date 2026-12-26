@@ -41,6 +41,36 @@ describe('cuánto cobrar', () => {
   });
 });
 
+describe('las tablas de ejemplo dicen lo mismo que la calculadora', () => {
+  const { redondo } = root.makwinUtil;
+  const filas = (slug: string) => [...GUIAS.find((g) => g.slug === slug)!.texto.matchAll(/^\| ([^|]+) \| ([\d.]+) € \| ([\d.]+) € \| ([\d.]+) € \|$/gm)]
+    .map(([, que, ...precios]) => ({ que, precios: precios.map((p) => Number(p.replace('.', ''))) }));
+  it('cuadro', () => {
+    const tabla = filas('cuanto-cobrar-por-un-cuadro');
+    expect(tabla).toHaveLength(7);
+    for (const { que, precios } of tabla) {
+      const [alto, ancho] = que.match(/\d+/g)!.map(Number);
+      expect(precios).toEqual([2, 4, 6].map((k) => (alto + ancho) * k));
+    }
+  });
+  it('dibujo', () => {
+    const tabla = filas('cuanto-cobrar-por-un-dibujo');
+    expect(tabla).toHaveLength(6);
+    for (const { que, precios } of tabla) {
+      expect(precios).toEqual([2, 4, 8].map((horas) => redondo(lista({ digital: false, horas, hora: 15, material: 4, empresa: 0 })
+        .find((f: any) => que.startsWith(f.nombre)).precios[que.includes('dos caras') ? 1 : 0])));
+    }
+  });
+  it('mural', () => {
+    const tabla = filas('cuanto-cobrar-por-un-mural');
+    expect(tabla).toHaveLength(4);
+    for (const { que, precios } of tabla) {
+      const [alto, ancho] = que.match(/([\d,]+)\s×\s([\d,]+)\sm/)!.slice(1).map((n) => Number(n.replace(',', '.')));
+      expect(precios).toEqual(['sencillo', 'medio', 'detallado'].map((tipo) => redondo(mural({ alto, ancho, tipo, hora: 20, material: 8, boceto: 6, extras: 0, horas: 0 }).precio)));
+    }
+  });
+});
+
 describe('números y dinero', () => {
   const { lee, redondo, dinero, deAqui } = root.makwinUtil;
   it.each([['1.250,5', 1250.5], ['1,250.5', 1250.5], ['1.250', 1250], ['1,250', 1250], ['12.000.000', 12000000], ['2,5', 2.5], ['2.5', 2.5], ['0,75', 0.75], [' 35 € ', 35], ['hola', 0], ['-3', 0], ['', 0]])('lee «%s»', (texto, vale) => expect(lee(texto)).toBe(vale));

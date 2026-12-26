@@ -100,20 +100,22 @@ h1 { margin: 22px 0 14px; font-size: clamp(30px, 7.4vw, 44px); font-weight: 800;
 .texto blockquote p + p { margin-top: 12px; }
 
 .tabla { margin: 0 0 26px; }
+/* Only prices: short enough to stay a table on a phone. */
+.cifras td { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tabla table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.5; }
 .tabla th, .tabla td { padding: 12px 16px 12px 0; text-align: left; vertical-align: top; border-top: 1px solid var(--line); }
 .tabla tr > :last-child { padding-right: 0; }
 .tabla thead th { border-top: 0; font-size: 13px; font-weight: 600; color: var(--soft); }
 .tabla tbody th { width: 28%; font-weight: 600; color: var(--ink); }
 @media (max-width: 560px) {
-  .tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .tabla tr, .tabla tbody th, .tabla td { display: block; width: auto; }
-  .tabla tr { padding: 14px 0; border-top: 1px solid var(--line); }
-  .tabla tbody th, .tabla td { padding: 0; border: 0; }
-  .tabla tbody th { font-size: 16px; }
-  .tabla td { margin-top: 6px; }
-  .tabla td::before { content: attr(data-de); display: block; font-size: 13px; color: var(--soft); }
-  .tabla td:nth-child(2):last-child::before { content: none; }
+  .tabla:not(.cifras) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tabla:not(.cifras) tr, .tabla:not(.cifras) tbody th, .tabla:not(.cifras) td { display: block; width: auto; }
+  .tabla:not(.cifras) tr { padding: 14px 0; border-top: 1px solid var(--line); }
+  .tabla:not(.cifras) tbody th, .tabla:not(.cifras) td { padding: 0; border: 0; }
+  .tabla:not(.cifras) tbody th { font-size: 16px; }
+  .tabla:not(.cifras) td { margin-top: 6px; }
+  .tabla:not(.cifras) td::before { content: attr(data-de); display: block; font-size: 13px; color: var(--soft); }
+  .tabla:not(.cifras) td:nth-child(2):last-child::before { content: none; }
 }
 
 .repaso { padding: 0 !important; list-style: none; }

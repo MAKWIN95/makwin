@@ -7,7 +7,7 @@ export const cuantoCobrarMural: Guia = {
   corto: 'Poner precio a un mural',
   descripcion: 'Mide la pared, di cómo es el dibujo y calcula cuánto pedir por pintar un mural, con el boceto, la pintura y el andamio dentro.',
   creada: '2026-12-25',
-  actualizada: '2026-12-25',
+  actualizada: '2026-12-26',
   guino: 'Un mural solo lo ve quien pasa por esa calle.',
   texto: `
 Pon las medidas de la pared y elige cómo es el dibujo. La persona de al lado mide 1,70: sirve para ver enseguida si vas a necesitar escalera.
@@ -15,6 +15,19 @@ Pon las medidas de la pared y elige cómo es el dibujo. La persona de al lado mi
 {{mural}}
 
 *Las cifras que vienen puestas son un ejemplo. Cámbialas por las tuyas y por lo que cuesta la pintura donde vives.*
+
+## Precios de ejemplo de un mural
+
+Ganando 20 € por hora, con 8 € de pintura por metro y el boceto incluido. Sin andamio, viaje ni impuestos:
+
+| Pared | Sencillo | Con figuras | Muy detallado |
+|---|---|---|---|
+| Persiana, 2 × 2 m | 275 € | 395 € | 640 € |
+| Pared de una habitación, 2,5 × 4 m | 500 € | 800 € | 1.400 € |
+| Local, 3 × 8 m | 990 € | 1.660 € | 3.000 € |
+| Fachada, 6 × 8 m | 1.610 € | 2.750 € | 4.950 € |
+
+Son cuentas hechas con la calculadora, no precios oficiales.
 
 ## Cómo está hecha la cuenta
 

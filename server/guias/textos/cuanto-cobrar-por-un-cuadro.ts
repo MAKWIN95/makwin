@@ -5,13 +5,29 @@ export const cuantoCobrarCuadro: Guia = {
   grupo: 'vender',
   titulo: 'Cuánto cobrar por un cuadro pintado a mano (con calculadora)',
   corto: 'Poner precio a un cuadro',
-  descripcion: 'Calcula el precio de tu cuadro con tus horas, tus materiales y sus medidas. Y qué cambia si lo vende una galería.',
+  descripcion: 'Una tabla de precios por medidas, de 20 × 30 a 100 × 150 cm, y una calculadora con tus horas y tus materiales. Y qué cambia si lo vende una galería.',
   creada: '2026-12-25',
-  actualizada: '2026-12-25',
+  actualizada: '2026-12-26',
   texto: `
 No hay una tarifa oficial para los cuadros. Lo que sí hay son dos cuentas que te sacan de dudas: **cuánto te ha costado hacerlo** y **cuánto se paga por cuadros parecidos al tuyo**. La primera te dice el precio por debajo del cual pierdes dinero. La segunda, el precio que tiene sentido pedir.
 
 {{calculadora}}
+
+## Precios de ejemplo por medidas
+
+Son el resultado de la regla del tamaño, (alto + ancho) × tu cifra, con tres cifras distintas. No son precios de mercado: busca primero tu cifra, un poco más abajo.
+
+| Medidas | Con 2 € | Con 4 € | Con 6 € |
+|---|---|---|---|
+| 20 × 30 cm | 100 € | 200 € | 300 € |
+| 30 × 40 cm | 140 € | 280 € | 420 € |
+| 40 × 50 cm | 180 € | 360 € | 540 € |
+| 50 × 70 cm | 240 € | 480 € | 720 € |
+| 60 × 80 cm | 280 € | 560 € | 840 € |
+| 80 × 100 cm | 360 € | 720 € | 1.080 € |
+| 100 × 150 cm | 500 € | 1.000 € | 1.500 € |
+
+Si con tu cifra no cubres las horas y el material, el precio es el de las horas.
 
 ## Cómo funciona la calculadora
 

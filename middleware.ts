@@ -63,6 +63,8 @@ const OPEN_FILES = new Set([
   '/manifest.json',
   '/compartir.png',
   '/robots.txt',
+  // Proves to Bing (IndexNow) that the addresses we tell it about are ours. Public on purpose.
+  '/478df23d3d8ae67267e5f547657656ec.txt',
   '/.well-known/tdmrep.json',
   ...GUIAS_FILES,
 ]);
