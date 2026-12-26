@@ -9,6 +9,7 @@ import { GUIAS_FILES, guiasEn } from './server/guias/pagina';
 import { CONVOCATORIAS_PATH, paginaConvocatorias } from './server/convocatorias/pagina';
 import { ptEn } from './server/pt/pagina';
 import { historiasEn } from './server/historias/pagina';
+import { visitasEn } from './server/visitas/visitas';
 import { eligeIdioma } from './server/guias/idiomas';
 import { isSearchRobot, mapaDelSitio, paginaParaBuscador } from './server/buscadores/buscadores';
 
@@ -50,6 +51,7 @@ const TRIES = { max: 8, seconds: 10 * 60 };
 const OPEN_FILES = new Set([
   '/espera/espera.css',
   '/espera/espera.js',
+  '/contador.js',
   '/espera/inter-400.woff2',
   '/espera/inter-600.woff2',
   '/espera/inter-800.woff2',
@@ -344,6 +346,9 @@ async function siempreAbierto(req: Request): Promise<Response | null> {
 }
 
 export default async function middleware(req: Request): Promise<Response> {
+  // Our own visit counter, open or closed: it also counts the waiting room and the guides.
+  const visitas = await visitasEn(req, env(), visitorAddress(req), accountsServer());
+  if (visitas) return visitas;
   const abierto = await siempreAbierto(req);
   if (abierto) return abierto;
   // Shared links show the work itself (v1.1.48). While the site is closed the countdown answers, as to anyone.

@@ -120,6 +120,7 @@
   var HOSTS = ['www.makwin.art', 'makwin.art', 'makwin.vercel.app'];
   var counted = HOSTS.indexOf(location.hostname) !== -1;
   function track(name, data) {
+    if (counted) (window.makwinCola = window.makwinCola || []).push([name, data]);
     try { if (window.umami) window.umami.track(name, data); } catch (e) { /* never break the page */ }
   }
   function whenReady(fn, tries) {
@@ -132,7 +133,13 @@
     s.src = 'https://cloud.umami.is/script.js';
     s.setAttribute('data-website-id', '637ee074-4b15-4ec8-bef0-38aba142b482');
     s.setAttribute('data-domains', HOSTS.join(','));
+    // What follows # can be a session key: it must never leave the site.
+    s.setAttribute('data-exclude-hash', 'true');
     document.head.appendChild(s);
+    var c = document.createElement('script');
+    c.defer = true;
+    c.src = '/contador.js';
+    document.head.appendChild(c);
   }
 
   // Business cards (printed QR codes ?t=c1, ?t=c2): count the scan here, keep it for a sign-up
@@ -144,7 +151,7 @@
   } catch (e) { card = null; }
   if (card) {
     try { sessionStorage.setItem('makwin-tarjeta', card); } catch (e) { /* private mode */ }
-    if (counted) whenReady(function () { track('tarjeta', { modelo: card }); });
+    if (counted) { (window.makwinCola = window.makwinCola || []).push(['tarjeta', { modelo: card }]); whenReady(function () { window.umami.track('tarjeta', { modelo: card }); }); }
     try {
       var clean = new URL(location.href);
       clean.searchParams.delete('t');

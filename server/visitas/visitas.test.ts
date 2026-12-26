@@ -1,0 +1,104 @@
+import { createHash } from 'node:crypto';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import middleware from '../../middleware';
+import { aparato, limpiaOrigen, limpiaRuta, visitasEn } from './visitas';
+
+// Our own visit counter: it writes what was opened, never who, and only the owner reads it.
+const site = 'https://www.makwin.art';
+const env = { GATE_SECRET: 'secreto-de-prueba', STORAGE_KV_REST_API_URL: 'https://redis.prueba', STORAGE_KV_REST_API_TOKEN: 't' };
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Instagram 400';
+const NOW = Date.parse('2026-12-26T23:30:00Z');
+const KEY = 'a'.repeat(64);
+const HASH = createHash('sha256').update(KEY).digest('hex');
+let sent: string[][];
+let answer: unknown;
+
+beforeEach(() => {
+  sent = [];
+  answer = 1;
+  vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => { sent.push(JSON.parse(String(init.body))); return new Response(JSON.stringify({ result: answer })); }));
+});
+afterEach(() => { vi.unstubAllGlobals(); });
+
+const post = (body: unknown, headers: Record<string, string> = {}) =>
+  new Request(`${site}/__v`, { method: 'POST', body: JSON.stringify(body), headers: { origin: site, 'user-agent': IPHONE, 'x-vercel-ip-country': 'ES', 'x-vercel-ip-city': 'Sant%20Boi', 'x-vercel-ip-latitude': '41.3436', 'x-vercel-ip-longitude': '2.0366', ...headers } });
+const count = (body: unknown, headers = {}, ip = '1.2.3.4', now = NOW) => visitasEn(post(body, headers), env, ip, null, now);
+const line = (i = 0) => JSON.parse(sent[i][5]) as unknown[];
+
+describe('lo que se apunta', () => {
+  it('una visita: página, origen, ciudad y aparato, en el día de Madrid', async () => {
+    expect((await count({ p: '/galeria?clave=secreta#access_token=abc', r: 'https://l.instagram.com/x?y=1' }))!.status).toBe(204);
+    expect(sent[0][4]).toBe('visitas:2026-12-27');
+    expect(line().slice(2)).toEqual(['/galeria', 'instagram.com', '', 0, 0, 'ES', 'Sant Boi', 41.3, 2, 'Instagram', 'iOS', 'Móvil']);
+  });
+
+  it('nunca guarda la dirección de quien visita, ni claves', async () => {
+    await count({ p: '/x#access_token=abc', r: 'https://google.com/?q=privado' });
+    for (const secret of ['1.2.3.4', 'access_token', 'privado', IPHONE]) expect(JSON.stringify(sent)).not.toContain(secret);
+  });
+
+  it('la misma persona es la misma marca ese día y otra al siguiente', async () => {
+    await count({ p: '/' }); await count({ p: '/guias' }); await count({ p: '/' }, {}, '1.2.3.4', NOW + 86400000); await count({ p: '/' }, {}, '5.6.7.8');
+    const marks = sent.map((_, i) => line(i)[1]);
+    expect(marks[1]).toBe(marks[0]);
+    expect(marks[2]).not.toBe(marks[0]);
+    expect(marks[3]).not.toBe(marks[0]);
+  });
+
+  it('acciones con sus datos y tiempo en la página', async () => {
+    await count({ p: '/', e: 'tarjeta', d: { modelo: 'c1', '<x>': 1, objeto: {} } });
+    await count({ p: '/', s: 99999 });
+    expect(line(0).slice(4, 7)).toEqual(['tarjeta', { modelo: 'c1' }, 0]);
+    expect(line(1)[6]).toBe(3600);
+  });
+
+  it('no cuenta robots, otras webs ni cosas rotas', async () => {
+    await count({ p: '/' }, { 'user-agent': 'Googlebot/2.1' });
+    await count({ p: '/' }, { origin: 'https://otra.web' });
+    await count({ p: 'x'.repeat(3000) });
+    await visitasEn(new Request(`${site}/__v`, { method: 'POST', body: '{mal', headers: { origin: site, 'user-agent': IPHONE } }), env, '1', null);
+    expect(sent).toHaveLength(0);
+  });
+
+  it('si el contador falla, la página no se entera', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('caído'); }));
+    expect((await count({ p: '/' }))!.status).toBe(204);
+  });
+
+  it('limpia rutas, orígenes y aparatos', () => {
+    expect(limpiaRuta('javascript:x')).toBe('/');
+    expect(limpiaOrigen('https://www.makwin.art/x')).toBe('');
+    expect(limpiaOrigen('https://m.facebook.com/')).toBe('facebook.com');
+    expect(limpiaOrigen('nada')).toBe('');
+    expect(aparato('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/143.0 Safari/537.36')).toEqual(['Chrome', 'Mac', 'Ordenador']);
+  });
+});
+
+describe('solo el dueño lee', () => {
+  const read = (path: string, key?: string) => visitasEn(new Request(site + path, { headers: key ? { authorization: `Bearer ${key}` } : {} }), env, '1', null, NOW, HASH);
+
+  it('sin su llave no hay nada', async () => {
+    for (const key of [undefined, 'b'.repeat(64), HASH, '']) {
+      expect((await read('/__v/datos', key))!.status).toBe(404);
+      expect((await read('/__v/totales', key))!.status).toBe(404);
+    }
+    expect(sent).toHaveLength(0);
+  });
+
+  it('con ella, las visitas de un día desde donde se quedó', async () => {
+    answer = ['[1,"a"]'];
+    const res = await read('/__v/datos?dia=2026-12-26&desde=7', KEY);
+    expect(await res!.json()).toEqual({ dia: '2026-12-26', desde: 7, visitas: [[1, 'a']] });
+    expect(sent[0]).toEqual(['LRANGE', 'visitas:2026-12-26', '7', '-1']);
+    expect((await read('/__v/datos?dia=../x', KEY))!.status).toBe(400);
+  });
+});
+
+describe('en la puerta de la web', () => {
+  it('el contador funciona con la web cerrada y no abre nada más', async () => {
+    expect((await middleware(new Request(`${site}/contador.js`))).headers.get('x-middleware-next')).toBe('1');
+    expect((await middleware(post({ p: '/' }))).status).toBe(204);
+    expect((await middleware(new Request(`${site}/__v/datos`))).status).toBe(404);
+    expect((await middleware(new Request(`${site}/__vx`))).headers.get('x-middleware-next')).toBeNull();
+  });
+});

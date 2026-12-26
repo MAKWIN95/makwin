@@ -10,7 +10,13 @@
     u.defer = true;
     u.src = 'https://cloud.umami.is/script.js';
     u.dataset.websiteId = '637ee074-4b15-4ec8-bef0-38aba142b482';
+    // What follows # can be a session key: it must never leave the site.
+    u.dataset.excludeHash = 'true';
     document.head.appendChild(u);
+    var c = document.createElement('script');
+    c.defer = true;
+    c.src = '/contador.js';
+    document.head.appendChild(c);
   }
   /* ---------- light and dark ---------- */
   var html = document.documentElement, boton = $('tema');
@@ -41,6 +47,7 @@
   function cuenta(que) {
     if (usada[que]) return;
     usada[que] = true;
+    if (window.makwinCola) window.makwinCola.push(['guia-herramienta', { cual: que }]);
     try { if (window.umami) window.umami.track('guia-herramienta', { cual: que }); } catch (e) { /* never break the page */ }
   }
 

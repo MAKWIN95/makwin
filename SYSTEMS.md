@@ -695,3 +695,11 @@ Cuando implementes cualquier funcionalidad relacionada con:
 - Resend Dashboard: https://resend.com/domains
 - Cloudflare Email Routing: Dashboard → makwin.art → Email Routing
 - Docs: Ver EMAIL_INFRASTRUCTURE_GUIDE.md para detalles técnicos
+
+## Estadísticas propias (v1.1.88)
+
+- `public/contador.js` lo cargan la web, la sala de espera y las guías (solo en el dominio real). Manda a `POST /__v` la página (sin `?` ni `#`), la web de origen, las acciones (`makwinCola`) y el tiempo con la página a la vista.
+- `server/visitas/visitas.ts`, llamado al principio de `middleware.ts`, guarda cada línea en Redis, en una lista por día de Madrid (`visitas:AAAA-MM-DD`, 13 meses, con tope por persona y por día). Sin cookies ni IP: la marca de visitante es una firma que cambia cada día. No cuenta robots.
+- `GET /__v/datos?dia=&desde=` y `GET /__v/totales` solo contestan a la llave del dueño (en el código está su SHA-256; la llave vive en su Mac). Las lee la app de escritorio «MAKWIN Estadísticas» (`docs/herramientas/estadisticas/`).
+- `/?nocontar=1` deja ese navegador fuera de las estadísticas; `/?nocontar=0` lo devuelve.
+- Umami sigue en paralelo, ahora sin mandar nunca lo que va detrás de `#` (podía ser una clave de sesión).

@@ -76,6 +76,7 @@
   function cuenta(cual) {
     if (usada[cual]) return;
     usada[cual] = true;
+    if (window.makwinCola) window.makwinCola.push(['guia-herramienta', { cual: cual }]);
     try { if (window.umami) window.umami.track('guia-herramienta', { cual: cual }); } catch (e) { /* never break the page */ }
   }
 
