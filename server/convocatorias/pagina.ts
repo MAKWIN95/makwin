@@ -2,6 +2,7 @@
 // the list is read again on every visit, with today's date in Madrid.
 
 import { EDITOR, SITE, compartir, esc, invitacion, marco, type GuiasOpciones } from '../guias/pagina';
+import { diaApertura } from '../../shared/lanzamiento';
 import { ESCENAS, escena } from '../guias/escenas';
 import { abiertas, cuandoCierra, diaDe, hoyEn, noches } from './abiertas';
 import { CONVOCATORIAS, type Arte, type Convocatoria } from './lista';
@@ -57,7 +58,7 @@ export function paginaConvocatorias(opciones: GuiasOpciones, now: number = Date.
   <div class="lugar" data-util="lugar"><span id="lugar-que">Vives en</span><div class="opciones" id="lugar" role="group" aria-labelledby="lugar-que"><button type="button" data-vive="aqui" aria-pressed="true">España</button><button type="button" data-vive="fuera" aria-pressed="false">Otro país</button></div></div>
   <p class="entrada" id="lugar-nada" hidden>De ese arte no tenemos ahora ninguna abierta a tu país. Prueba con «Todas».</p>
   <ul class="convos">${open.map((c) => ficha(c, hoy)).join('\n')}</ul>
-  <p class="guino">Para casi todas te pedirán el portfolio. <a href="${opciones.cerrada ? '#makwin' : '/registro'}">${opciones.cerrada ? 'En MAKWIN podrás montarlo desde el 10 de enero' : 'Móntalo en MAKWIN'}</a></p>` : '<p class="entrada">Ahora mismo no tenemos ninguna abierta que hayamos podido comprobar. Estamos leyendo las siguientes.</p>'}
+  <p class="guino">Para casi todas te pedirán el portfolio. <a href="${opciones.cerrada ? '#makwin' : '/registro'}">${opciones.cerrada ? `En MAKWIN podrás montarlo desde el ${diaApertura()}` : 'Móntalo en MAKWIN'}</a></p>` : '<p class="entrada">Ahora mismo no tenemos ninguna abierta que hayamos podido comprobar. Estamos leyendo las siguientes.</p>'}
   <p class="fecha revisadas">Última revisión, ${dia(checked, true)}. Las que cierran desaparecen solas. Confirma siempre en las bases.</p>
   <div class="texto">
     <h2>Antes de presentarte</h2>

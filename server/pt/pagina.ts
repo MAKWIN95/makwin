@@ -1,6 +1,7 @@
 // MAKWIN's tools in Portuguese (/pt/ferramentas). They wear the frame of the guides, whatever it
 // looks like, with its few Spanish words changed; a test fails if a new one slips through.
 import { esc, marco, tarjeta, compartir, conHerramienta, SITE, EDITOR, type GuiasOpciones } from '../guias/pagina';
+import { diaApertura } from '../../shared/lanzamiento';
 import { ESCENAS, escena } from '../guias/escenas';
 import { aHtml } from '../guias/texto';
 import { FERRAMENTAS } from './herramientas';
@@ -44,7 +45,7 @@ const convite = ({ cerrada }: GuiasOpciones) => `
   <p>MAKWIN é uma rede só para obras: pintura, ilustração, foto, música, poesia e vídeo. Com o que você publica, monta seu portfólio e manda em um link.</p>
   <p>Por dentro, o site ainda está só em espanhol e inglês. Suas obras e seus textos podem estar em português.</p>
   ${cerrada
-    ? '<p class="invita-dia">Abrimos no domingo, 10 de janeiro, às 16h de Brasília (19h em Lisboa).</p><a class="boton" href="/">Crie sua conta antes</a>'
+    ? `<p class="invita-dia">Abrimos na ${diaApertura('pt-BR', true)}, às 16h de Brasília (19h em Lisboa).</p><a class="boton" href="/">Crie sua conta antes</a>`
     : '<a class="boton" href="/registro">Crie sua conta</a>'}
 </aside>`;
 
@@ -62,7 +63,7 @@ export function paginaPt(p: PaginaPt, opciones: GuiasOpciones): string {
   const path = `${PT_PATH}/${p.slug}`;
   const { util, resto } = conHerramienta(html, p.es!), corte = resto.indexOf('<h2 id=');
   const cenario = util.replace(ESCENAS[p.es!][1], VISTO[p.es!]);
-  const linha = `<p class="guino">${esc(p.convite)} <a href="${opciones.cerrada ? '#makwin' : '/registro'}">${opciones.cerrada ? 'MAKWIN abre em 10 de janeiro' : 'No MAKWIN'}</a></p>`;
+  const linha = `<p class="guino">${esc(p.convite)} <a href="${opciones.cerrada ? '#makwin' : '/registro'}">${opciones.cerrada ? `MAKWIN abre em ${diaApertura('pt-BR')}` : 'No MAKWIN'}</a></p>`;
   const indice = `<details class="indice"><summary>Nesta página</summary><ol>${apartados.map((a) => `<li><a href="#${a.id}">${esc(a.titulo)}</a></li>`).join('')}</ol></details>`;
   return moldura({
     titulo: p.titulo, descripcion: p.descricao, path, tipo: 'article', clase: 'guia', imagen: compartir(p.slug),

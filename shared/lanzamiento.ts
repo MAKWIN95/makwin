@@ -1,8 +1,8 @@
-// The day MAKWIN opens to everyone (Sun 10 Jan 2027, 20:00 in Spain; moved from 12 Dec 2026 on
-// 4 Dec, v1.1.47, so TikTok has time to find our audience). The waiting room counts down to it,
+// The day MAKWIN opens to everyone (Wed 20 Jan 2027, 20:00 in Spain; it was 12 Dec 2026, then
+// 10 Jan, and the owner moved it on 26 Dec, v1.1.85, because of his exams). The waiting room counts down to it,
 // and every work uploaded before it carries the «Primeras obras» seal for ever (v1.1.41).
 
-export const LANZAMIENTO = '2027-01-10T19:00:00Z';
+export const LANZAMIENTO = '2027-01-20T19:00:00Z';
 
 /**
  * While true the site is closed behind the waiting room (middleware.ts) and, inside, the gallery
@@ -11,7 +11,7 @@ export const LANZAMIENTO = '2027-01-10T19:00:00Z';
 export const ESPERA_ACTIVA = true;
 
 /** The first works stay at the top of the home page for the first week after opening. */
-export const PRIMERAS_ARRIBA_HASTA = '2027-01-17T19:00:00Z';
+export const PRIMERAS_ARRIBA_HASTA = '2027-01-27T19:00:00Z';
 
 /**
  * While true the site opens by itself the second LANZAMIENTO arrives, with nobody having to
@@ -20,6 +20,12 @@ export const PRIMERAS_ARRIBA_HASTA = '2027-01-17T19:00:00Z';
 export const SE_ABRE_SOLA = true;
 
 const OPENS = Date.parse(LANZAMIENTO);
+
+/** The opening day in words, for every page that says it: «20 de enero», «miércoles 20 de enero». */
+export function diaApertura(idioma: 'es' | 'pt-BR' = 'es', conSemana = false): string {
+  const dia = new Date(OPENS).toLocaleDateString(idioma, { ...(conSemana ? { weekday: 'long' as const } : {}), day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' });
+  return idioma === 'es' ? dia.replace(',', '') : dia;
+}
 
 /** Whether the site is closed at this moment. */
 export function estaCerrada(now: number = Date.now()): boolean {

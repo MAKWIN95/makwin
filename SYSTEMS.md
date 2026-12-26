@@ -174,7 +174,7 @@ Mientras `ESPERA_ACTIVA` sea `true` en `shared/lanzamiento.ts` (desde v1.1.45; `
 
 ## ⚡ Primeras obras (desde v1.1.41)
 
-- La fecha de apertura vive en un solo sitio: `shared/lanzamiento.ts` (`LANZAMIENTO`, domingo 10 ene 2027 20:00 Madrid; era el 12 dic 2026 hasta v1.1.46, el dueño la movió el 4 dic para dar tiempo a TikTok). La sala de espera (`middleware.ts`) y la web la leen de ahí; cambiarla allí cambia las dos.
+- La fecha de apertura vive en un solo sitio: `shared/lanzamiento.ts` (`LANZAMIENTO`, miércoles 20 ene 2027 20:00 Madrid; antes 12 dic y 10 ene, el dueño la movió el 26 dic por sus exámenes, v1.1.85; los textos la sacan de `diaApertura()`). La sala de espera (`middleware.ts`) y la web la leen de ahí; cambiarla allí cambia las dos.
 - **Sello para siempre:** toda obra con `created_at` anterior a `LANZAMIENTO` lleva el sello «Primeras obras» (pastilla negra con el logo sobre la tarjeta, `FirstWorkSeal`) y «Primeras obras de MAKWIN» en su página. Se calcula con la fecha, sin columna nueva ni migración. Solo en obras publicadas.
 - **Arriba la primera semana:** hasta `PRIMERAS_ARRIBA_HASTA` (domingo 17 ene 2027 20:00) el inicio pide aparte las obras anteriores a la apertura (hasta 120, más nuevas primero, sin autores baneados) y las pone delante del feed normal, quitándolas del resto para no repetirlas. El feed premia lo nuevo, así que sin esto se hundirían al momento. Pasada esa fecha el inicio vuelve a ser solo el feed.
 - Los vídeos de antes de la apertura prometen este sello (guion del vídeo 3).

@@ -30,7 +30,7 @@ import { isSearchRobot, mapaDelSitio, paginaParaBuscador } from './server/buscad
 
 export { ESPERA_ACTIVA };
 
-/** When the countdown reaches zero: Sun 10 Jan 2027, 20:00 in Madrid. The site opens by itself then (SE_ABRE_SOLA). */
+/** When the countdown reaches zero: Wed 20 Jan 2027, 20:00 in Madrid. The site opens by itself then (SE_ABRE_SOLA). */
 export { LANZAMIENTO };
 
 export const COOKIE = 'makwin_acceso';

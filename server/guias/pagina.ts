@@ -3,6 +3,7 @@
 // engines already know MAKWIN on opening day. No inline script or style.
 
 import { MARK_CENTRE, MARK_PATH, MARK_STROKE } from '../../shared/logo';
+import { diaApertura } from '../../shared/lanzamiento';
 import { GRUPOS, GUIAS, guiaPorSlug } from './indice';
 import { HERRAMIENTAS } from './herramientas';
 import { ARCHIVOS_NUEVOS, HERRAMIENTAS_NUEVAS, estiloDe, scriptsDe } from './herramientas-nuevas';
@@ -91,14 +92,14 @@ export const compartir = (name: string) => `${SITE}/guias/compartir/${name}.jpg`
 
 /** One quiet line under the tool: what comes next for that work, without getting in the way. */
 const guino = (texto: string, { cerrada }: GuiasOpciones) =>
-  `<p class="guino">${esc(texto)} <a href="${cerrada ? '#makwin' : '/registro'}">${cerrada ? 'MAKWIN abre el 10 de enero' : 'Ponla en MAKWIN'}</a></p>`;
+  `<p class="guino">${esc(texto)} <a href="${cerrada ? '#makwin' : '/registro'}">${cerrada ? `MAKWIN abre el ${diaApertura()}` : 'Ponla en MAKWIN'}</a></p>`;
 
 export const invitacion = ({ cerrada }: GuiasOpciones) => `
 <aside class="invita" id="makwin">
   <h2>Tus obras, juntas y bien puestas</h2>
   <p>MAKWIN es una red solo para obras: pintura, ilustración, foto, música, poesía y vídeo. Con lo que subes montas tu portfolio y lo mandas en un enlace.</p>
   ${cerrada
-    ? '<p class="invita-dia">Abrimos el domingo 10 de enero a las 20:00.</p><a class="boton" href="/">Crea tu cuenta con antelación</a>'
+    ? `<p class="invita-dia">Abrimos el ${diaApertura('es', true)} a las 20:00.</p><a class="boton" href="/">Crea tu cuenta con antelación</a>`
     : '<a class="boton" href="/registro">Crea tu cuenta</a>'}
 </aside>`;
 
