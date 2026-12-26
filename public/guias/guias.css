@@ -338,6 +338,15 @@ main > .escena-convocatorias img { width: 262px; margin-inline: auto; }
 .todos { margin: 0 -16px 26px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .todos::-webkit-scrollbar { display: none; }
 .todos .escena { width: 940px; overflow: hidden; border-bottom: 1px solid var(--shelf); }
+/* On a phone the row goes on to the right: once, it leans that way and comes back. */
+@media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
+  .todos .escena { animation: asoma 1.9s 1.3s; }
+  @keyframes asoma {
+    0% { transform: none; animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1); }
+    42%, 50% { transform: translateX(-72px); animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1); }
+    100% { transform: none; }
+  }
+}
 
 /* Open calls. */
 .a-convos { margin: 0 0 48px; }
