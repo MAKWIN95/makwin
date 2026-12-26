@@ -30,6 +30,12 @@ export interface GuiasOpciones {
   cerrada: boolean;
 }
 
+/** The mark goes back to the start of these pages; only from that start does it go on to MAKWIN. */
+const inicioDe = (path: string) => {
+  const inicio = path.startsWith('/pt/') ? '/pt/ferramentas' : GUIAS_PATH;
+  return path === inicio ? 'href="/"' : `href="${inicio}" aria-label="makwin, volver al inicio de las guías"`;
+};
+
 export function marco(o: { titulo: string; descripcion: string; path: string; tipo: 'article' | 'website'; datos: unknown[]; cuerpo: string; clase: string; imagen?: string }): string {
   const url = SITE + o.path;
   return `<!doctype html>
@@ -57,7 +63,7 @@ ${estiloDe(o.cuerpo)}<script src="/guias/tema.js"></script>
 ${o.datos.map(jsonLd).join('\n')}
 </head>
 <body class="${o.clase}">
-<header class="cabecera"><a class="marca" href="/">${MARK}<span>makwin</span></a><nav class="secciones" aria-label="Secciones">${HISTORIAS.length ? '<a href="/historias">Historias</a>' : ''}<a href="/convocatorias">Convocatorias</a><a href="${GUIAS_PATH}">Guías</a>${enlaceIdioma(o.path)}<button type="button" class="tema" id="tema" aria-label="Cambiar a oscuro"><svg viewBox="0 0 24 24" aria-hidden="true"><mask id="luna"><rect width="24" height="24" fill="#fff" /><circle class="tema-sombra" cx="12" cy="12" r="6.5" fill="#000" /></mask><circle class="tema-sol" cx="12" cy="12" r="8" fill="currentColor" mask="url(#luna)" /><g class="tema-rayos" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 1.5v2.2M12 20.3v2.2M1.5 12h2.2M20.3 12h2.2M4.6 4.6l1.5 1.5M17.9 17.9l1.5 1.5M4.6 19.4l1.5-1.5M17.9 6.1l1.5-1.5" /></g></svg></button></nav></header>
+<header class="cabecera"><a class="marca" ${inicioDe(o.path)}>${MARK}<span>makwin</span></a><nav class="secciones" aria-label="Secciones">${HISTORIAS.length ? '<a href="/historias">Historias</a>' : ''}<a href="/convocatorias">Convocatorias</a><a href="${GUIAS_PATH}">Guías</a>${enlaceIdioma(o.path)}<button type="button" class="tema" id="tema" aria-label="Cambiar a oscuro"><svg viewBox="0 0 24 24" aria-hidden="true"><mask id="luna"><rect width="24" height="24" fill="#fff" /><circle class="tema-sombra" cx="12" cy="12" r="6.5" fill="#000" /></mask><circle class="tema-sol" cx="12" cy="12" r="8" fill="currentColor" mask="url(#luna)" /><g class="tema-rayos" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 1.5v2.2M12 20.3v2.2M1.5 12h2.2M20.3 12h2.2M4.6 4.6l1.5 1.5M17.9 17.9l1.5 1.5M4.6 19.4l1.5-1.5M17.9 6.1l1.5-1.5" /></g></svg></button></nav></header>
 ${o.cuerpo}
 <footer class="pie">
   <p>MAKWIN, la red social para artistas. Todo tu arte, en un enlace.</p>
@@ -147,13 +153,17 @@ ${texto}
   });
 }
 
-/** A shelf: every guide is its scene standing on the line, and its name under it. */
+/** A page to go to: its scene standing on a piece with its name and an arrow, so that it looks like something to press. */
+export const tarjeta = (href: string, dibujo: string, nombre: string, que = '') =>
+  `<li><a href="${href}">${dibujo}<span class="pieza"><span class="pieza-texto"><strong>${esc(nombre)}</strong>${que ? `<span class="que">${esc(que)}</span>` : ''}</span><svg class="ir" viewBox="0 0 32 32" aria-hidden="true"><path d="M9.5 16h13M17 10.5l5.5 5.5-5.5 5.5" /></svg></span></a></li>`;
+
+/** A shelf: every guide with its scene. */
 const estante = (guias: Guia[], conTexto = false) => `<ul class="estante">${guias
-  .map((g, i) => `<li><a href="${GUIAS_PATH}/${g.slug}">${escena(...ESCENAS[g.slug], `(min-width: 900px) 360px, ${conTexto && (i === 0 || (i === guias.length - 1 && i % 2)) ? 60 : 32}vw`)}<strong>${esc(g.corto)}</strong>${conTexto ? `<span class="que">${esc(g.descripcion)}</span>` : ''}</a></li>`).join('')}</ul>`;
+  .map((g, i) => tarjeta(`${GUIAS_PATH}/${g.slug}`, escena(...ESCENAS[g.slug], `(min-width: 900px) 360px, ${conTexto && (i === 0 || (i === guias.length - 1 && i % 2)) ? 60 : 32}vw`), g.corto, conTexto ? g.descripcion : '')).join('')}</ul>`;
 
 const aConvocatorias = () => {
   const open = abiertas();
-  return `<p class="a-convos"><a href="/convocatorias">${escena(...ESCENAS.convocatorias, '(min-width: 900px) 360px, 45vw')}<span class="a-convos-que"><strong>Convocatorias abiertas</strong><span>${open.length > 1 ? `Ahora hay ${open.length}. La primera: ${cuandoCierra(open[0], hoyEn(Date.now())).toLowerCase()}.` : 'Concursos y premios comprobados uno a uno, con lo que cedes si te presentas.'}</span></span></a></p>`;
+  return `<p class="a-convos"><a href="/convocatorias">${escena(...ESCENAS.convocatorias, '(min-width: 900px) 360px, 45vw')}<span class="a-convos-que"><strong>Convocatorias abiertas</strong><span>${open.length > 1 ? `Ahora hay ${open.length}. La primera: ${cuandoCierra(open[0], hoyEn(Date.now())).toLowerCase()}.` : 'Concursos y premios comprobados uno a uno, con lo que cedes si te presentas.'}</span><span class="boton">Ver las convocatorias</span></span></a></p>`;
 };
 
 export function paginaIndice(opciones: GuiasOpciones): string {

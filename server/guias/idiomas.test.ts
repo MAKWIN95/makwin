@@ -50,4 +50,10 @@ describe('el idioma de las guías', () => {
     expect(await texto('/pt/ferramentas')).toContain('<a class="idioma" href="/guias"');
     expect(await texto('/guias/firmar-un-cuadro')).not.toContain('class="idioma"');
   });
+  it('el logo vuelve al inicio de estas páginas, y desde el inicio va a MAKWIN', async () => {
+    const logo = async (path: string) => /<a class="marca" href="([^"]+)"/.exec(await (await pide(path)).text())![1];
+    for (const path of [ES, '/convocatorias', '/guias/firmar-un-cuadro']) expect(await logo(path), path).toBe('/guias');
+    expect(await logo(PT)).toBe('/pt/ferramentas');
+    for (const path of ['/guias', '/pt/ferramentas']) expect(await logo(path), path).toBe('/');
+  });
 });

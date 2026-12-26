@@ -62,7 +62,7 @@ html.dark .tema-sol { transform: scale(1.12); }
 html.dark .tema-sombra { transform: translate(4.5px, -4px); }
 html.dark .tema-rayos { transform: rotate(50deg) scale(0.4); opacity: 0; }
 /* Only while it changes, so everything turns together and nothing else is slowed down. */
-html.cambia-tema :is(.util, .caja, .util textarea, blockquote, .a-convos a, .campo input, .indice, .mas, .convo, code) { transition: background-color 0.45s var(--ease), color 0.45s var(--ease), border-color 0.45s var(--ease); }
+html.cambia-tema :is(.util, .caja, .util textarea, blockquote, .a-convos a, .campo input, .indice, .mas, .convo, .pieza, .ir, .boton, code) { transition: background-color 0.45s var(--ease), color 0.45s var(--ease), border-color 0.45s var(--ease); }
 .secciones a { padding: 10px 0; font-size: 15px; font-weight: 600; text-decoration: none; }
 
 h1 { margin: 22px 0 14px; font-size: clamp(30px, 7.4vw, 44px); font-weight: 800; line-height: 1.1; letter-spacing: -0.035em; text-wrap: balance; }
@@ -309,23 +309,30 @@ main > .escena-convocatorias { margin-bottom: 14px; }
 main > .escena-convocatorias img { width: 262px; margin-inline: auto; }
 
 /* Shelves: the scene on the line, its name under it. The line runs unbroken along the row. */
-.estante { display: grid; grid-template-columns: 1fr 1fr; gap: 30px 0; }
+.estante { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
 .estante li { min-width: 0; }
-.estante a { display: block; text-decoration: none; }
-.estante .escena { height: 124px; align-items: end; overflow: hidden; border-bottom: 1px solid var(--shelf); }
+.estante a { display: flex; flex-direction: column; height: 100%; text-decoration: none; transition: transform 0.35s var(--ease); }
+.estante a:active { transform: scale(0.97); }
+.estante .escena { height: 124px; align-items: end; overflow: hidden; }
 .estante .escena img { height: 118px; object-fit: contain; object-position: 50% 100%; transform-origin: 50% 100%; transition: transform 0.5s var(--ease); }
-.estante strong { display: block; padding: 10px 14px 0 0; font-size: 16px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
-.estante .que { display: none; padding: 4px 18px 0 0; font-size: 15px; line-height: 1.45; color: var(--soft); }
+/* What they stand on is what you press: a solid piece with its arrow. */
+.pieza { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; padding: 14px; border-radius: 18px; background: var(--raise); }
+.pieza-texto { display: block; }
+.ir { flex: none; align-self: flex-end; width: 32px; height: 32px; border-radius: 50%; background: var(--ink); fill: none; stroke: var(--bg); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ir path { transition: transform 0.35s var(--ease); }
+.estante strong { display: block; font-size: 16px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
+.estante .que { display: none; padding: 4px 0 0; font-size: 15px; line-height: 1.45; color: var(--soft); }
 .grupo .estante > li:first-child, .grupo .estante > li:last-child:nth-child(even) { grid-column: 1 / -1; }
 .grupo .estante > li:first-child .escena, .grupo .estante > li:last-child:nth-child(even) .escena { height: auto; }
 .grupo .estante > li:first-child .escena img, .grupo .estante > li:last-child:nth-child(even) .escena img { height: auto; max-height: 210px; }
 .grupo .estante > li:first-child strong, .grupo .estante > li:last-child:nth-child(even) strong { font-size: 20px; }
 .grupo .estante > li:first-child .que, .grupo .estante > li:last-child:nth-child(even) .que { display: block; }
+.grupo .estante > li:first-child .pieza, .grupo .estante > li:last-child:nth-child(even) .pieza { flex-direction: row; align-items: center; gap: 16px; padding: 18px; border-radius: 22px; }
+.grupo .estante > li:first-child .ir, .grupo .estante > li:last-child:nth-child(even) .ir { align-self: center; width: 40px; height: 40px; }
 @supports (animation-timeline: view()) {
   .estante .escena .dia, html.dark:not(.las-dos) .estante .escena .noche { animation: sube linear backwards; animation-timeline: view(); animation-range: entry 10% entry 100%; }
 }
-@media (hover: hover) { .estante a:hover .escena img { transform: scale(1.05); } .estante a:hover strong { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; } }
-.estante a:active .escena img { transform: scale(0.97); }
+@media (hover: hover) { .estante a:hover .escena img { transform: scale(1.05); } .estante a:hover .ir path { transform: translateX(2.5px); } }
 
 /* Everybody at work, on one floor. On a phone the row goes on past the edge. */
 .todos { margin: 0 -16px 26px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
@@ -339,7 +346,8 @@ main > .escena-convocatorias img { width: 262px; margin-inline: auto; }
 .a-convos .escena { width: 66%; margin: 0 auto; overflow: hidden; }
 .a-convos-que { display: block; padding: 20px; border-radius: 22px; background: var(--raise); }
 .a-convos strong { display: block; font-size: 22px; font-weight: 800; letter-spacing: -0.025em; }
-.a-convos-que span { display: block; margin-top: 2px; font-size: 16px; line-height: 1.5; color: var(--text); }
+.a-convos-que .boton { margin-top: 16px; }
+.a-convos-que span:not(.boton) { display: block; margin-top: 2px; font-size: 16px; line-height: 1.5; color: var(--text); }
 .filtro { display: flex; gap: 8px; margin: 0 -16px 12px; padding: 4px 16px; overflow-x: auto; scrollbar-width: none; }
 .filtro::-webkit-scrollbar { display: none; }
 .filtro button { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: background-color 0.3s var(--ease), color 0.3s var(--ease), transform 0.25s var(--ease); }
@@ -446,19 +454,21 @@ main > .escena-convocatorias img { width: 262px; margin-inline: auto; }
   .portada h1 { font-size: 56px; }
   .todos { margin-inline: 0; overflow: hidden; }
   .todos .escena { width: 100%; }
-  .grupo .estante { grid-template-columns: repeat(6, 1fr); gap: 44px 0; }
+  .grupo .estante { grid-template-columns: repeat(6, 1fr); gap: 44px 20px; }
   .grupo .estante > li:nth-child(n), .grupo .estante > li:last-child:nth-child(even) { grid-column: span 2; }
   .grupo .estante > li:is(:nth-last-child(5):first-child, :nth-last-child(5):first-child + li, :nth-last-child(2):first-child, :nth-last-child(2):first-child + li, :nth-last-child(4):first-child, :nth-last-child(4):first-child ~ li) { grid-column: span 3; }
   .grupo .estante > li:nth-child(n) .escena, .grupo .estante > li:last-child:nth-child(even) .escena { height: 216px; }
   .grupo .estante > li:nth-child(n) .escena img, .grupo .estante > li:last-child:nth-child(even) .escena img { height: 208px; }
   .grupo .estante > li:nth-child(n) strong { font-size: 19px; }
+  .grupo .estante > li:nth-child(n) .pieza { flex-direction: row; align-items: center; gap: 16px; padding: 20px; border-radius: 22px; }
+  .grupo .estante > li:nth-child(n) .ir { align-self: center; width: 40px; height: 40px; }
   .estante .que { display: block; }
   .siguientes .estante { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
   .portada .a-convos a { display: grid; grid-template-columns: 380px 1fr; align-items: end; border-bottom: 1px solid var(--shelf); }
   .portada .a-convos .escena { width: 100%; }
   .portada .a-convos-que { padding: 0 0 30px 34px; background: none; }
   .portada .a-convos strong { font-size: 34px; }
-  .portada .a-convos-que span { font-size: 18px; }
+  .portada .a-convos-que span:not(.boton) { font-size: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

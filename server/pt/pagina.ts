@@ -1,6 +1,6 @@
 // MAKWIN's tools in Portuguese (/pt/ferramentas). They wear the frame of the guides, whatever it
 // looks like, with its few Spanish words changed; a test fails if a new one slips through.
-import { esc, marco, compartir, conHerramienta, SITE, EDITOR, type GuiasOpciones } from '../guias/pagina';
+import { esc, marco, tarjeta, compartir, conHerramienta, SITE, EDITOR, type GuiasOpciones } from '../guias/pagina';
 import { ESCENAS, escena } from '../guias/escenas';
 import { aHtml } from '../guias/texto';
 import { FERRAMENTAS } from './herramientas';
@@ -24,6 +24,7 @@ const PALABRAS: [RegExp, string][] = [
   [/<html lang="es"/, '<html lang="pt-BR"'],
   [/content="es_ES"/, 'content="pt_BR"'],
   [/<nav class="secciones" aria-label="Secciones">[\s\S]*?(?=<a class="idioma"|<button|<\/nav>)/, `<nav class="secciones" aria-label="Seções"><a href="${PT_PATH}">Ferramentas</a>`],
+  [/aria-label="makwin, volver al inicio de las guías"/, 'aria-label="makwin, voltar ao início das ferramentas"'],
   [/aria-label="Cambiar a oscuro"/, 'aria-label="Mudar para escuro"'],
   [/MAKWIN, la red social para artistas\. Todo tu arte, en un enlace\./, 'MAKWIN, a rede social para artistas. Toda a sua arte, em um link.'],
   [/>Condiciones</, '>Condições (em espanhol)<'],
@@ -86,7 +87,7 @@ ${indice}${resto.slice(corte)}
     <p>Viu um erro ou falta alguma coisa? Escreva para <a href="mailto:help@makwin.art">help@makwin.art</a> e a gente corrige.</p></section>
   </article>
   ${convite(opciones)}
-  <nav class="siguientes" aria-label="Outras ferramentas"><h2>Continue por aqui</h2><ul class="estante">${PAGINAS_PT.filter((x) => x !== p).map((x) => `<li><a href="${PT_PATH}/${x.slug}">${cena(x, '(min-width: 900px) 360px, 45vw')}<strong>${esc(x.curto)}</strong></a></li>`).join('')}</ul></nav>
+  <nav class="siguientes" aria-label="Outras ferramentas"><h2>Continue por aqui</h2><ul class="estante">${PAGINAS_PT.filter((x) => x !== p).map((x) => tarjeta(`${PT_PATH}/${x.slug}`, cena(x, '(min-width: 900px) 360px, 45vw'), x.curto)).join('')}</ul></nav>
 </main>`,
   });
 }
@@ -101,7 +102,7 @@ export function indicePt(opciones: GuiasOpciones): string {
   <div class="todos">${escena('todos', TODOS, '(min-width: 900px) 1080px, 500px', true)}</div>
   <h1>Ferramentas para artistas</h1>
   <p class="entrada">Poucas e bem feitas. Funcionam aqui mesmo, no celular, e o que você escreve não sai dele.</p>
-  <section class="grupo"><ul class="estante">${PAGINAS_PT.map((p) => `<li><a href="${PT_PATH}/${p.slug}">${cena(p, '(min-width: 900px) 360px, 45vw')}<strong>${esc(p.curto)}</strong><span class="que">${esc(p.descricao)}</span></a></li>`).join('')}</ul></section>
+  <section class="grupo"><ul class="estante">${PAGINAS_PT.map((p) => tarjeta(`${PT_PATH}/${p.slug}`, cena(p, '(min-width: 900px) 360px, 45vw'), p.curto, p.descricao)).join('')}</ul></section>
   ${convite(opciones)}
 </main>`,
   });
