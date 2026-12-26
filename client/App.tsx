@@ -32,7 +32,6 @@ import NotFound from "./pages/NotFound";
 import Legal from "./pages/Legal";
 // Only whoever opens one of these downloads it: the first visit carries what everybody uses.
 const Portfolio = lazy(() => import("./pages/Portfolio"));
-const Merch = lazy(() => import("./pages/Merch"));
 const Marketplace = lazy(() => import("./pages/Marketplace"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Admin = lazy(() => import("./pages/Admin"));
@@ -243,7 +242,6 @@ const RoutesWrapper = () => {
       {/* Main: Gallery is now home, kept alive above */}
       <Route path="/" element={null} />
       <Route path="/galeria" element={null} />
-      <Route path="/merch" element={<Merch />} />
       <Route path="/marketplace" element={<Marketplace />} />
 
       {/* Onboarding for Google users */}
@@ -271,6 +269,8 @@ const RoutesWrapper = () => {
       <Route path="/home" element={<Navigate to="/" replace />} />
       <Route path="/enviar-obra" element={<Navigate to="/subir-obra" replace />} />
       <Route path="/obras-enviadas" element={<Navigate to="/" replace />} />
+      {/* Hidden until there are real T-shirts to sell: the page stays in pages/Merch.tsx */}
+      <Route path="/merch/*" element={<Navigate to="/" replace />} />
       <Route path="/admin" element={<Admin />} />
       {LEGAL_DOCS.map((doc) => <Route key={doc} path={`/${doc}`} element={<Legal doc={doc} />} />)}
 

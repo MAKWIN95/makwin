@@ -23,7 +23,6 @@ const FIXED: Record<string, { es: string; en: string } | null> = {
   '/siguiendo': { es: 'Siguiendo', en: 'Following' },
   '/configuracion': { es: 'Configuración', en: 'Settings' },
   '/completar-perfil': { es: 'Completa tu perfil', en: 'Complete your profile' },
-  '/merch': { es: 'Merch', en: 'Merch' },
   '/marketplace': { es: 'Marketplace', en: 'Marketplace' },
   '/admin': { es: 'Panel', en: 'Admin' },
 };
