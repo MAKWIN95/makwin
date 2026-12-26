@@ -24,7 +24,7 @@ function ficha(c: Convocatoria, hoy: string): string {
     ${c.premio ? `<p class="convo-premio">${esc(c.premio)}</p>` : ''}
     <p>${esc(c.que)}</p>
     <dl>${fila('Quién puede', c.quien)}</dl>
-    <details class="mas"><summary>Qué cedes y qué más piden</summary><dl>${fila('Qué cedes', c.cedes)}${fila('Participar', c.coste ?? 'El precio no sale en lo que hemos leído: mira las bases')}${fila('IA', c.ia)}${fila('Cuándo', `${c.abre ? `Del ${dia(c.abre)} al` : 'Hasta el'} ${dia(c.cierra, true)}${c.hora ? `, a las ${c.hora}` : ''}`)}${fila('Ojo', c.ojo)}${fila('Organiza', c.organiza)}</dl></details>
+    <details class="mas"><summary>Qué cuesta, qué cedes y qué piden</summary><dl>${fila('Participar', c.coste)}${fila('Qué cedes', c.cedes)}${fila('IA', c.ia)}${fila('Cuándo', `${c.abre ? `Del ${dia(c.abre)} al` : 'Hasta el'} ${dia(c.cierra, true)}${c.hora ? `, a las ${c.hora}` : ''}`)}${fila('Ojo', c.ojo)}${fila('Organiza', c.organiza)}</dl></details>
     <p class="convo-pie"><a href="${esc(c.bases)}" target="_blank" rel="noopener nofollow">Ver las bases</a><button type="button" class="recordar" data-dia="${c.cierra}" data-nombre="${esc(c.nombre)}" data-bases="${esc(c.bases)}">Apuntar en mi calendario</button></p>
   </li>`;
 }

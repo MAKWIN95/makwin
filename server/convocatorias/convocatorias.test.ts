@@ -13,6 +13,11 @@ describe('convocatorias', () => {
     expect(c.comprobada <= c.cierra).toBe(true);
     expect(c.bases).toMatch(/^https:\/\//);
     expect(c.artes.length).toBeGreaterThan(0);
+    // Whoever reads it leaves knowing: what it costs, how to send it and what is given away.
+    expect(c.coste.length).toBeGreaterThan(3);
+    expect(`${c.coste} ${c.cedes}`).not.toMatch(/mira las bases|míralas en las bases|no hemos podido|hemos podido leer|compruébalo/i);
+    // When the organiser does not say something, there is an address to ask, or what to ask for.
+    if (/no dicen? (?:quién|cómo)|está roto|no lo dice/.test(`${c.coste} ${c.cedes}`)) expect(`${c.coste} ${c.cedes}`).toContain('@');
   });
   it('la que cierra hoy sigue hasta medianoche de Madrid; después se va sola', () => {
     const names = (iso: string) => abiertas(at(iso)).map((c) => c.cierra);

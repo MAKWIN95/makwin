@@ -382,7 +382,7 @@ main > .escena-convocatorias img { width: 262px; margin-inline: auto; }
 .convo dl { margin: 0 0 14px; font-size: 15px; line-height: 1.5; }
 .convo dl div { padding: 5px 0; }
 .convo dt { color: var(--soft); }
-.convo dd { margin: 0; color: var(--ink); }
+.convo dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
 .convo .convo-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 0; font-size: 15px; }
 .convo-pie a { padding: 8px 0; font-weight: 600; }
 .convo-pie span { color: var(--soft); }
