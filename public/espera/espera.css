@@ -7,6 +7,7 @@
   --bg: #fbfaf8;
   --ink: #000;
   --soft: #6b6b6b;
+  --raise: #f0ede6;
   --line: rgba(0, 0, 0, 0.12);
   --field: #fff;
   --error: #c4362b;
@@ -16,6 +17,7 @@ html.dark {
   --bg: #0b0b0c;
   --ink: #fff;
   --soft: #a3a3a3;
+  --raise: #1b1b1d;
   --line: rgba(255, 255, 255, 0.16);
   --field: #161617;
   --error: #ff7a6e;
@@ -90,7 +92,24 @@ body {
 html.opening .room { opacity: 0; transform: scale(1.015); }
 .soon-in { height: 48px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--ink); color: var(--bg); font: inherit; font-size: 16px; cursor: pointer; animation: arrive 0.6s var(--ease) both; transition: transform 0.25s var(--ease); }
 .soon-in:active { transform: scale(0.96); }
-.slogan { margin: 26px 0 0; font-size: 17px; color: var(--soft); }
+.slogan { margin: 26px 0 0; font-size: 19px; font-weight: 600; color: var(--ink); }
+.que-es { max-width: 340px; margin: 6px auto 0; font-size: 15px; line-height: 1.5; color: var(--soft); text-wrap: balance; }
+
+/* What already works while the site is closed: two pieces that look like something to press. */
+.ya { width: 100%; max-width: 420px; opacity: 0; transform: translateY(14px); animation: arrive 0.9s var(--ease) 0.26s forwards; }
+.ya h2 { margin: 0 0 14px; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+.ya-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ya-dos a {
+  display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 18px; background: var(--raise); color: var(--ink);
+  text-align: left; text-decoration: none; -webkit-tap-highlight-color: transparent;
+  transition: transform 0.35s var(--ease), background-color 0.4s var(--ease), color 0.4s var(--ease);
+}
+.ya-dos a:active { transform: scale(0.97); }
+.ya-dos strong { font-size: 16px; font-weight: 600; line-height: 1.25; }
+.ya-dos span { font-size: 13px; line-height: 1.45; color: var(--soft); }
+.ya-dos i { display: grid; place-items: center; width: 34px; height: 34px; margin: auto 0 0 auto; border-radius: 50%; background: var(--ink); color: var(--bg); transition: background-color 0.4s var(--ease), color 0.4s var(--ease); }
+.ya-dos svg { transition: transform 0.35s var(--ease); }
+.ya-dos a:hover svg { transform: translateX(2px); }
 
 .early { width: 100%; max-width: 420px; }
 .early h1 { margin: 0 0 8px; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
@@ -265,8 +284,8 @@ html.opening .room { opacity: 0; transform: scale(1.015); }
 .acc-note.show { opacity: 1; max-height: 40px; margin-top: -4px; }
 .acc-note.bad { color: var(--error); }
 .acc-legal { margin: 14px 2px 0; font-size: 13px; line-height: 1.5; color: var(--soft); }
-.acc-legal a, .legal-links a, .mientras a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); transition: text-decoration-color 0.3s var(--ease); }
-.acc-legal a:hover, .legal-links a:hover, .mientras a:hover { text-decoration-color: var(--ink); }
+.acc-legal a, .legal-links a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); transition: text-decoration-color 0.3s var(--ease); }
+.acc-legal a:hover, .legal-links a:hover { text-decoration-color: var(--ink); }
 .acc-go {
   height: 48px; margin-top: 4px; border: 0; border-radius: 12px; background: var(--ink); color: var(--bg);
   font: inherit; font-weight: 600; font-size: 16px; cursor: pointer;
@@ -309,8 +328,6 @@ html.opening .room { opacity: 0; transform: scale(1.015); }
 .acc-captcha.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
 
 /* The legal pages, readable while the site is closed. */
-/* What is already open while the site is closed: the way in for people and for search engines. */
-.mientras { margin: -32px 0 0; font-size: 14px; line-height: 1.7; color: var(--soft); opacity: 0; animation: arrive 0.9s var(--ease) 0.48s forwards; }
 .legal-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin-top: -24px; font-size: 13px; opacity: 0; animation: arrive 0.9s var(--ease) 0.5s forwards; }
 .legal { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; font-size: 15px; line-height: 1.65; color: var(--soft); animation: arrive 0.6s var(--ease) both; }
 .legal h1 { margin: 18px 0 4px; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; color: var(--ink); }

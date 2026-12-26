@@ -11,7 +11,7 @@ export const HERRAMIENTAS: Record<string, string> = {
   calculadora: `
 <section class="util" data-util="calculadora" aria-labelledby="calc-titulo">
   <h2 id="calc-titulo">Calcula el precio de tu cuadro</h2>
-  <div class="pared"><svg id="pared" viewBox="0 0 400 226" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg><label class="tu-foto"><input id="c-foto" class="sr" type="file" accept="image/*" /><span>Cuelga el tuyo</span></label></div>
+  <div class="pared"><svg id="pared" viewBox="0 0 400 226" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg><label class="tu-foto"><input id="c-foto" class="sr" type="file" accept="image/*" /><span>Pon tu cuadro</span></label></div>
   <form class="util-form">
     <div class="campos campos-calc">${numero('c-alto', 'Alto', '50', 'cm')}${numero('c-ancho', 'Ancho', '70', 'cm')}${numero('c-horas', 'Horas de trabajo', '12', 'h')}${numero('c-hora', 'Quieres ganar', '12', '€ / h')}${numero('c-material', 'Materiales', '35', '€')}</div>
     <details class="mas"><summary>¿Sabes por cuánto se vendió un cuadro parecido?</summary>

@@ -182,8 +182,8 @@ export function paginaIndice(opciones: GuiasOpciones): string {
     cuerpo: `
 <main>
   <div class="todos">${escena('todos', 'Diez artistas trabajando en fila: pintan, dibujan, tocan la guitarra y el violín, cantan, leen, cuelgan un cuadro, hacen una foto y esculpen un busto', '(min-width: 900px) 1080px, 500px', true)}</div>
-  <h1>Guías para artistas</h1>
-  <p class="entrada">Cuánto pedir por un cuadro, qué poner en tu portfolio o qué hacer si te copian. Corto, con ejemplos y con herramientas para hacerlo aquí mismo.</p>
+  <h1>Guías y herramientas para artistas</h1>
+  <p class="entrada">Cuánto pedir por un cuadro, qué poner en tu portfolio o qué hacer si te copian. Elige una: muchas llevan una herramienta que lo hace por ti, aquí mismo.</p>
   ${aConvocatorias()}
   ${GRUPOS.map((grupo) => `<section class="grupo"><h2>${grupo.titulo}</h2>${estante(GUIAS.filter((g) => g.grupo === grupo.id), true)}</section>`).join('\n  ')}
   ${invitacion(opciones)}

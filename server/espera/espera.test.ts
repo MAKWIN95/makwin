@@ -78,6 +78,9 @@ describe('los buscadores mientras está cerrada', () => {
     expect(html).toContain('href="/guias"');
     expect(html).toContain('href="/convocatorias"');
     expect(html).toContain('<h1 class="name">');
+    // Whoever arrives knowing nothing reads what MAKWIN is and sees what already works.
+    expect(html).toContain('La red social para artistas:');
+    expect(html).toContain('Esto ya puedes usarlo');
     for (const other of ['/galeria', '/?acceso', '/?t=c1', '/work/123']) {
       const res = await middleware(get(other));
       expect(res.headers.get('x-robots-tag'), other).toBe('noindex');

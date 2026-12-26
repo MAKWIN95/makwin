@@ -88,6 +88,18 @@ function cuentaHtml(): string {
   </section>`;
 }
 
+// What already works while the site is closed (v1.1.83): two solid pieces, before the account, so whoever
+// arrives knowing nothing leaves with something useful. Search engines reach the open pages from here too.
+const IR = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const YA = `
+  <section class="ya">
+    <h2>Esto ya puedes usarlo</h2>
+    <div class="ya-dos">
+      <a href="/guias"><strong>Herramientas y guías</strong><span>Pon precio a tu obra, saca una paleta, haz tu certificado…</span><i>${IR}</i></a>
+      <a href="/convocatorias"><strong>Convocatorias abiertas</strong><span>Premios y concursos, con lo que cuestan y lo que cedes.</span><i>${IR}</i></a>
+    </div>
+  </section>`;
+
 // The early-access password. With the hint off it is only the box, for whoever has the link.
 function earlyHtml(pista: boolean): string {
   return `
@@ -164,13 +176,14 @@ ${opciones.portada ? BUSCADORES : '<meta name="robots" content="noindex" />'}
     </div>
     <p class="soon" hidden>Ya casi. Abrimos en nada.</p>
     <p class="slogan">Todo tu arte, en un enlace.</p>
+    <p class="que-es">La red social para artistas: pintura, ilustración, foto, música, poesía y vídeo.</p>
   </section>
 
 ${opciones.dentro || cuenta ? entrarHtml(!!opciones.dentro) : ''}
+${YA}
 ${!opciones.dentro && (PISTA_EN_VIDEOS || opciones.acceso) ? earlyHtml(PISTA_EN_VIDEOS) : ''}
 ${cuenta ? cuentaHtml() : ''}
   <a class="tiktok" href="https://www.tiktok.com/@makwin.art" target="_blank" rel="noopener">Síguenos en TikTok · @makwin.art</a>
-  <p class="mientras">Mientras tanto, para artistas:<br /><a href="/guias">Guías y herramientas</a> · <a href="/convocatorias">Convocatorias abiertas</a></p>
   <footer class="legal-links"><a href="/condiciones">Condiciones</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a><a href="/aviso-legal">Aviso legal</a></footer>
 </main>
 <script src="/espera/espera.js" defer></script>

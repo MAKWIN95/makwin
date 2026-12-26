@@ -5,7 +5,7 @@ export const statement: Guia = {
   grupo: 'ensenar',
   titulo: 'Statement artístico y biografía de artista: cómo escribirlos, con ejemplos',
   corto: 'Escribir tu statement y tu biografía',
-  descripcion: 'La diferencia entre los dos textos, cinco preguntas para sacar el tuyo y ejemplos de pintura, foto, música y poesía.',
+  descripcion: 'El statement cuenta qué hay detrás de tu obra; la biografía, quién eres. Cinco preguntas para sacar el tuyo y ejemplos de pintura, foto, música y poesía.',
   creada: '2026-12-25',
   actualizada: '2026-12-25',
   texto: `
