@@ -47,7 +47,7 @@ a:hover { text-decoration-color: var(--ink); }
 h1, h2, h3, strong { color: var(--ink); }
 
 .cabecera, main, .pie { width: min(100% - 32px, 680px); margin-inline: auto; }
-.cabecera { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
+.cabecera { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 20px 0; }
 .marca { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 20px; letter-spacing: -0.03em; text-decoration: none; }
 .marca-m { width: 24px; height: 24px; }
 .secciones { display: flex; align-items: center; gap: clamp(14px, 4vw, 20px); }
@@ -427,10 +427,19 @@ main > .escena-convocatorias img { width: 262px; margin-inline: auto; }
   .convo dl div { display: grid; grid-template-columns: 104px 1fr; gap: 12px; }
 }
 @media (max-width: 350px) {
+  .cabecera { gap: 6px; }
   .marca { font-size: 18px; }
   .secciones { gap: 10px; }
   .secciones a { font-size: 14px; }
   .tema { margin-left: -12px; }
+}
+/* Four pieces beside the name: on a phone they sit closer, so the name never touches them and nothing is cut. */
+@media (max-width: 460px) {
+  .secciones:has(> :nth-child(4)) { gap: 10px; }
+  .secciones:has(> :nth-child(4)) a { font-size: 14px; }
+}
+@media (min-width: 386px) and (max-width: 401px) {
+  .secciones:has(> :nth-child(4)) .idiomas-mas { display: none; }
 }
 /* With the other language too, the narrow phones keep the mark and hide its word (still read aloud). */
 @media (max-width: 385px) {
