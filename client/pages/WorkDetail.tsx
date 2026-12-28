@@ -19,7 +19,7 @@ import DeleteWorkModal from '@/components/DeleteWorkModal';
 import { flyFrom, openingOf } from '@/lib/work-opening';
 import { fitArtwork } from '@/lib/fit-artwork';
 import { SharpImage } from '@/components/SharpImage';
-import { loadPoemFont, poemFontStyle } from '@/lib/poem-fonts';
+import { isProse, loadPoemFont, poemFontStyle } from '@/lib/poem-fonts';
 import { useDoubleTap } from '@/hooks/use-double-tap';
 import Comments, { useMedia, usePhone } from '@/components/comments/Comments';
 import { useComments } from '@/lib/use-comments';
@@ -484,7 +484,7 @@ export default function WorkDetail() {
             {/* A poem is its text: show it where the media would be */}
             {work.work_type === 'poema' && work.description && (
               <div data-work-hero={work.cover_url ? undefined : ''} className="relative flex items-center justify-center rounded-xl border border-[rgba(120,120,120,0.25)] bg-[hsl(var(--background))] p-8 sm:p-14 min-h-[40vh]">
-                <p data-poem-text style={poemFontStyle(work.poem_font, 1.2)} className="whitespace-pre-wrap text-center leading-relaxed text-[hsl(var(--foreground))]">{work.description}</p>
+                <p data-poem-text style={poemFontStyle(work.poem_font, 1.2)} className={`whitespace-pre-wrap leading-relaxed text-[hsl(var(--foreground))] ${isProse(work.description) ? 'max-w-[36rem] text-left [overflow-wrap:anywhere]' : 'text-center'}`}>{work.description}</p>
               </div>
             )}
 

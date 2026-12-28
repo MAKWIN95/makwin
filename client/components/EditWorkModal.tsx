@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import { prepareImage, readImage } from '@/lib/compress-image';
 import { DEFAULT_FRAME, framePhoto, needsFraming, NO_EDIT, type FrameStyle, type PhotoEdit } from '@/lib/frame-photo';
 import { uploadWorkFile } from '@/lib/work-storage';
+import { maxText } from '@shared/work-text';
 import { DEFAULT_POEM_FONT, loadPoemFont, POEM_FONTS } from '@/lib/poem-fonts';
 import { rememberWorkExtras, useWorkExtras } from '@/lib/work-extras';
 import PhotoEditor from '@/components/PhotoEditor';
@@ -334,7 +335,7 @@ export default function EditWorkModal({ isOpen, onClose, work, onSuccess }: Prop
 
           <div>
             <label className={labelClass}>
-              {isPoem ? (es ? 'Poema' : 'Poem') : (es ? 'Descripción' : 'Description')}
+              {isPoem ? (es ? 'Poema o relato' : 'Poem or story') : (es ? 'Descripción' : 'Description')}
             </label>
             <textarea
               value={form.description}
@@ -342,9 +343,10 @@ export default function EditWorkModal({ isOpen, onClose, work, onSuccess }: Prop
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => e.stopPropagation()}
               className={cn(fieldClass, 'resize-none')}
+              maxLength={maxText(work.work_type)}
               rows={isPoem ? 8 : 4}
               required={isPoem && !work.file_url}
-              placeholder={isPoem ? (es ? 'Poema' : 'Poem') : (es ? 'Descripción' : 'Description')}
+              placeholder={isPoem ? (es ? 'Poema o relato' : 'Poem or story') : (es ? 'Descripción' : 'Description')}
             />
           </div>
 
@@ -382,9 +384,9 @@ export default function EditWorkModal({ isOpen, onClose, work, onSuccess }: Prop
           {isPoem && (
             <div>
               <label className={labelClass}>
-                {es ? 'Fuente del poema' : 'Poem typeface'}
+                {es ? 'Letra del texto' : 'Typeface'}
               </label>
-              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={es ? 'Fuente del poema' : 'Poem typeface'}>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={es ? 'Letra del texto' : 'Typeface'}>
                 {POEM_FONTS.map((item) => (
                   <button
                     key={item.id}

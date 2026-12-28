@@ -1,6 +1,6 @@
 import type { Work } from '@/lib/supabase';
 import { MARK_CENTRE, MARK_PATH, MARK_STROKE } from '@shared/logo';
-import { loadPoemFont, poemFont } from '@/lib/poem-fonts';
+import { isProse, loadPoemFont, poemFont } from '@/lib/poem-fonts';
 import { esPrimeraObra } from '@shared/lanzamiento';
 
 // The picture an artist shares when a work goes up (v1.1.48): the work hanging on MAKWIN's
@@ -120,10 +120,11 @@ async function drawArt(c: CanvasRenderingContext2D, work: Work): Promise<number>
   drawWires(c, x, y, ART.width);
   withShadow(c, () => { c.fillStyle = poem ? '#F7F7F5' : '#1B1C1E'; c.fillRect(x, y, ART.width, h); });
   c.fillStyle = poem ? '#0E0E0F' : LIGHT;
-  c.textAlign = 'center';
+  const prose = poem && isProse(work.description);
+  c.textAlign = prose ? 'left' : 'center';
   c.textBaseline = 'middle';
   const first = y + h / 2 - ((lines.length - 1) * lineHeight) / 2;
-  lines.forEach((line, i) => c.fillText(line, WIDTH / 2, first + i * lineHeight));
+  lines.forEach((line, i) => c.fillText(line, prose ? x + 80 : WIDTH / 2, first + i * lineHeight));
   return y + h;
 }
 

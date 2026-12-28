@@ -4,7 +4,7 @@ import { Check, ChevronLeft, CircleHelp, Clapperboard, ImagePlus, Images, Loader
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 import { prepareImage, readImage } from '@/lib/compress-image';
 import { DEFAULT_FRAME, framePhoto, frameRatio, needsFraming, NO_EDIT, type FrameStyle, type PhotoEdit } from '@/lib/frame-photo';
-import { DEFAULT_POEM_FONT, loadPoemFont, poemFontStyle, POEM_FONTS } from '@/lib/poem-fonts';
+import { DEFAULT_POEM_FONT, isProse, loadPoemFont, poemFontStyle, POEM_FONTS } from '@/lib/poem-fonts';
 import { supabase } from '@/lib/supabase';
 import { UploadRefused, uploadWorkFile } from '@/lib/work-storage';
 import { useAuth } from '@/lib/AuthContext';
@@ -30,6 +30,7 @@ import UploadThumbs, { type UploadMedia } from '@/components/UploadThumbs';
 import { Switch } from '@/components/ui/switch';
 import Reveal from '@/components/Reveal';
 import WhatToUploadSheet from '@/components/WhatToUploadSheet';
+import { maxText } from '@shared/work-text';
 import { RULES_LINK, WHAT_TO_UPLOAD } from '@/lib/what-to-upload';
 import { cn, normalizeHashtags, splitHashtags } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -44,7 +45,6 @@ const MAX_PHOTOS = 10;
 const PARALLEL_UPLOADS = 3;
 const SELLABLE_TYPES = ['pintura', 'cancion'];
 // What the server keeps of each text. Said before publishing: a poem must never be cut in silence.
-const MAX_TEXT = 5000;
 const MAX_LYRICS = 20000;
 
 // What was picked decides the rest: photos become a carousel, one video or one
@@ -349,11 +349,12 @@ export default function UploadWork() {
     if (!title.trim()) return { field: 'title', message: es ? 'Ponle un título a tu obra.' : 'Give your work a title.' };
     if (!workType) return { field: 'type', message: es ? 'Elige si es un cuadro o pieza, o una fotografía.' : 'Choose whether it is an art piece or a photograph.' };
     if (!(kind === 'poem' ? description : splitHashtags(description).text).trim()) {
-      if (workType === 'poema' && kind === 'poem') return { field: 'description', message: es ? 'Escribe tu poema.' : 'Write your poem.' };
+      if (workType === 'poema' && kind === 'poem') return { field: 'description', message: es ? 'Escribe tu poema o relato.' : 'Write your poem or story.' };
       return { field: 'description', message: es ? 'Cuenta qué hay detrás de esta obra.' : 'Tell us what is behind this work.' };
     }
+    const most = maxText(workType);
     const tooLong = (name: string, max: number, length: number) => (es ? `${name} pasa de ${max.toLocaleString('es-ES')} caracteres (tiene ${length.toLocaleString('es-ES')}). Acórtalo un poco para que no se corte.` : `${name} is over ${max.toLocaleString('en-GB')} characters (it has ${length.toLocaleString('en-GB')}). Shorten it a little so it is not cut.`);
-    if (description.trim().length > MAX_TEXT) return { field: 'description', message: tooLong(kind === 'poem' ? (es ? 'Tu poema' : 'Your poem') : (es ? 'El texto' : 'The text'), MAX_TEXT, description.trim().length) };
+    if (description.trim().length > most) return { field: 'description', message: tooLong(kind === 'poem' ? (es ? 'Tu texto' : 'Your text') : (es ? 'El texto' : 'The text'), most, description.trim().length) };
     if (workType === 'cancion' && lyrics.trim().length > MAX_LYRICS) return { field: 'lyrics', message: tooLong(es ? 'El texto de la letra' : 'The lyrics text', MAX_LYRICS, lyrics.trim().length) };
     if (workType === 'cancion' && !lyrics.trim()) return { field: 'lyrics', message: es ? 'Añade la letra de la canción.' : 'Add the song lyrics.' };
     if (sellable && isForSale && !(Number(price) > 0)) return { field: 'price', message: es ? 'Indica un precio mayor que cero.' : 'Enter a price above zero.' };
@@ -478,7 +479,7 @@ export default function UploadWork() {
   const typeChips = kind === 'photos'
     ? [['pintura', es ? 'Cuadro o pieza' : 'Art piece'], ['fotografia', es ? 'Fotografía' : 'Photography']]
     : kind === 'audio'
-      ? [['cancion', es ? 'Canción' : 'Song'], ['poema', es ? 'Poema recitado' : 'Spoken poem']]
+      ? [['cancion', es ? 'Canción' : 'Song'], ['poema', es ? 'Texto recitado' : 'Spoken text']]
       : [];
 
   const fieldText = 'w-full bg-transparent text-[hsl(var(--foreground))] placeholder:text-[hsl(var(--muted-foreground))] !outline-none';
@@ -546,7 +547,7 @@ export default function UploadWork() {
                 <button type="button" onClick={startPoem} className="create-tile create-tile--poem" style={{ ['--i' as string]: 2 }}>
                   <TilePicture dark={poemDark} light={poemLight} className="create-tile-tall" />
                   <TilePicture dark={poemWideDark} light={poemWideLight} className="create-tile-wide" />
-                  <span className="create-tile-title">{es ? 'Poema' : 'Poem'}</span>
+                  <span className="create-tile-title">{es ? 'Poema o relato' : 'Poem or story'}</span>
                 </button>
                 {/* Cinema, not everyday clips: the rules show up with the video itself (v1.1.46). */}
                 <button type="button" onClick={() => startVideoInput.current?.click()} className="create-tile create-tile--video" style={{ ['--i' as string]: 3 }}>
@@ -685,13 +686,13 @@ export default function UploadWork() {
 
                   {kind === 'poem' && (
                     <textarea
-                      aria-label={es ? 'Tu poema' : 'Your poem'}
+                      aria-label={es ? 'Tu poema o relato' : 'Your poem or story'}
                       value={description}
                       onChange={(event) => setDescription(event.target.value)}
-                      placeholder={es ? 'Escribe aquí tu poema…' : 'Write your poem here…'}
+                      placeholder={es ? 'Escribe aquí tu poema o relato…' : 'Write your poem or story here…'}
                       data-field="description"
                       style={poemFontStyle(poemFontId, 1.125)}
-                      className={cn(fieldText, 'resize-none text-center leading-relaxed min-h-[45vh] p-4')}
+                      className={cn(fieldText, 'resize-none leading-relaxed min-h-[45vh] p-4', isProse(description) ? 'text-left' : 'text-center')}
                     />
                   )}
 
@@ -754,7 +755,7 @@ export default function UploadWork() {
                         value={description}
                         onChange={(event) => setDescription(event.target.value)}
                         rows={4}
-                        maxLength={5000}
+                        maxLength={maxText(workType)}
                         aria-label={es ? 'Descripción' : 'Description'}
                         data-field="description"
                         placeholder={es ? 'Cuenta qué hay detrás de esta obra… y añade #hashtags' : 'Tell us what is behind this work… and add #hashtags'}
@@ -801,7 +802,7 @@ export default function UploadWork() {
                   )}
 
                   {workType === 'poema' && (
-                    <div className={cn(section, 'flex flex-wrap gap-2')} role="radiogroup" aria-label={es ? 'Fuente del poema' : 'Poem typeface'}>
+                    <div className={cn(section, 'flex flex-wrap gap-2')} role="radiogroup" aria-label={es ? 'Letra del texto' : 'Typeface'}>
                       {POEM_FONTS.map((font) => (
                         <button
                           key={font.id}

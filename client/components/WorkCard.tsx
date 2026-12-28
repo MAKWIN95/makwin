@@ -13,7 +13,7 @@ import WorkOptionsMenu, { type WorkOption } from '@/components/WorkOptionsMenu';
 import LikeBurst from '@/components/LikeBurst';
 import { useDoubleTap } from '@/hooks/use-double-tap';
 import { useWorkExtras } from '@/lib/work-extras';
-import { loadPoemFont, poemFontStyle } from '@/lib/poem-fonts';
+import { isProse, loadPoemFont, poemFontStyle } from '@/lib/poem-fonts';
 import { shareWork } from '@/lib/shareWork';
 import { rememberOpening } from '@/lib/work-opening';
 import { smallImage } from '@/lib/small-photo';
@@ -228,7 +228,7 @@ export default function WorkCard({ work: givenWork, priorityImage = false, image
           />
         ) : isPoem ? (
           <div className={`flex min-h-48 w-full items-center justify-center p-6 ${bare ? 'work-art rounded-2xl bg-[hsl(var(--foreground)/0.06)]' : ''}`}>
-            <p style={poemFontId ? poemFontStyle(poemFontId, 0.875) : undefined} className="text-center text-[hsl(var(--foreground))] text-sm font-light whitespace-pre-line leading-relaxed line-clamp-6">
+            <p style={poemFontId ? poemFontStyle(poemFontId, 0.875) : undefined} className={`${isProse(work.description) ? 'text-left' : 'text-center'} text-[hsl(var(--foreground))] text-sm font-light whitespace-pre-line leading-relaxed line-clamp-6`}>
               &quot;{work.description}&quot;
             </p>
           </div>

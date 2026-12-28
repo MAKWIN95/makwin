@@ -48,9 +48,9 @@ async function publishSubmission(
 }
 
 const WORK_TYPE_LABELS: Record<string, { es: string; en: string }> = {
-  pintura: { es: 'Pintura', en: 'Painting' },
+  pintura: { es: 'Cuadro o pieza', en: 'Art piece' },
   fotografia: { es: 'Fotografía', en: 'Photography' },
-  poema: { es: 'Poema', en: 'Poem' },
+  poema: { es: 'Poema o relato', en: 'Poem or story' },
   cancion: { es: 'Canción', en: 'Song' },
   video: { es: 'Vídeo', en: 'Video' },
 };

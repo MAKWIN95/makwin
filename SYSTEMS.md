@@ -391,6 +391,11 @@ MAKWIN es para obras, no para el día a día (no es Instagram). La regla vive en
 - En las tarjetas para compartir y en los buscadores se dice «Obra de…», porque puede ser un pastel.
 - El portfolio tiene además el oficio `piezas` («Escultura, artesanía y cocina»), que coge las mismas obras `pintura`.
 
+### «Poema o relato» (v1.1.97)
+- `poema` se llama **«Poema o relato»** en todo lo que se ve (en las tarjetas para compartir y buscadores, «Texto de…»). El valor guardado no cambia.
+- Caben 20.000 letras; el resto de obras, 5.000 de descripción. El tope vive en `shared/work-text.ts`, igual para la web y el servidor.
+- Un texto con algún párrafo de más de 100 letras se lee desde la izquierda (`isProse` en `poem-fonts.ts`); un poema sigue centrado. Nadie tiene que elegirlo.
+
 ### Actualizar con gente dentro
 Cada versión sale entera de golpe (Vercel) y quien tiene la web abierta sigue con la suya: nada de lo que está haciendo se corta. Para que nadie se quede atrás ni pierda nada:
 - Cada build deja `/version.json` con su nombre (commit). La página abierta lo mira al volver a ella y cada 10 minutos (`client/lib/app-update.ts`).

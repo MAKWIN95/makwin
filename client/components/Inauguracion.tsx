@@ -6,7 +6,7 @@ import type { Work } from '@/lib/supabase';
 import { SealMark } from '@/components/FirstWorkSeal';
 import { useBodyScrollLock } from '@/hooks/use-body-scroll-lock';
 import { track as countEvent } from '@/lib/analytics';
-import { poemFontStyle } from '@/lib/poem-fonts';
+import { isProse, poemFontStyle } from '@/lib/poem-fonts';
 import { makeShareImage, pictureOfWork } from '@/lib/share-image';
 import { esPrimeraObra } from '@shared/lanzamiento';
 
@@ -138,7 +138,7 @@ export default function Inauguracion({ work, artist, fresh, es, onClose }: {
             {picture ? (
               <img src={picture} alt={work.title} onLoad={() => setReady(true)} onError={() => setReady(true)} />
             ) : poem ? (
-              <p className="estreno-poem" style={poemFontStyle(work.poem_font, 1)}>{work.description}</p>
+              <p className="estreno-poem" data-prose={isProse(work.description) || undefined} data-long={(work.description?.length ?? 0) > 900 || undefined} style={poemFontStyle(work.poem_font, 1)}>{work.description}</p>
             ) : (
               <p className="estreno-poster">{work.title}</p>
             )}

@@ -77,7 +77,7 @@ export default function Marketplace() {
                 <option value="">{es ? 'Todos los tipos' : 'All types'}</option>
                 <option value="pintura">{es ? 'Cuadro o pieza' : 'Art piece'}</option>
                 <option value="fotografia">{es ? 'Fotografía' : 'Photography'}</option>
-                <option value="poema">{es ? 'Poema' : 'Poem'}</option>
+                <option value="poema">{es ? 'Poema o relato' : 'Poem or story'}</option>
                 <option value="cancion">{es ? 'Canción' : 'Song'}</option>
                 <option value="video">{es ? 'Vídeo' : 'Video'}</option>
               </select>

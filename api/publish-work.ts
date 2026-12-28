@@ -7,6 +7,7 @@ import { requestBaseUrl } from '../server/lib/email.js';
 import { notify } from '../server/lib/notify.js';
 import { findBlockedTerms } from '../server/lib/moderation-text.js';
 import { withSmallCopies } from '../shared/photo-paths.js';
+import { maxText } from '../shared/work-text.js';
 import { LIMITS, allow, tooMany } from '../server/lib/rate-limit.js';
 import { keyOf, listObjects, objectExists, publicUrlOf, r2Config, removeObjects, signedUpload, browserHeaders } from '../server/lib/r2.js';
 import { costOf, mayCheck } from '../server/lib/check-budget.js';
@@ -164,8 +165,8 @@ async function finishCheck(work: WorkInCheck, baseUrl: string, tellAuthor = true
 async function createWork(req: VercelRequest, res: VercelResponse, userId: string) {
   const body = (req.body || {}) as Record<string, unknown>;
   const title = cleanText(body.title, 200);
-  const description = cleanText(body.description, 5000);
   const workType = String(body.workType ?? '');
+  const description = cleanText(body.description, maxText(workType));
   const lyrics = workType === 'cancion' ? cleanText(body.lyrics, 20000) : '';
   const hashtags = cleanHashtags(body.hashtags);
   const fileUrl = body.fileUrl ? ownFileUrl(body.fileUrl, userId) : null;
@@ -236,7 +237,6 @@ async function editWork(req: VercelRequest, res: VercelResponse, userId: string)
   const body = (req.body || {}) as Record<string, unknown>;
   const id = String(body.id ?? '');
   const title = cleanText(body.title, 200);
-  const description = cleanText(body.description, 5000);
   const hashtags = cleanHashtags(body.hashtags);
   if (!id || !title) return res.status(400).json({ error: 'Datos no válidos' });
 
@@ -247,6 +247,7 @@ async function editWork(req: VercelRequest, res: VercelResponse, userId: string)
     .maybeSingle();
   if (readError) throw readError;
   if (!work || work.user_id !== userId || work.status === 'removed_user') return res.status(404).json({ error: 'Obra no encontrada' });
+  const description = cleanText(body.description, maxText(work.work_type));
 
   const currentFlags: string[] = work.policy_flags ?? [];
   const wasHeld = work.status === 'removed_policy' && currentFlags.includes(PENDING_REVIEW_FLAG);

@@ -25,6 +25,11 @@ export function loadPoemFont(id?: string | null) {
   font.load().catch(() => requested.delete(font.id));
 }
 
+// A story is written in paragraphs, a poem in verses: whole paragraphs are read from the left,
+// never centred. Nobody has to say which one it is.
+const LONGEST_VERSE = 100;
+export const isProse = (text?: string | null) => !!text && text.split('\n').some((line) => line.trim().length > LONGEST_VERSE);
+
 // Each typeface looks a different size at the same number, so they all get evened out.
 export function poemFontStyle(id: string | null | undefined, baseRem: number) {
   const font = poemFont(id);

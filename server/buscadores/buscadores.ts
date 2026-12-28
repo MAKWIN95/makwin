@@ -26,7 +26,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const USERNAME = /^[a-z0-9._]{1,40}$/;
 /** The invented accounts used to try the site must never reach a search engine. */
 const TRIAL = /^ejemplo_/;
-const KINDS: Record<string, string> = { pintura: 'Obra', fotografia: 'Fotografía', poema: 'Poema', cancion: 'Canción', video: 'Vídeo' };
+const KINDS: Record<string, string> = { pintura: 'Obra', fotografia: 'Fotografía', poema: 'Texto', cancion: 'Canción', video: 'Vídeo' };
 const SCHEMA: Record<string, string> = { pintura: 'VisualArtwork', fotografia: 'Photograph', poema: 'CreativeWork', cancion: 'MusicRecording', video: 'CreativeWork' };
 
 const esc = (text: string) => text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
