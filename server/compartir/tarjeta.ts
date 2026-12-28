@@ -35,7 +35,7 @@ interface WorkRow {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const USERNAME = /^[a-z0-9._]{1,40}$/;
 const WORK_FIELDS = 'title,description,work_type,file_url,cover_url,profiles!user_id(username,display_name,is_banned)';
-const KINDS: Record<string, string> = { pintura: 'Pintura', fotografia: 'Fotografía', poema: 'Poema', cancion: 'Canción', video: 'Vídeo' };
+const KINDS: Record<string, string> = { pintura: 'Obra', fotografia: 'Fotografía', poema: 'Poema', cancion: 'Canción', video: 'Vídeo' };
 
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 

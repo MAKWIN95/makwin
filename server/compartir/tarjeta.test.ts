@@ -44,7 +44,7 @@ describe('qué enseña', () => {
     const html = await (await ask(`/work/${ID}`))!.text();
     expect(html).toContain('<meta property="og:title" content="«Azul &quot;tarde&quot;», de Marta Ruiz" />');
     expect(html).toContain('<meta property="og:image" content="https://media.makwin.art/u/1.sm.jpg" />');
-    expect(html).toContain('Pintura de Marta Ruiz en MAKWIN');
+    expect(html).toContain('Obra de Marta Ruiz en MAKWIN');
     expect(asked[0]).toContain('status=eq.published');
   });
 

@@ -75,7 +75,7 @@ export default function Marketplace() {
                 className="w-full md:w-48 px-2 py-2 border border-[hsl(var(--border))] rounded bg-[hsl(var(--input))] text-sm focus:outline-none focus:ring-0"
               >
                 <option value="">{es ? 'Todos los tipos' : 'All types'}</option>
-                <option value="pintura">{es ? 'Pintura' : 'Painting'}</option>
+                <option value="pintura">{es ? 'Cuadro o pieza' : 'Art piece'}</option>
                 <option value="fotografia">{es ? 'Fotografía' : 'Photography'}</option>
                 <option value="poema">{es ? 'Poema' : 'Poem'}</option>
                 <option value="cancion">{es ? 'Canción' : 'Song'}</option>

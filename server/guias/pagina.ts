@@ -118,7 +118,7 @@ const guino = (texto: string, { cerrada }: GuiasOpciones) =>
 export const invitacion = ({ cerrada }: GuiasOpciones) => `
 <aside class="invita" id="makwin">
   <h2>Tus obras, juntas y bien puestas</h2>
-  <p>MAKWIN es una red solo para obras: pintura, ilustración, foto, música, poesía y vídeo. Con lo que subes montas tu portfolio y lo mandas en un enlace.</p>
+  <p>MAKWIN es una red solo para obras: pintura, ilustración, escultura, foto, música, poesía y vídeo. Con lo que subes montas tu portfolio y lo mandas en un enlace.</p>
   ${cerrada
     ? `<p class="invita-dia">Abrimos el ${diaApertura('es', true)} a las 20:00.</p><a class="boton" href="/">Crea tu cuenta con antelación</a>`
     : '<a class="boton" href="/registro">Crea tu cuenta</a>'}

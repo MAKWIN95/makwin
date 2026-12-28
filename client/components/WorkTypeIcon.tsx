@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Music, Image as Img, Camera, Video, FileText, Pen, File } from 'lucide-react';
+import { Music, Image as Img, Camera, Video, FileText, Shapes, File } from 'lucide-react';
 
 interface Props {
   workType: string;
@@ -20,7 +20,7 @@ const iconMap: Record<string, any> = {
   poesía: FileText,
   poema: FileText,
   texto: FileText,
-  pintura: Pen,
+  pintura: Shapes,
 };
 
 export default function WorkTypeIcon({ workType, imageSrc, forceThemeColor }: Props) {

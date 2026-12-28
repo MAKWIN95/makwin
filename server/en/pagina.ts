@@ -42,7 +42,7 @@ const scene = (p: GuiaEn, sizes: string, first = false) => escena(ESCENAS[p.es][
 const invitation = ({ cerrada }: GuiasOpciones) => `
 <aside class="invita" id="makwin">
   <h2>Your works, together and well presented</h2>
-  <p>MAKWIN is a network only for works: painting, illustration, photo, music, poetry and video. With what you post you build your portfolio and send it in one link.</p>
+  <p>MAKWIN is a network only for works: painting, illustration, sculpture, photo, music, poetry and video. With what you post you build your portfolio and send it in one link.</p>
   ${cerrada
     ? `<p class="invita-dia">We open on ${diaApertura('en-US', true)}, at 2 pm in New York (7 pm in London).</p><a class="boton" href="/">Create your account early</a>`
     : '<a class="boton" href="/registro">Create your account</a>'}

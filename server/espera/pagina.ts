@@ -192,7 +192,7 @@ ${opciones.portada ? BUSCADORES : '<meta name="robots" content="noindex" />'}
     </div>
     <p class="soon" hidden>Ya casi. Abrimos en nada.</p>
     <p class="slogan">Todo tu arte, en un enlace.</p>
-    <p class="que-es">La red social para artistas: pintura, ilustración, foto, música, poesía y vídeo.</p>
+    <p class="que-es">La red social para artistas: pintura, ilustración, escultura, foto, música, poesía y vídeo.</p>
   </section>
 
 ${opciones.dentro || cuenta ? entrarHtml(!!opciones.dentro) : ''}

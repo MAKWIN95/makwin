@@ -347,7 +347,7 @@ export default function UploadWork() {
 
   const missing = (): { message: string; field: string } | null => {
     if (!title.trim()) return { field: 'title', message: es ? 'Ponle un título a tu obra.' : 'Give your work a title.' };
-    if (!workType) return { field: 'type', message: es ? '¿Es una pintura o una fotografía?' : 'Is it a painting or a photograph?' };
+    if (!workType) return { field: 'type', message: es ? 'Elige si es un cuadro o pieza, o una fotografía.' : 'Choose whether it is an art piece or a photograph.' };
     if (!(kind === 'poem' ? description : splitHashtags(description).text).trim()) {
       if (workType === 'poema' && kind === 'poem') return { field: 'description', message: es ? 'Escribe tu poema.' : 'Write your poem.' };
       return { field: 'description', message: es ? 'Cuenta qué hay detrás de esta obra.' : 'Tell us what is behind this work.' };
@@ -476,7 +476,7 @@ export default function UploadWork() {
   };
 
   const typeChips = kind === 'photos'
-    ? [['pintura', es ? 'Pintura' : 'Painting'], ['fotografia', es ? 'Fotografía' : 'Photography']]
+    ? [['pintura', es ? 'Cuadro o pieza' : 'Art piece'], ['fotografia', es ? 'Fotografía' : 'Photography']]
     : kind === 'audio'
       ? [['cancion', es ? 'Canción' : 'Song'], ['poema', es ? 'Poema recitado' : 'Spoken poem']]
       : [];
@@ -780,6 +780,23 @@ export default function UploadWork() {
                           {label}
                         </button>
                       ))}
+                      {/* The three lines share one place, so changing between them moves nothing below. */}
+                      {kind === 'photos' && (
+                        <div className="grid w-full text-xs leading-relaxed text-[hsl(var(--muted-foreground))]" aria-live="polite">
+                          {(['ask', 'pintura', 'fotografia'] as const).map((which) => {
+                            const shown = which === (workType || 'ask');
+                            return (
+                              <p
+                                key={which}
+                                aria-hidden={!shown}
+                                className={cn('[grid-area:1/1] transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none', !shown && 'opacity-0 translate-y-1')}
+                              >
+                                {WHAT_TO_UPLOAD[es ? 'es' : 'en'].kinds[which]}
+                              </p>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   )}
 

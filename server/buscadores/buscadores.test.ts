@@ -34,7 +34,7 @@ it('una obra: título, artista, foto y sus palabras, sin romper nada', async () 
   const res = (await ask(`/work/${ID}`))!;
   const html = await res.text();
   expect(res.status).toBe(200);
-  expect(html).toContain('<title>Cuesta $&amp; «50», de Marta &lt;Ruiz&gt; · Pintura · MAKWIN</title>');
+  expect(html).toContain('<title>Cuesta $&amp; «50», de Marta &lt;Ruiz&gt; · Obra · MAKWIN</title>');
   expect(html).toContain(`<link rel="canonical" href="https://www.makwin.art/work/${ID}" />`);
   expect(html).toContain('<meta property="og:image" content="https://media.makwin.art/u/1.jpg" />');
   expect(html).not.toContain('og:image:width');

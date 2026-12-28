@@ -209,6 +209,7 @@ export function embedOf(url: string): { src: string; tall: boolean } | null {
 export const DISCIPLINE_INFO: Record<Discipline, { es: string; en: string; headlineEs: string; headlineEn: string; workTypes: string[] }> = {
   musica: { es: 'Música y producción', en: 'Music & production', headlineEs: 'Músico y productor', headlineEn: 'Musician & producer', workTypes: ['cancion'] },
   visual: { es: 'Pintura e ilustración', en: 'Painting & illustration', headlineEs: 'Artista visual', headlineEn: 'Visual artist', workTypes: ['pintura'] },
+  piezas: { es: 'Escultura, artesanía y cocina', en: 'Sculpture, crafts & cooking', headlineEs: 'Artista', headlineEn: 'Artist', workTypes: ['pintura'] },
   fotografia: { es: 'Fotografía', en: 'Photography', headlineEs: 'Fotógrafo', headlineEn: 'Photographer', workTypes: ['fotografia'] },
   escritura: { es: 'Escritura y poesía', en: 'Writing & poetry', headlineEs: 'Escritor y poeta', headlineEn: 'Writer & poet', workTypes: ['poema'] },
   audiovisual: { es: 'Vídeo y cine', en: 'Video & film', headlineEs: 'Realizador audiovisual', headlineEn: 'Filmmaker', workTypes: ['video'] },
@@ -252,6 +253,13 @@ const TEMPLATES: Record<Discipline, Array<[SectionType, string, string]>> = {
     ['entries', 'Premios y becas', 'Awards & grants'],
     ['entries', 'Formación', 'Education'],
     ['files', 'Dossier', 'Portfolio PDF'],
+  ],
+  piezas: [
+    ['works', 'Piezas', 'Pieces'],
+    ['about', 'Sobre mí', 'About me'],
+    ['entries', 'Encargos y exposiciones', 'Commissions & exhibitions'],
+    ['entries', 'Premios', 'Awards'],
+    ['entries', 'Formación', 'Education'],
   ],
   fotografia: [
     ['works', 'Fotografías', 'Photographs'],

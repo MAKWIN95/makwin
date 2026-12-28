@@ -377,7 +377,7 @@ export default function Gallery() {
                   : (currentLang === 'es' ? 'Esta pared espera la primera obra' : 'This wall is waiting for its first work')}
                 text={workType
                   ? (currentLang === 'es' ? 'La primera que llegue se quedará con toda la pared.' : 'The first one to arrive gets the whole wall.')
-                  : (currentLang === 'es' ? 'Un cuadro, una foto, un poema, una canción. Puede ser la tuya.' : 'A painting, a photo, a poem, a song. It could be yours.')}
+                  : (currentLang === 'es' ? 'Un cuadro, una escultura, un postre, una foto, un poema, una canción. Puede ser la tuya.' : 'A painting, a sculpture, a cake, a photo, a poem, a song. It could be yours.')}
               >
                 <div className="flex flex-wrap justify-center gap-x-3">
                   <Link to="/subir-obra" className="glass-button glass-button--primary">{currentLang === 'es' ? 'Colgar mi obra' : 'Hang my work'}</Link>

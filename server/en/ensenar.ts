@@ -402,7 +402,7 @@ If the three answers are no, leave with no regrets.
 
 ## What MAKWIN is like
 
-A network only for works: painting, illustration, photography, music, poetry and video. No selfies and no everyday photos. Each profile is a wall with your work, and with those same works you build a portfolio that you send as a link or download as a PDF.
+A network only for works: painting, illustration, sculpture, photography, music, poetry and video. No selfies and no everyday photos. Each profile is a wall with your work, and with those same works you build a portfolio that you send as a link or download as a PDF.
 
 What it doesn't have yet is what the big ones have: a huge crowd. In return, every new work is seen.
 `,

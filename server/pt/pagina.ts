@@ -24,7 +24,7 @@ const TODOS = 'Dez artistas trabalhando lado a lado: pintam, desenham, tocam vio
 const convite = ({ cerrada }: GuiasOpciones) => `
 <aside class="invita" id="makwin">
   <h2>Suas obras, juntas e bem apresentadas</h2>
-  <p>MAKWIN é uma rede só para obras: pintura, ilustração, foto, música, poesia e vídeo. Com o que você publica, monta seu portfólio e manda em um link.</p>
+  <p>MAKWIN é uma rede só para obras: pintura, ilustração, escultura, foto, música, poesia e vídeo. Com o que você publica, monta seu portfólio e manda em um link.</p>
   <p>Por dentro, o site ainda está só em espanhol e inglês. Suas obras e seus textos podem estar em português.</p>
   ${cerrada
     ? `<p class="invita-dia">Abrimos na ${diaApertura('pt-BR', true)}, às 16h de Brasília (19h em Lisboa).</p><a class="boton" href="/">Crie sua conta antes</a>`

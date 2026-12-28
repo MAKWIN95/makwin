@@ -385,6 +385,12 @@ MAKWIN es para obras, no para el día a día (no es Instagram). La regla vive en
 - el punto 5 de las Condiciones, «Solo obras»
 - el motivo de denuncia «No es una obra» (`no_obra`, viaja en los detalles como los demás motivos nuevos)
 
+### «Cuadro o pieza» y «Fotografía» (v1.1.96)
+- `pintura` se llama **«Cuadro o pieza»** (en inglés «Art piece») en todo lo que se ve: es cualquier cosa creada y enseñada en imagen (cuadro, dibujo, escultura, cerámica, miniatura, joya, ropa, tatuaje, cocina o repostería creativa…). En la base de datos sigue siendo `pintura`: no hubo migración y no hay que cambiarlo.
+- `fotografia` es solo para cuando la obra es la propia foto. Al subir, una línea bajo los dos botones lo explica (`kinds` en `what-to-upload.ts`).
+- En las tarjetas para compartir y en los buscadores se dice «Obra de…», porque puede ser un pastel.
+- El portfolio tiene además el oficio `piezas` («Escultura, artesanía y cocina»), que coge las mismas obras `pintura`.
+
 ### Actualizar con gente dentro
 Cada versión sale entera de golpe (Vercel) y quien tiene la web abierta sigue con la suya: nada de lo que está haciendo se corta. Para que nadie se quede atrás ni pierda nada:
 - Cada build deja `/version.json` con su nombre (commit). La página abierta lo mira al volver a ella y cada 10 minutos (`client/lib/app-update.ts`).

@@ -65,7 +65,7 @@ Si las tres respuestas son no, déjala sin remordimientos.
 
 ## Cómo es MAKWIN
 
-Una red solo para obras: pintura, ilustración, fotografía, música, poesía y vídeo. Sin selfis y sin fotos del día a día. Cada perfil es una pared con tu trabajo, y con esas mismas obras montas un portfolio que mandas con un enlace o descargas en PDF.
+Una red solo para obras: pintura, ilustración, escultura, fotografía, música, poesía y vídeo. Sin selfis y sin fotos del día a día. Cada perfil es una pared con tu trabajo, y con esas mismas obras montas un portfolio que mandas con un enlace o descargas en PDF.
 
 Lo que todavía no tiene es lo que tienen las grandes: muchísima gente. A cambio, cada obra nueva se ve.
 `,

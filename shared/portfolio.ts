@@ -4,7 +4,7 @@
 export const VISIBILITIES = ['private', 'link', 'public'] as const;
 export type PortfolioVisibility = (typeof VISIBILITIES)[number];
 
-export const DISCIPLINES = ['musica', 'visual', 'fotografia', 'escritura', 'audiovisual', 'otro'] as const;
+export const DISCIPLINES = ['musica', 'visual', 'piezas', 'fotografia', 'escritura', 'audiovisual', 'otro'] as const;
 export type Discipline = (typeof DISCIPLINES)[number];
 
 export const STYLES = ['clasico', 'galeria', 'moderno', 'sala', 'cartel'] as const;

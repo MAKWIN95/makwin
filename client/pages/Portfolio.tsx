@@ -964,6 +964,7 @@ function disciplineHint(discipline: Discipline, es: boolean): string {
   const hints: Record<Discipline, [string, string]> = {
     musica: ['Temas, créditos, directos, prensa', 'Tracks, credits, live shows, press'],
     visual: ['Statement, obras, exposiciones, premios', 'Statement, works, exhibitions, awards'],
+    piezas: ['Piezas, encargos, premios, formación', 'Pieces, commissions, awards, education'],
     fotografia: ['Proyectos, clientes, exposiciones', 'Projects, clients, exhibitions'],
     escritura: ['Textos, publicaciones, lecturas', 'Writing, publications, readings'],
     audiovisual: ['Reel, trabajos, créditos, festivales', 'Reel, work, credits, festivals'],

@@ -26,7 +26,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const USERNAME = /^[a-z0-9._]{1,40}$/;
 /** The invented accounts used to try the site must never reach a search engine. */
 const TRIAL = /^ejemplo_/;
-const KINDS: Record<string, string> = { pintura: 'Pintura', fotografia: 'Fotografía', poema: 'Poema', cancion: 'Canción', video: 'Vídeo' };
+const KINDS: Record<string, string> = { pintura: 'Obra', fotografia: 'Fotografía', poema: 'Poema', cancion: 'Canción', video: 'Vídeo' };
 const SCHEMA: Record<string, string> = { pintura: 'VisualArtwork', fotografia: 'Photograph', poema: 'CreativeWork', cancion: 'MusicRecording', video: 'CreativeWork' };
 
 const esc = (text: string) => text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -114,11 +114,11 @@ async function homePage(source: Source): Promise<Page> {
   const works = (await ask<Work>(source, `works?status=eq.published&select=${WORK_BY}&order=created_at.desc&limit=80`)).filter((w) => visible(w.profiles));
   return {
     title: 'MAKWIN · La red social para artistas',
-    description: 'MAKWIN es la red social para artistas: comparte tu pintura, fotografía, poesía, música y vídeo, monta tu portfolio y descubre a otros artistas.',
+    description: 'MAKWIN es la red social para artistas: comparte tu pintura, escultura, fotografía, poesía, música y vídeo, monta tu portfolio y descubre a otros artistas.',
     path: '/',
     image: null,
     data: [],
-    body: `<h1>MAKWIN, la red social para artistas</h1><p>Pintura, ilustración, fotografía, música, poesía y vídeo. Sube tus obras, monta tu portfolio y descubre a otros artistas. Todo tu arte, en un enlace.</p><p><a href="/registro">Crea tu cuenta</a></p><h2>Últimas obras</h2><ul>${works.map((w) => workItem(w, w.profiles!)).join('')}</ul><p><a href="/convocatorias">Convocatorias de arte abiertas</a></p><h2>Guías para artistas</h2>${GRUPOS.map((g) => `<ul>${GUIAS.filter((x) => x.grupo === g.id).map((x) => `<li><a href="${GUIAS_PATH}/${x.slug}">${esc(x.titulo)}</a></li>`).join('')}</ul>`).join('')}`,
+    body: `<h1>MAKWIN, la red social para artistas</h1><p>Pintura, ilustración, escultura, artesanía, fotografía, música, poesía y vídeo. Sube tus obras, monta tu portfolio y descubre a otros artistas. Todo tu arte, en un enlace.</p><p><a href="/registro">Crea tu cuenta</a></p><h2>Últimas obras</h2><ul>${works.map((w) => workItem(w, w.profiles!)).join('')}</ul><p><a href="/convocatorias">Convocatorias de arte abiertas</a></p><h2>Guías para artistas</h2>${GRUPOS.map((g) => `<ul>${GUIAS.filter((x) => x.grupo === g.id).map((x) => `<li><a href="${GUIAS_PATH}/${x.slug}">${esc(x.titulo)}</a></li>`).join('')}</ul>`).join('')}`,
   };
 }
 
