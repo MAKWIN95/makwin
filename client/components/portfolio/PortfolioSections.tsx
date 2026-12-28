@@ -1,11 +1,9 @@
-import { useLayoutEffect, useRef, useState, type ChangeEvent, type CSSProperties, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import {
   ArrowUpRight, ChevronDown, ChevronUp, Clock, EyeOff, FileText, ImagePlus, Loader2, Mail, MapPin, Pause, Play, Plus, Upload, X,
 } from 'lucide-react';
 import { smallImage } from '@/lib/small-photo';
-import { loadPoemFont, poemFontStyle } from '@/lib/poem-fonts';
 import { cn } from '@/lib/utils';
 import {
   LIMITS,
@@ -16,7 +14,6 @@ import {
   nameFromFile,
   serviceOf,
   uploadPortfolioFile,
-  workPicture,
   type Entry,
   type LinkItem,
   type PortfolioFile,
@@ -26,65 +23,10 @@ import {
   type Section,
   type WorkPick,
 } from '@/lib/portfolio';
+import { Field } from './Field';
+import { EditWall, WallView } from './Wall';
 
 const newId = () => Math.random().toString(36).slice(2, 10);
-
-// ---- Typing right on the page ---------------------------------------------------------
-
-interface FieldProps {
-  value: string;
-  onChange: (value: string) => void;
-  placeholder: string;
-  label: string;
-  className?: string;
-  multiline?: boolean;
-  maxLength: number;
-  type?: 'text' | 'email' | 'url';
-  autoFocus?: boolean;
-}
-
-/** A piece of the portfolio that turns into its own text box while editing, in the same letters. */
-export function Field({ value, onChange, placeholder, label, className, multiline = false, maxLength, type = 'text', autoFocus }: FieldProps) {
-  const box = useRef<HTMLTextAreaElement>(null);
-  // It grows with what is written: no scroll bars inside the page.
-  useLayoutEffect(() => {
-    const area = box.current;
-    if (!area) return;
-    area.style.height = '0px';
-    area.style.height = `${area.scrollHeight}px`;
-  }, [value, multiline]);
-
-  if (multiline) {
-    return (
-      <textarea
-        ref={box}
-        rows={1}
-        value={value}
-        maxLength={maxLength}
-        aria-label={label}
-        placeholder={placeholder}
-        autoFocus={autoFocus}
-        onChange={(event) => onChange(event.target.value)}
-        className={cn('pf-field pf-field--area', className)}
-      />
-    );
-  }
-  return (
-    <input
-      type={type}
-      value={value}
-      maxLength={maxLength}
-      aria-label={label}
-      placeholder={placeholder}
-      autoFocus={autoFocus}
-      inputMode={type === 'email' ? 'email' : type === 'url' ? 'url' : undefined}
-      autoCapitalize={type === 'text' ? 'sentences' : 'none'}
-      autoCorrect={type === 'text' ? 'on' : 'off'}
-      onChange={(event) => onChange(event.target.value)}
-      className={cn('pf-field', className)}
-    />
-  );
-}
 
 /** On or off, with the knob sliding across. */
 export function Switch({ on, onChange, label }: { on: boolean; onChange: (on: boolean) => void; label: string }) {
@@ -130,6 +72,23 @@ function useLeaving() {
   return { isLeaving: (id: string) => leaving.has(id), leave };
 }
 
+// While a row is being written its links and buttons show; the rest of the list just reads.
+function useOpenRow() {
+  const [open, setOpen] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (event: PointerEvent) => { if (!(event.target as Element).closest(`[data-row="${open}"]`)) setOpen(null); };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [open]);
+  return (id: string) => ({ 'data-row': id, 'data-open': open === id || undefined, onFocus: () => setOpen(id) });
+}
+
+/** What only shows while its row is open: it unfolds, and folded it cannot be reached. */
+function Fold({ children }: { children: ReactNode }) {
+  return <div className="pf-fold"><div>{children}</div></div>;
+}
+
 // ---- The top: who they are ----------------------------------------------------------------
 
 interface HeroProps {
@@ -148,49 +107,33 @@ export function PortfolioHero({ es, editing, name, avatar, info, picture, pictur
   const showPicture = !!picture && (editing || pictureStatus === 'ok');
   return (
     <header className="pf-hero" data-has-art={showPicture || undefined}>
-      {(showPicture || editing) && (
-        <figure className="pf-hero-art" data-empty={!showPicture || undefined}>
-          {showPicture ? (
-            <img key={picture} {...smallImage(picture)} alt="" className="pf-hero-img"
-              // A new cover fades in once it has arrived, instead of popping in half-drawn.
-              ref={(element) => { if (element?.complete) element.dataset.ready = ''; }}
-              onLoad={(event) => { event.currentTarget.dataset.ready = ''; }} />
-          ) : (
-            <span className="pf-hero-placeholder">{es ? 'Sin portada' : 'No cover'}</span>
-          )}
-          {editing && pictureStatus !== 'ok' && showPicture && <MediaBadge es={es} status={pictureStatus} />}
-          {editing && (
-            <button type="button" onClick={onChoosePicture} className="pf-hero-change glass-bar ios-press">
-              <ImagePlus className="h-4 w-4" />
-              {es ? 'Cambiar portada' : 'Change cover'}
-            </button>
-          )}
-        </figure>
-      )}
       <div className="pf-hero-text">
-        <div className="pf-hero-who">
-          {avatar && <img src={avatar} alt="" referrerPolicy="no-referrer" className="pf-avatar" />}
-          <p className="pf-kicker">Portfolio</p>
-        </div>
-        <h1 className="pf-name">{name}</h1>
+        {avatar && <img src={avatar} alt="" referrerPolicy="no-referrer" className="pf-avatar" />}
         {editing ? (
-          <div className="pf-hero-fields">
-            <Field value={info.headline} onChange={(headline) => onInfo({ headline })} maxLength={LIMITS.short} className="pf-headline"
-              label={es ? 'Qué eres' : 'What you do'} placeholder={es ? 'Qué eres: «Productora musical», «Pintor»…' : 'What you do: “Music producer”, “Painter”…'} />
-            <div className="pf-field-icon">
-              <MapPin aria-hidden="true" className="h-4 w-4" />
-              <Field value={info.location} onChange={(location) => onInfo({ location })} maxLength={LIMITS.short}
-                label={es ? 'Dónde' : 'Where'} placeholder={es ? 'Ciudad (opcional)' : 'City (optional)'} />
+          <>
+            <h1 className="pf-name">
+              <Field multiline oneLine value={info.name ?? name} onChange={(next) => onInfo({ name: next === name ? undefined : next })} maxLength={LIMITS.title}
+                label={es ? 'Tu nombre' : 'Your name'} placeholder={name} />
+            </h1>
+            <Field multiline oneLine value={info.headline} onChange={(headline) => onInfo({ headline })} maxLength={LIMITS.short} className="pf-headline"
+              label={es ? 'Qué haces' : 'What you do'} placeholder={es ? 'Qué haces: pintora, músico, poeta…' : 'What you do: painter, musician, poet…'} />
+            <div className="pf-hero-fields">
+              <label className="pf-chip-field">
+                <MapPin aria-hidden="true" className="h-4 w-4" />
+                <Field value={info.location} onChange={(location) => onInfo({ location })} maxLength={LIMITS.short}
+                  label={es ? 'Dónde' : 'Where'} placeholder={es ? 'Tu ciudad' : 'Your city'} />
+              </label>
+              <label className="pf-chip-field">
+                <Mail aria-hidden="true" className="h-4 w-4" />
+                <Field value={info.email} onChange={(email) => onInfo({ email })} maxLength={LIMITS.short} type="email"
+                  label={es ? 'Correo de contacto' : 'Contact email'} placeholder={es ? 'Correo para que te escriban' : 'Email to reach you'} />
+              </label>
+              <Switch on={info.available} onChange={(available) => onInfo({ available })} label={es ? 'Disponible para encargos' : 'Open to commissions'} />
             </div>
-            <div className="pf-field-icon">
-              <Mail aria-hidden="true" className="h-4 w-4" />
-              <Field value={info.email} onChange={(email) => onInfo({ email })} maxLength={LIMITS.short} type="email"
-                label={es ? 'Correo de contacto' : 'Contact email'} placeholder={es ? 'Correo para que te escriban (opcional)' : 'Email to reach you (optional)'} />
-            </div>
-            <Switch on={info.available} onChange={(available) => onInfo({ available })} label={es ? 'Disponible para encargos' : 'Open to commissions'} />
-          </div>
+          </>
         ) : (
           <>
+            <h1 className="pf-name">{info.name || name}</h1>
             {info.headline && <p className="pf-headline">{info.headline}</p>}
             {(info.location || info.available) && (
               <p className="pf-meta">
@@ -208,6 +151,21 @@ export function PortfolioHero({ es, editing, name, avatar, info, picture, pictur
           </>
         )}
       </div>
+      {showPicture && (
+        <figure className="pf-hero-art">
+          <img key={picture} {...smallImage(picture)} alt="" className="pf-hero-img" draggable={false}
+            // A new cover fades in once it has arrived, instead of popping in half-drawn.
+            ref={(element) => { if (element?.complete) element.dataset.ready = ''; }}
+            onLoad={(event) => { event.currentTarget.dataset.ready = ''; }} />
+          {editing && pictureStatus !== 'ok' && <MediaBadge es={es} status={pictureStatus} />}
+          {editing && (
+            <button type="button" onClick={onChoosePicture} className="pf-hero-change ios-press">
+              <ImagePlus className="h-4 w-4" />
+              {es ? 'Cambiar portada' : 'Change cover'}
+            </button>
+          )}
+        </figure>
+      )}
     </header>
   );
 }
@@ -232,6 +190,9 @@ export interface SectionProps {
   update: (change: (section: Section) => Section) => void;
   works: Map<string, PortfolioWork>;
   onPickWorks: () => void;
+  selected: string | null;
+  onSelect: (id: string | null) => void;
+  onItem: (id: string, change: Partial<WorkPick>, gesture?: string) => void;
   mediaStatus: (url: string) => 'ok' | 'checking' | 'held';
   userId: string | null;
 }
@@ -284,68 +245,32 @@ function TextBody({ es, editing, section, update }: SectionProps) {
   );
 }
 
-function WorkTile({ work, note, es }: { work: PortfolioWork; note: string; es: boolean }) {
-  const picture = workPicture(work);
-  const isPoem = work.work_type === 'poema';
-  useLayoutEffect(() => { if (isPoem && work.poem_font) loadPoemFont(work.poem_font); }, [isPoem, work.poem_font]);
-  return (
-    <>
-      <span className="pf-work-art">
-        {picture ? (
-          <img {...smallImage(picture)} alt={work.title} loading="lazy" decoding="async" />
-        ) : isPoem ? (
-          <span className="pf-work-poem" style={work.poem_font ? poemFontStyle(work.poem_font, 0.8) : undefined}>{work.description}</span>
-        ) : (
-          <span className="pf-work-blank">{work.work_type === 'cancion' ? (es ? 'Canción' : 'Song') : work.work_type === 'video' ? 'Vídeo' : work.title}</span>
-        )}
-      </span>
-      <span className="pf-work-caption">
-        <span className="pf-work-title">{work.title}</span>
-        {note && <span className="pf-work-note">{note}</span>}
-      </span>
-    </>
-  );
-}
-
-function WorksBody({ es, editing, section, update, works, onPickWorks }: SectionProps) {
-  const { isLeaving, leave } = useLeaving();
+function WorksBody({ es, editing, section, update, works, onPickWorks, selected, onSelect, onItem }: SectionProps) {
+  // The same list while nothing in it changes, so the wall only moves when it has to.
+  const kept = useRef<{ items: WorkPick[]; works: Map<string, PortfolioWork>; hung: Array<{ item: WorkPick; work: PortfolioWork }> } | null>(null);
   if (section.type !== 'works') return null;
-  const shown = section.items.filter((item) => works.has(item.id));
-  const setItems = (change: (items: WorkPick[]) => WorkPick[]) =>
-    update((current) => (current.type === 'works' ? { ...current, items: change(current.items) } : current));
-
+  if (kept.current?.items !== section.items || kept.current.works !== works) {
+    kept.current = { items: section.items, works, hung: section.items.flatMap((item) => { const work = works.get(item.id); return work ? [{ item, work }] : []; }) };
+  }
+  const { hung } = kept.current;
+  if (!editing) return <WallView es={es} hung={hung} />;
+  if (!hung.length) {
+    return (
+      <button type="button" onClick={onPickWorks} className="pf-wall-empty ios-press">
+        <Plus className="h-5 w-5" />
+        {es ? 'Cuelga aquí tus obras' : 'Hang your works here'}
+      </button>
+    );
+  }
   return (
-    <div className="pf-works">
-      {shown.map((item) => {
-        const work = works.get(item.id)!;
-        // One shape in both modes, so the pictures stay put (no reload, no jump) when switching.
-        return (
-          <div key={item.id} className={cn('pf-work pf-item', !editing && 'pf-work--link')} data-leaving={isLeaving(item.id) || undefined}>
-            <div className="relative flex flex-col gap-[10px]">
-              <WorkTile work={work} note={editing ? '' : item.note} es={es} />
-              {editing ? (
-                <RemoveButton className="pf-remove--corner" label={es ? `Quitar «${work.title}»` : `Remove “${work.title}”`}
-                  onClick={() => leave(item.id, () => setItems((items) => items.filter((it) => it.id !== item.id)))} />
-              ) : (
-                <Link to={`/work/${work.id}`} className="pf-work-cover" aria-label={work.title} />
-              )}
-            </div>
-            {editing && (
-              <Field value={item.note} maxLength={LIMITS.line} className="pf-work-note-field"
-                label={es ? `Detalles de «${work.title}»` : `Details of “${work.title}”`}
-                placeholder={es ? 'Año · técnica · medidas' : 'Year · medium · size'}
-                onChange={(note) => setItems((items) => items.map((it) => (it.id === item.id ? { ...it, note } : it)))} />
-            )}
-          </div>
-        );
-      })}
-      {editing && (
-        <button type="button" onClick={onPickWorks} className="pf-work-add ios-press">
-          <Plus className="h-5 w-5" />
-          {shown.length ? (es ? 'Elegir obras' : 'Choose works') : (es ? 'Elige obras de tu perfil' : 'Choose works from your profile')}
-        </button>
-      )}
-    </div>
+    <EditWall es={es} hung={hung} selected={selected} onSelect={onSelect} onItem={onItem}
+      onOrder={(ids) => update((current) => {
+        if (current.type !== 'works') return current;
+        // Works that are not showing now (taken down, still in review) keep their place at the end.
+        const byId = new Map(current.items.map((item) => [item.id, item]));
+        const ordered = ids.flatMap((id) => { const item = byId.get(id); byId.delete(id); return item ? [item] : []; });
+        return { ...current, items: [...ordered, ...byId.values()] };
+      })} />
   );
 }
 
@@ -360,6 +285,7 @@ function move<T>(items: T[], from: number, to: number): T[] {
 function EntriesBody({ es, editing, section, update }: SectionProps) {
   const { isLeaving, leave } = useLeaving();
   const [fresh, setFresh] = useState<string | null>(null);
+  const row = useOpenRow();
   if (section.type !== 'entries') return null;
   const setItems = (change: (items: Entry[]) => Entry[]) =>
     update((current) => (current.type === 'entries' ? { ...current, items: change(current.items) } : current));
@@ -398,23 +324,25 @@ function EntriesBody({ es, editing, section, update }: SectionProps) {
         {es ? 'Añadir' : 'Add'}
       </AddButton>
       {section.items.map((entry, index) => (
-        <div key={entry.id} className="pf-entry-edit pf-item" data-leaving={isLeaving(entry.id) || undefined}>
+        <div key={entry.id} className="pf-entry-edit pf-item" data-leaving={isLeaving(entry.id) || undefined} {...row(entry.id)}>
           <Field value={entry.year} onChange={(year) => edit(entry.id, { year })} maxLength={20} className="pf-year"
             label={es ? 'Año' : 'Year'} placeholder={es ? 'Año' : 'Year'} />
           <div className="pf-entry-fields">
-            <Field value={entry.title} onChange={(title) => edit(entry.id, { title })} maxLength={LIMITS.line} className="pf-entry-title"
+            <Field multiline oneLine value={entry.title} onChange={(title) => edit(entry.id, { title })} maxLength={LIMITS.line} className="pf-entry-title"
               autoFocus={fresh === entry.id} label={es ? 'Título' : 'Title'} placeholder={es ? 'Título: la exposición, el tema, el premio…' : 'Title: the show, the track, the award…'} />
-            <Field value={entry.detail} onChange={(detail) => edit(entry.id, { detail })} maxLength={LIMITS.line} className="pf-entry-detail"
+            <Field multiline oneLine value={entry.detail} onChange={(detail) => edit(entry.id, { detail })} maxLength={LIMITS.line} className="pf-entry-detail"
               label={es ? 'Detalle' : 'Detail'} placeholder={es ? 'Dónde, con quién o tu papel' : 'Where, with whom or your role'} />
+            <Fold>
             <Field value={entry.link} onChange={(link) => edit(entry.id, { link })} maxLength={LIMITS.url} type="url" className="pf-entry-url"
               label={es ? 'Enlace' : 'Link'} placeholder={es ? 'Enlace (opcional)' : 'Link (optional)'} />
-          </div>
           <div className="pf-row-tools">
             <button type="button" className="pf-tool ios-press tap-area" disabled={index === 0} aria-label={es ? 'Subir' : 'Move up'}
               onClick={() => setItems((items) => move(items, index, index - 1))}><ChevronUp className="h-4 w-4" /></button>
             <button type="button" className="pf-tool ios-press tap-area" disabled={index === section.items.length - 1} aria-label={es ? 'Bajar' : 'Move down'}
               onClick={() => setItems((items) => move(items, index, index + 1))}><ChevronDown className="h-4 w-4" /></button>
             <RemoveButton label={es ? 'Quitar' : 'Remove'} onClick={() => leave(entry.id, () => setItems((items) => items.filter((it) => it.id !== entry.id)))} />
+          </div>
+            </Fold>
           </div>
         </div>
       ))}
@@ -520,6 +448,7 @@ function FilesBody({ es, editing, section, update, mediaStatus, userId }: Sectio
   const [pending, setPending] = useState<Pending[]>([]);
   const picker = useRef<HTMLInputElement>(null);
   const order = useRef(new Map<string, number>());
+  const row = useOpenRow();
   if (section.type !== 'files') return null;
   const setItems = (change: (items: PortfolioFile[]) => PortfolioFile[]) =>
     update((current) => (current.type === 'files' ? { ...current, items: change(current.items) } : current));
@@ -572,7 +501,7 @@ function FilesBody({ es, editing, section, update, mediaStatus, userId }: Sectio
       {section.items.map((file) => {
         const status = file.kind === 'image' || file.kind === 'video' ? mediaStatus(file.url) : 'ok';
         return (
-          <div key={file.id} className="pf-file-edit pf-item" data-leaving={isLeaving(file.id) || undefined}>
+          <div key={file.id} className="pf-file-edit pf-item" data-leaving={isLeaving(file.id) || undefined} {...row(file.id)}>
             <div className="pf-file-edit-head">
               <Field value={file.name} onChange={(name) => setItems((items) => items.map((it) => (it.id === file.id ? { ...it, name } : it)))}
                 maxLength={LIMITS.short} className="pf-file-name" label={es ? 'Nombre' : 'Name'} placeholder={es ? 'Nombre' : 'Name'} />
@@ -605,6 +534,7 @@ function FilesBody({ es, editing, section, update, mediaStatus, userId }: Sectio
 function LinksBody({ es, editing, section, update }: SectionProps) {
   const { isLeaving, leave } = useLeaving();
   const [fresh, setFresh] = useState<string | null>(null);
+  const row = useOpenRow();
   if (section.type !== 'links') return null;
   const setItems = (change: (items: LinkItem[]) => LinkItem[]) =>
     update((current) => (current.type === 'links' ? { ...current, items: change(current.items) } : current));
@@ -641,7 +571,7 @@ function LinksBody({ es, editing, section, update }: SectionProps) {
   return (
     <div className="pf-edit-list">
       {section.items.map((link) => (
-        <div key={link.id} className="pf-link-edit pf-item" data-leaving={isLeaving(link.id) || undefined}>
+        <div key={link.id} className="pf-link-edit pf-item" data-leaving={isLeaving(link.id) || undefined} {...row(link.id)}>
           <div className="pf-entry-fields">
             <Field value={link.url} type="url" maxLength={LIMITS.url} autoFocus={fresh === link.id} className="pf-link-url"
               onChange={(url) => setItems((items) => items.map((it) => (it.id === link.id ? { ...it, url } : it)))}
@@ -667,6 +597,7 @@ function LinksBody({ es, editing, section, update }: SectionProps) {
 function QuotesBody({ es, editing, section, update }: SectionProps) {
   const { isLeaving, leave } = useLeaving();
   const [fresh, setFresh] = useState<string | null>(null);
+  const row = useOpenRow();
   if (section.type !== 'quotes') return null;
   const setItems = (change: (items: Quote[]) => Quote[]) =>
     update((current) => (current.type === 'quotes' ? { ...current, items: change(current.items) } : current));
@@ -687,7 +618,7 @@ function QuotesBody({ es, editing, section, update }: SectionProps) {
   return (
     <div className="pf-edit-list">
       {section.items.map((quote) => (
-        <div key={quote.id} className="pf-quote-edit pf-item" data-leaving={isLeaving(quote.id) || undefined}>
+        <div key={quote.id} className="pf-quote-edit pf-item" data-leaving={isLeaving(quote.id) || undefined} {...row(quote.id)}>
           <div className="pf-entry-fields">
             <Field multiline value={quote.text} maxLength={LIMITS.quote} autoFocus={fresh === quote.id} className="pf-quote-text"
               onChange={(text) => setItems((items) => items.map((it) => (it.id === quote.id ? { ...it, text } : it)))}

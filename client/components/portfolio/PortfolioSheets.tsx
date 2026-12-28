@@ -1,8 +1,8 @@
 import { useRef, useState, type ChangeEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
-  AlignLeft, BookOpen, Check, Copy, Download, Eye, FileUp, Globe, Images, Link2, ListOrdered, Loader2, Lock,
-  Quote as QuoteIcon, RefreshCw, Share2, Trash2, Upload,
+  Check, Copy, Download, Eye, Globe, Link2, Loader2, Lock, RefreshCw, Share2, Trash2, Upload,
 } from 'lucide-react';
 import Segmented from '@/components/Segmented';
 import Reveal from '@/components/Reveal';
@@ -10,104 +10,15 @@ import { smallImage } from '@/lib/small-photo';
 import { cn } from '@/lib/utils';
 import PortfolioSheet from './PortfolioSheet';
 import {
-  ACCENTS,
-  ACCENT_LABELS,
-  SECTION_INFO,
-  STYLES,
-  TONES,
-  TONE_LABELS,
+  LIMITS,
   fileProblem,
   uploadPortfolioFile,
   workPicture,
-  type PortfolioDesign,
   type PortfolioVisibility,
   type PortfolioWork,
-  type SectionType,
 } from '@/lib/portfolio';
 
 const close = (es: boolean) => (es ? 'Cerrar' : 'Close');
-
-// ---- How it looks --------------------------------------------------------------------
-
-const STYLE_TEXT: Record<(typeof STYLES)[number], { es: string; en: string; aboutEs: string; aboutEn: string }> = {
-  clasico: { es: 'Clásico', en: 'Classic', aboutEs: 'Serif y calma, como un catálogo', aboutEn: 'Serif and calm, like a catalogue' },
-  galeria: { es: 'Galería', en: 'Gallery', aboutEs: 'Las obras grandes, casi sin texto', aboutEn: 'Big works, barely any text' },
-  moderno: { es: 'Moderno', en: 'Modern', aboutEs: 'Directo y rotundo, como un cartel', aboutEn: 'Direct and bold, like a poster' },
-};
-
-export function DesignSheet({ es, design, onChange, onClose }: { es: boolean; design: PortfolioDesign; onChange: (design: PortfolioDesign) => void; onClose: () => void }) {
-  return (
-    <PortfolioSheet title={es ? 'Diseño' : 'Design'} lead={es ? 'Cambia al momento. Todo combina con todo.' : 'Changes at once. Everything goes with everything.'} closeLabel={close(es)} onClose={onClose}>
-      <div className="flex flex-col gap-6">
-        <div role="radiogroup" aria-label={es ? 'Estilo' : 'Style'} className="grid grid-cols-3 gap-2">
-          {STYLES.map((style) => (
-            <button
-              key={style}
-              type="button"
-              role="radio"
-              aria-checked={design.style === style}
-              onClick={() => onChange({ ...design, style })}
-              className="pf-style-card ios-press"
-              data-style={style}
-            >
-              <span className="pf-style-sample" aria-hidden="true">
-                <span className="pf-style-sample-art" />
-                <span className="pf-style-sample-title">Aa</span>
-                <span className="pf-style-sample-line" />
-              </span>
-              <span className="pf-style-name">{es ? STYLE_TEXT[style].es : STYLE_TEXT[style].en}</span>
-              <span className="pf-style-about">{es ? STYLE_TEXT[style].aboutEs : STYLE_TEXT[style].aboutEn}</span>
-            </button>
-          ))}
-        </div>
-
-        <div>
-          <p className="pf-sheet-label">{es ? 'Fondo' : 'Background'}</p>
-          <div role="radiogroup" aria-label={es ? 'Fondo' : 'Background'} className="pf-tones">
-            {TONES.map((tone) => (
-              <button
-                key={tone}
-                type="button"
-                role="radio"
-                aria-checked={design.tone === tone}
-                onClick={() => onChange({ ...design, tone })}
-                className="pf-tone ios-press"
-              >
-                <span className="pf-tone-sample" data-tone={tone} data-accent={design.accent} aria-hidden="true">
-                  <span className="pf-tone-aa">Aa</span>
-                  <span className="pf-tone-dot" />
-                </span>
-                <span className="pf-tone-name">{es ? TONE_LABELS[tone].es : TONE_LABELS[tone].en}</span>
-              </button>
-            ))}
-          </div>
-          <p className="pf-sheet-hint">{es ? 'El PDF sale con el mismo fondo.' : 'The PDF comes out with the same background.'}</p>
-        </div>
-
-        <div>
-          <p className="pf-sheet-label">{es ? 'Color' : 'Colour'}</p>
-          <div role="radiogroup" aria-label={es ? 'Color' : 'Colour'} className="flex flex-wrap gap-3">
-            {ACCENTS.map((accent) => (
-              <button
-                key={accent}
-                type="button"
-                role="radio"
-                aria-checked={design.accent === accent}
-                aria-label={es ? ACCENT_LABELS[accent].es : ACCENT_LABELS[accent].en}
-                title={es ? ACCENT_LABELS[accent].es : ACCENT_LABELS[accent].en}
-                onClick={() => onChange({ ...design, accent })}
-                className="pf-swatch ios-press tap-area"
-                data-accent={accent}
-              >
-                <Check className="pf-swatch-check h-4 w-4" strokeWidth={3} />
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-    </PortfolioSheet>
-  );
-}
 
 // ---- Who can see it, and how to send it ----------------------------------------------------
 
@@ -155,7 +66,7 @@ export function ShareSheet({ es, visibility, link, onVisibility, onRenewKey, onP
   };
 
   return (
-    <PortfolioSheet title={es ? 'Compartir' : 'Share'} closeLabel={close(es)} onClose={onClose}>
+    <PortfolioSheet title={es ? 'Enviar' : 'Send'} closeLabel={close(es)} onClose={onClose}>
       {(closeSheet) => (
         <div className="flex flex-col gap-5">
           <div>
@@ -266,37 +177,6 @@ export function ShareSheet({ es, visibility, link, onVisibility, onRenewKey, onP
   );
 }
 
-// ---- Adding a part ------------------------------------------------------------------------
-
-const SECTION_ICONS: Record<SectionType, typeof AlignLeft> = {
-  about: BookOpen, works: Images, entries: ListOrdered, files: FileUp, links: Link2, quotes: QuoteIcon, text: AlignLeft,
-};
-const ADDABLE: SectionType[] = ['works', 'entries', 'files', 'links', 'quotes', 'text', 'about'];
-
-export function AddSectionSheet({ es, onAdd, onClose }: { es: boolean; onAdd: (type: SectionType) => void; onClose: () => void }) {
-  return (
-    <PortfolioSheet title={es ? 'Añadir una parte' : 'Add a part'} closeLabel={close(es)} onClose={onClose}>
-      {(closeSheet) => (
-        <div className="flex flex-col gap-1.5">
-          {ADDABLE.map((type) => {
-            const Icon = SECTION_ICONS[type];
-            const info = SECTION_INFO[type];
-            return (
-              <button key={type} type="button" onClick={() => { onAdd(type); closeSheet(); }} className="pf-option ios-press">
-                <span className="pf-option-icon"><Icon className="h-4 w-4" /></span>
-                <span className="min-w-0 text-left">
-                  <span className="block text-sm text-[hsl(var(--foreground))]">{es ? info.es : info.en}</span>
-                  <span className="block text-xs text-[hsl(var(--muted-foreground))]">{es ? info.aboutEs : info.aboutEn}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </PortfolioSheet>
-  );
-}
-
 // ---- Choosing works ---------------------------------------------------------------------
 
 function WorkThumb({ work }: { work: PortfolioWork }) {
@@ -316,22 +196,29 @@ function WorkThumb({ work }: { work: PortfolioWork }) {
 
 export function WorkPickerSheet({ es, works, chosen, onDone, onClose }: { es: boolean; works: PortfolioWork[]; chosen: string[]; onDone: (ids: string[]) => void; onClose: () => void }) {
   const [picked, setPicked] = useState<string[]>(chosen.filter((id) => works.some((work) => work.id === id)));
-  const toggle = (id: string) => setPicked((current) => (current.includes(id) ? current.filter((it) => it !== id) : [...current, id]));
+  const toggle = (id: string) => {
+    if (!picked.includes(id) && picked.length >= LIMITS.works) {
+      toast(es ? `Caben ${LIMITS.works} obras en una serie. Puedes añadir otra serie.` : `A series holds ${LIMITS.works} works. You can add another series.`);
+      return;
+    }
+    setPicked((current) => (current.includes(id) ? current.filter((it) => it !== id) : [...current, id]));
+  };
 
   return (
     <PortfolioSheet
       wide
       title={es ? 'Elige obras' : 'Choose works'}
-      lead={es ? 'Se muestran en el orden en que las tocas.' : 'They show in the order you tap them.'}
+      lead={es ? 'Toca las que quieras. Las nuevas van al final y luego las mueves.' : 'Touch the ones you want. New ones go last, then you move them.'}
       closeLabel={close(es)}
       onClose={onClose}
     >
       {(closeSheet) => (
         <>
           {works.length === 0 ? (
-            <p className="py-10 text-center text-sm text-[hsl(var(--muted-foreground))]">
-              {es ? 'Aún no tienes obras publicadas. Sube una y aparecerá aquí.' : 'You have no published works yet. Upload one and it will appear here.'}
-            </p>
+            <div className="flex flex-col items-center gap-4 py-8 text-center text-sm text-[hsl(var(--muted-foreground))]">
+              <p>{es ? 'Aún no tienes obras publicadas. Sube una y aparecerá aquí.' : 'You have no published works yet. Upload one and it will appear here.'}</p>
+              <Link to="/subir-obra" className="glass-button glass-button--primary"><Upload className="h-4 w-4" />{es ? 'Subir una obra' : 'Upload a work'}</Link>
+            </div>
           ) : (
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
               {works.map((work) => {
@@ -353,9 +240,11 @@ export function WorkPickerSheet({ es, works, chosen, onDone, onClose }: { es: bo
               })}
             </div>
           )}
-          <button type="button" onClick={() => { onDone(picked); closeSheet(); }} className="mt-5 w-full glass-button glass-button--primary">
-            {es ? `Listo${picked.length ? ` · ${picked.length}` : ''}` : `Done${picked.length ? ` · ${picked.length}` : ''}`}
-          </button>
+          {works.length > 0 && (
+            <button type="button" onClick={() => { onDone(picked); closeSheet(); }} className="sticky bottom-0 mt-5 w-full glass-button glass-button--primary">
+              {es ? `Listo${picked.length ? ` · ${picked.length}` : ''}` : `Done${picked.length ? ` · ${picked.length}` : ''}`}
+            </button>
+          )}
         </>
       )}
     </PortfolioSheet>

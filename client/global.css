@@ -1234,8 +1234,8 @@ html.scroll-locked body {
   }
 
   /* iOS zooms the whole page when a field under 16px gets focus. */
-  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
-  textarea,
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], .pf-field),
+  textarea:not(.pf-field),
   select {
     font-size: 16px !important;
   }

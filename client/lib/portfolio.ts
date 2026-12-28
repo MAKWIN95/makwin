@@ -11,13 +11,13 @@ import {
   type Discipline,
   type FileKind,
   type PortfolioAccent,
-  type PortfolioStyle,
-  type PortfolioTone,
+  type PortfolioDesign,
   type PortfolioContent,
   type PortfolioRecord,
   type PortfolioVisibility,
   type Section,
   type SectionType,
+  type WorkSize,
 } from '@shared/portfolio';
 
 export * from '@shared/portfolio';
@@ -234,56 +234,82 @@ export function newSection(type: SectionType, lang: Lang, title?: string): Secti
   return { ...base, type, items: [] } as Section;
 }
 
-// The parts each kind of artist is usually asked for, in the order they are read.
+// The parts each kind of artist is usually asked for, in the order they are read: what they
+// make first, who they are after.
 const TEMPLATES: Record<Discipline, Array<[SectionType, string, string]>> = {
   musica: [
-    ['about', 'Sobre mí', 'About me'],
     ['files', 'Temas', 'Tracks'],
     ['links', 'Escúchame en', 'Listen on'],
+    ['about', 'Sobre mí', 'About me'],
     ['entries', 'Créditos', 'Credits'],
     ['entries', 'Directos', 'Live shows'],
     ['quotes', 'Prensa', 'Press'],
   ],
   visual: [
-    ['about', 'Statement', 'Artist statement'],
-    ['works', 'Obras seleccionadas', 'Selected works'],
+    ['works', 'Obras', 'Works'],
+    ['about', 'Sobre mí', 'About me'],
     ['entries', 'Exposiciones', 'Exhibitions'],
     ['entries', 'Premios y becas', 'Awards & grants'],
     ['entries', 'Formación', 'Education'],
     ['files', 'Dossier', 'Portfolio PDF'],
   ],
   fotografia: [
+    ['works', 'Fotografías', 'Photographs'],
     ['about', 'Sobre mí', 'About me'],
-    ['works', 'Proyectos', 'Projects'],
     ['entries', 'Clientes y publicaciones', 'Clients & publications'],
     ['entries', 'Exposiciones', 'Exhibitions'],
     ['entries', 'Premios', 'Awards'],
   ],
   escritura: [
-    ['about', 'Sobre mí', 'About me'],
     ['works', 'Textos', 'Writing'],
+    ['about', 'Sobre mí', 'About me'],
     ['entries', 'Publicaciones', 'Publications'],
     ['entries', 'Recitales y lecturas', 'Readings'],
     ['quotes', 'Lo que dicen', 'Praise'],
   ],
   audiovisual: [
-    ['about', 'Sobre mí', 'About me'],
     ['files', 'Reel', 'Reel'],
     ['works', 'Trabajos', 'Work'],
+    ['about', 'Sobre mí', 'About me'],
     ['entries', 'Créditos', 'Credits'],
     ['entries', 'Festivales y premios', 'Festivals & awards'],
   ],
   otro: [
-    ['about', 'Sobre mí', 'About me'],
     ['works', 'Obras', 'Works'],
+    ['about', 'Sobre mí', 'About me'],
     ['entries', 'Trayectoria', 'Track record'],
     ['links', 'Enlaces', 'Links'],
   ],
 };
 
+/** Parts this kind of artist usually shows and this portfolio does not have yet: offered, never put in empty. */
+export function suggestedParts(content: PortfolioContent, lang: Lang): Array<{ type: SectionType; title: string }> {
+  const have = new Set(content.sections.map((section) => `${section.type}:${section.title.toLowerCase()}`));
+  const types = new Set(content.sections.map((section) => section.type));
+  return TEMPLATES[content.discipline]
+    .map(([type, es, en]) => ({ type, title: t(lang, es, en) }))
+    .filter(({ type, title }) => (type === 'entries' ? !have.has(`${type}:${title.toLowerCase()}`) : !types.has(type)));
+}
+
+// The first one alone and large, then rows of two and three: a wall with rhythm that always ends in a full row.
+const RHYTHM: WorkSize[][] = [['l'], ['m', 'm'], ['s', 's', 's'], ['m', 'm'], ['l'], ['s', 's', 's']];
+
+/** A size for each of `count` works, so that no row is left half empty. */
+export function startingSizes(count: number): WorkSize[] {
+  const sizes: WorkSize[] = [];
+  for (let row = 0; sizes.length < count; row += 1) {
+    const left = count - sizes.length;
+    const next = RHYTHM[row % RHYTHM.length];
+    if (next.length <= left) sizes.push(...next);
+    else sizes.push(...(left === 1 ? ['l' as const] : ['m' as const, 'm' as const]));
+  }
+  return sizes;
+}
+
 /**
- * A portfolio already filled with what MAKWIN knows: the bio, the right works, the
- * links of the profile, a cover picture. Nobody starts from an empty page.
+ * A portfolio already filled with what MAKWIN knows: the right works, the bio and the
+ * links of the profile. Nobody starts from an empty page, and nothing in it is empty:
+ * the parts still missing are offered below (`suggestedParts`).
  */
 export function makeDraft(discipline: Discipline, profile: Profile, works: PortfolioWork[], lang: Lang): PortfolioContent {
   const info = DISCIPLINE_INFO[discipline];
@@ -291,32 +317,30 @@ export function makeDraft(discipline: Discipline, profile: Profile, works: Portf
   const chosen = (matching.length ? matching : works).slice(0, 12);
   const links = [profile.website, profile.instagram_url, profile.tiktok_url].filter((url): url is string => !!url?.trim());
 
-  const sections: Section[] = TEMPLATES[discipline].map(([type, es, en]) => newSection(type, lang, t(lang, es, en)));
-  const about = sections.find((section) => section.type === 'about');
-  if (about && about.type === 'about') about.text = profile.bio?.trim() ?? '';
+  const sections: Section[] = [];
+  const named = (type: SectionType) => TEMPLATES[discipline].find(([kind]) => kind === type);
+  const titled = (type: SectionType) => { const found = named(type); return newSection(type, lang, found && t(lang, found[1], found[2])); };
 
-  // Their works on MAKWIN always come in, even where the template had no place for them.
-  let worksSection: Section | undefined = sections.find((section) => section.type === 'works');
-  if (!worksSection && chosen.length) {
-    worksSection = newSection('works', lang, discipline === 'musica' ? t(lang, 'En MAKWIN', 'On MAKWIN') : undefined);
-    sections.splice(Math.min(2, sections.length), 0, worksSection);
-  }
-  if (worksSection?.type === 'works') worksSection.items = chosen.map((work) => ({ id: work.id, note: '' }));
+  // Always there, even with nothing yet: it is where their works go.
+  const worksSection = titled('works');
+  const sizes = startingSizes(chosen.length);
+  if (worksSection.type === 'works') worksSection.items = chosen.map((work, index) => ({ id: work.id, note: '', // A poem reads best at half the wall: across all of it the letters are a poster's.
+    size: work.work_type === 'poema' ? 'm' : sizes[index] }));
+  sections.push(worksSection);
 
-  if (links.length) {
-    let linksSection: Section | undefined = sections.find((section) => section.type === 'links');
-    if (!linksSection) {
-      linksSection = newSection('links', lang);
-      sections.push(linksSection);
-    }
-    if (linksSection.type === 'links') linksSection.items = links.map((url) => ({ id: newId(), url, label: '' }));
-  }
+  const linksSection = titled('links');
+  if (linksSection.type === 'links') linksSection.items = links.map((url) => ({ id: newId(), url, label: '' }));
+  if (links.length && discipline === 'musica') sections.push(linksSection);
 
-  const cover = chosen.find((work) => workPicture(work)) ?? works.find((work) => workPicture(work));
+  const about = titled('about');
+  if (about.type === 'about') about.text = profile.bio?.trim() ?? '';
+  sections.push(about);
+  if (links.length && discipline !== 'musica') sections.push(linksSection);
+
   return {
     discipline,
-    design: { ...DEFAULT_DESIGN, style: discipline === 'fotografia' || discipline === 'visual' ? 'galeria' : discipline === 'musica' || discipline === 'audiovisual' ? 'moderno' : 'clasico' },
-    info: { ...emptyInfo(), headline: t(lang, info.headlineEs, info.headlineEn), heroWork: cover?.id ?? null },
+    design: { ...LOOKS[discipline === 'musica' || discipline === 'audiovisual' ? 'noche' : 'sala'].design },
+    info: { ...emptyInfo(), headline: t(lang, info.headlineEs, info.headlineEn) },
     sections,
   };
 }
@@ -327,24 +351,35 @@ export function isEmptySection(section: Section): boolean {
   return section.items.length === 0;
 }
 
-export const TONE_LABELS: Record<PortfolioTone, { es: string; en: string }> = {
-  claro: { es: 'Claro', en: 'Light' },
-  papel: { es: 'Papel', en: 'Paper' },
-  piedra: { es: 'Piedra', en: 'Stone' },
-  oscuro: { es: 'Oscuro', en: 'Dark' },
-  pizarra: { es: 'Pizarra', en: 'Slate' },
+// ---- Looks ---------------------------------------------------------------------------
+
+export type LookId = 'sala' | 'catalogo' | 'noche' | 'cartel' | 'piedra' | 'estreno' | 'obra';
+
+/** Whole looks that already go together: letters, background and colour. White first, what most artists choose. */
+export const LOOKS: Record<LookId, { es: string; en: string; design: PortfolioDesign }> = {
+  sala: { es: 'Sala', en: 'Room', design: { style: 'sala', tone: 'blanco', accent: 'tinta' } },
+  catalogo: { es: 'Catálogo', en: 'Catalogue', design: { style: 'clasico', tone: 'papel', accent: 'tinta' } },
+  noche: { es: 'Noche', en: 'Night', design: { style: 'sala', tone: 'oscuro', accent: 'tinta' } },
+  obra: { es: 'De tu obra', en: 'From your work', design: { style: 'sala', tone: 'obra', accent: 'tinta' } },
+  cartel: { es: 'Cartel', en: 'Poster', design: { style: 'cartel', tone: 'claro', accent: 'tinta' } },
+  piedra: { es: 'Piedra', en: 'Stone', design: { style: 'clasico', tone: 'piedra', accent: 'tinta' } },
+  estreno: { es: 'Estreno', en: 'Premiere', design: { style: 'cartel', tone: 'pizarra', accent: 'oro' } },
 };
+
+export const lookOf = (design: PortfolioDesign): LookId | null =>
+  (Object.keys(LOOKS) as LookId[]).find((id) => LOOKS[id].design.style === design.style && LOOKS[id].design.tone === design.tone) ?? null;
 
 /**
  * On paper, a part stays whole on one page unless it is long enough to fill most of one:
  * then it may continue on the next, but never through the middle of a work, a date or a quote.
+ * Works always flow: they are a wall of rows, and each row stays whole.
  */
-export function keepsTogetherOnPaper(section: Section, style: PortfolioStyle): boolean {
+export function keepsTogetherOnPaper(section: Section): boolean {
   // Roughly what fits on one A4 sheet with the part's title, as printed.
   switch (section.type) {
     case 'about':
     case 'text': return section.text.length <= 1600;
-    case 'works': return section.items.length <= (style === 'galeria' ? 6 : 9);
+    case 'works': return false;
     case 'entries': return section.items.length <= 12;
     case 'files': return section.items.length <= 5;
     case 'quotes': return section.items.reduce((sum, quote) => sum + quote.text.length + 80, 0) <= 1400;

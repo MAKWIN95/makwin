@@ -36,6 +36,33 @@ describe('cleanPortfolio', () => {
     expect(cleanPortfolio({ design: { tone: '#ff00aa' } }, { ownFile }).design.tone).toBe('claro');
   });
 
+  it('keeps the name, size and shape a work has on the wall, and drops anything else', () => {
+    const works = (items: unknown[]) => {
+      const section = cleanPortfolio({ sections: [{ type: 'works', title: 'Obras', items }] }, { ownFile }).sections[0];
+      return section.type === 'works' ? section.items : [];
+    };
+    expect(works([{ id: WORK, note: '2024', title: ' Marea ', size: 'l', ratio: 1.5 }])[0]).toEqual({ id: WORK, note: '2024', title: 'Marea', size: 'l', ratio: 1.5 });
+    // As they were saved before the wall: nothing is added to them.
+    expect(works([{ id: WORK, note: '' }])[0]).toEqual({ id: WORK, note: '' });
+    const odd = works([{ id: WORK, note: '', title: '   ', size: 'huge', ratio: 900 }])[0];
+    expect(odd.size).toBeUndefined();
+    expect(odd.title).toBeUndefined();
+    expect(odd.ratio === undefined || odd.ratio <= 10).toBe(true);
+  });
+
+  it('takes the colour of a work only when it is a colour', () => {
+    const design = (color: unknown) => cleanPortfolio({ design: { style: 'sala', tone: 'obra', color } }, { ownFile }).design;
+    expect(design('#1f2b40')).toMatchObject({ style: 'sala', tone: 'obra', color: '#1f2b40' });
+    expect(design('red;}body{display:none').tone).toBe('oscuro');
+    expect(design(undefined).tone).toBe('oscuro');
+  });
+
+  it('checks the words of the new names too', () => {
+    const content = cleanPortfolio({ info: { name: 'Otro nombre' }, sections: [{ type: 'works', title: '', items: [{ id: WORK, note: '', title: 'Marea' }] }] }, { ownFile });
+    expect(textsOf(content).join(' ')).toContain('Otro nombre');
+    expect(textsOf(content).join(' ')).toContain('Marea');
+  });
+
   it('only lets files from the artist’s own folder in', () => {
     const clean = cleanPortfolio({
       sections: [{

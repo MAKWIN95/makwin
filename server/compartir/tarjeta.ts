@@ -121,7 +121,7 @@ async function profileCard(source: Source, username: string): Promise<Card | nul
   };
 }
 
-interface PortfolioRow { user_id: string; visibility: string; content: { info?: { headline?: string; heroImage?: string | null; heroWork?: string | null } } | null }
+interface PortfolioRow { user_id: string; visibility: string; content: { info?: { headline?: string; heroImage?: string | null; heroWork?: string | null; name?: string }; sections?: Array<{ type?: string; items?: Array<{ id?: string }> }> } | null }
 
 async function portfolioCard(source: Source, username: string, key: string | null): Promise<Card | null> {
   // The database decides who may see it: private, or by link without its key, answers nothing.
@@ -130,11 +130,13 @@ async function portfolioCard(source: Source, username: string, key: string | nul
     profileOf(source, username),
   ]);
   if (!portfolio?.user_id || !profile) return null;
-  const name = profile.display_name || `@${profile.username}`;
   const info = portfolio.content?.info;
+  const name = short(info?.name, 80) || profile.display_name || `@${profile.username}`;
   let picture = webImage(info?.heroImage);
-  if (!picture && info?.heroWork && UUID.test(info.heroWork)) {
-    const hero = (await ask<WorkRow[]>(source, `works?id=eq.${info.heroWork}&status=eq.published&select=work_type,file_url,cover_url&limit=1`))?.[0];
+  // With no cover, the work they chose to go first.
+  const first = info?.heroWork ?? portfolio.content?.sections?.find((section) => section?.type === 'works' && section.items?.length)?.items?.[0]?.id;
+  if (!picture && first && UUID.test(first)) {
+    const hero = (await ask<WorkRow[]>(source, `works?id=eq.${first}&status=eq.published&select=work_type,file_url,cover_url&limit=1`))?.[0];
     picture = hero ? pictureOf(hero) : null;
   }
   picture = await lightest(picture ?? (await newestPicture(source, profile.id)));

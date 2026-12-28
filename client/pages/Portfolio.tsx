@@ -1,19 +1,20 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import {
-  ArrowLeft, Check, ChevronDown, ChevronUp, Eye, EyeOff, Globe, Link2, Loader2, Lock, Palette, Pencil, Plus, Share2, Trash2,
-} from 'lucide-react';
+import { ArrowLeft, BookOpen, Ellipsis, Eye, Loader2, Plus, Redo2, Undo2 } from 'lucide-react';
 import { supabase, type Profile } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthContext';
 import { useI18n } from '@/lib/i18n';
 import { usePageTitle } from '@/lib/page-title';
 import { loadPoemFont } from '@/lib/poem-fonts';
-import { cn } from '@/lib/utils';
+import { measureRatio } from '@/lib/picture-ratio';
+import { smallUrl } from '@/lib/small-photo';
+import { ratioOf, shapeKnown } from '@/lib/wall';
 import {
   DISCIPLINES,
   DISCIPLINE_INFO,
+  LIMITS,
   PortfolioError,
   compactPortfolio,
   expandPortfolio,
@@ -38,14 +39,23 @@ import {
   type PortfolioWork,
   type Section,
   type SectionType,
+  startingSizes,
+  suggestedParts,
   type SavedPortfolio,
+  type WorkPick,
 } from '@/lib/portfolio';
-import { Field, PortfolioHero, SectionBody } from '@/components/portfolio/PortfolioSections';
-import { AddSectionSheet, CoverSheet, DesignSheet, ShareSheet, WorkPickerSheet } from '@/components/portfolio/PortfolioSheets';
+import { Field } from '@/components/portfolio/Field';
+import { PortfolioHero, SectionBody } from '@/components/portfolio/PortfolioSections';
+import { CoverSheet, ShareSheet, WorkPickerSheet } from '@/components/portfolio/PortfolioSheets';
+import PortfolioDock, { type DockMode } from '@/components/portfolio/PortfolioDock';
+import Book from '@/components/portfolio/Book';
+import { typingTag, useHistory } from '@/components/portfolio/useHistory';
 import '@/portfolio.css';
 
-type Sheet = null | 'design' | 'share' | 'add' | 'cover' | { pick: string };
+type Sheet = null | 'share' | 'cover' | { pick: string };
 type SaveState = 'saved' | 'waiting' | 'saving' | 'error';
+/** What was touched last: the bar at the bottom is about it. */
+type Touched = null | { work: string; section: string } | { section: string };
 type PublicProfile = Pick<Profile, 'id' | 'username' | 'display_name' | 'avatar_url' | 'bio' | 'website' | 'instagram_url' | 'tiktok_url' | 'is_banned'>;
 
 // Saved half a second after the last change, and at least every 2.5 s while someone keeps typing.
@@ -103,17 +113,23 @@ export default function Portfolio() {
   const [mine, setMine] = useState(false);
   const [works, setWorks] = useState<Map<string, PortfolioWork>>(new Map());
   const [ownWorks, setOwnWorks] = useState<PortfolioWork[] | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [printing, setPrinting] = useState(false);
+  const [touched, setTouched] = useState<Touched>(null);
+  const [dock, setDock] = useState<DockMode>('home');
   const [sheet, setSheet] = useState<Sheet>(null);
   const [saveState, setSaveState] = useState<SaveState>('saved');
+  const [welcome, setWelcome] = useState(false);
   const [creating, setCreating] = useState<Discipline | null>(null);
   const [leaving, setLeaving] = useState<Set<string>>(new Set());
   const [fresh, setFresh] = useState<string | null>(null);
 
   const asVisitor = mine && previewing;
   const ownerUi = mine && !previewing;
+  // Their own portfolio is always ready to be changed: there is no other page for it.
+  const editing = ownerUi && !printing;
+  const asBook = search.get('libro') !== null;
   const name = owner?.display_name || owner?.username || username;
-  usePageTitle(owner ? `Portfolio · ${name}` : null);
+  usePageTitle(owner ? `Portfolio · ${content?.info.name || name}` : null);
 
   // ---- Loading -------------------------------------------------------------------
 
@@ -201,6 +217,9 @@ export default function Portfolio() {
     loadPoemFont('elegante');
     void import('@fontsource/cormorant-garamond/500-italic.css').catch(() => undefined);
   }, [hasContent]);
+  // The tall poster letters, only for who uses them or is choosing a look.
+  const poster = content?.design.style === 'cartel' || dock === 'look';
+  useEffect(() => { if (poster) void import('@fontsource/bebas-neue/400.css').catch(() => undefined); }, [poster]);
 
   // ---- Saving itself -----------------------------------------------------------------
 
@@ -289,6 +308,7 @@ export default function Portfolio() {
       const now = snapshot(record.content, record.visibility);
       if (now === lastSaved.current) return;
       lastSaved.current = now;
+      history.clear();
       setContent(record.content);
       takeSaved({ visibility: record.visibility, share_key: record.share_key ?? '', checked_media: record.checked_media ?? [], held_media: record.held_media ?? [] });
     };
@@ -348,13 +368,77 @@ export default function Portfolio() {
     };
   }, [saveNow]);
 
-  const change = (next: (current: PortfolioContent) => PortfolioContent) => {
-    setContent((current) => (current ? next(current) : current));
+  const history = useHistory<PortfolioContent>();
+  const worksNow = useRef(works);
+  worksNow.current = works;
+
+  /** Changes with the same `tag` in a row (letters in one box, one pull of a corner) are undone together. */
+  const change = (next: (current: PortfolioContent) => PortfolioContent, tag: string | null = typingTag()) => {
+    const current = latest.current.content;
+    const after = current && next(current);
+    if (!current || !after || after === current) return;
+    history.note(current, tag);
+    put(after);
+  };
+
+  const put = (after: PortfolioContent) => {
+    const noted = withShapes(after, worksNow.current);
+    latest.current.content = noted;
+    setContent(noted);
     scheduleSave();
   };
 
-  const updateSection = (id: string, next: (section: Section) => Section) =>
-    change((current) => ({ ...current, sections: current.sections.map((section) => (section.id === id ? next(section) : section)) }));
+  const travel = (way: 'undo' | 'redo') => {
+    const current = latest.current.content;
+    const found = current && history[way](current);
+    if (!found) return;
+    remember();
+    put(found);
+    setTouched((it) => {
+      const section = it && found.sections.find((one) => one.id === it.section);
+      if (!it || !section) return null;
+      return 'work' in it && !(section.type === 'works' && section.items.some((item) => item.id === it.work)) ? null : it;
+    });
+  };
+  const travelNow = useRef(travel);
+  travelNow.current = travel;
+  useEffect(() => {
+    if (!editing) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { setTouched(null); setDock('home'); return; }
+      if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
+      const key = event.key.toLowerCase();
+      if (key !== 'z' && key !== 'y') return;
+      event.preventDefault();
+      travelNow.current(key === 'y' || event.shiftKey ? 'redo' : 'undo');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [editing]);
+
+  // Touching the page outside what was chosen lets go of it.
+  useEffect(() => {
+    if (!touched && dock === 'home') return;
+    const away = (event: PointerEvent) => {
+      const target = event.target as Element;
+      if (target.closest('.pf-tile, [data-keep]:not(.pf-wall), [role="dialog"], [data-sonner-toaster]')) return;
+      setTouched(null);
+      if (!target.closest('.pf-wall')) setDock('home');
+    };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [touched, dock]);
+
+  const updateSection = (id: string, next: (section: Section) => Section, tag?: string) =>
+    change((current) => {
+      const sections = current.sections.map((section) => (section.id === id ? next(section) : section));
+      return sections.some((section, index) => section !== current.sections[index]) ? { ...current, sections } : current;
+    }, tag);
+
+  const updateItem = (sectionId: string, workId: string, patch: Partial<WorkPick>, gesture?: string) =>
+    updateSection(sectionId, (section) => (section.type === 'works'
+      ? { ...section, items: section.items.map((item) => (item.id === workId ? { ...item, ...patch } : item)) }
+      : section), gesture);
 
   const updateInfo = (patch: Partial<PortfolioInfo>) => change((current) => ({ ...current, info: { ...current.info, ...patch } }));
 
@@ -420,38 +504,33 @@ export default function Portfolio() {
       const sections = current.sections.slice();
       [sections[index], sections[target]] = [sections[target], sections[index]];
       return { ...current, sections };
-    });
+    }, null);
+    // The part that moves stays in sight.
+    window.setTimeout(() => {
+      const box = sectionEls.current.get(id)?.getBoundingClientRect();
+      if (box && (box.top < 70 || box.top > window.innerHeight * 0.6)) window.scrollBy({ top: box.top - 110, behavior: 'smooth' });
+    }, 440);
   };
 
   const removeSection = (id: string) => {
-    const index = content?.sections.findIndex((section) => section.id === id) ?? -1;
-    const removed = content?.sections[index];
-    if (!removed) return;
+    setTouched(null);
     setLeaving((current) => new Set(current).add(id));
     window.setTimeout(() => {
       remember();
-      change((current) => ({ ...current, sections: current.sections.filter((section) => section.id !== id) }));
+      change((current) => ({ ...current, sections: current.sections.filter((section) => section.id !== id) }), null);
       setLeaving((current) => { const next = new Set(current); next.delete(id); return next; });
-      toast(es ? `«${removed.title || 'Parte'}» quitada` : `“${removed.title || 'Part'}” removed`, {
-        action: {
-          label: es ? 'Deshacer' : 'Undo',
-          onClick: () => {
-            remember();
-            change((current) => {
-              const sections = current.sections.slice();
-              sections.splice(Math.min(index, sections.length), 0, removed);
-              return { ...current, sections };
-            });
-          },
-        },
-      });
     }, 260);
   };
 
-  const addSection = (type: SectionType) => {
-    const section = newSection(type, lang);
+  const addSection = (type: SectionType, title?: string) => {
+    setDock('home');
+    if ((latest.current.content?.sections.length ?? 0) >= LIMITS.sections) {
+      toast(es ? 'El portfolio ya tiene todas las partes que caben.' : 'The portfolio already has all the parts it can hold.');
+      return;
+    }
+    const section = newSection(type, lang, title);
     setFresh(section.id);
-    change((current) => ({ ...current, sections: [...current.sections, section] }));
+    change((current) => ({ ...current, sections: [...current.sections, section] }), null);
     window.setTimeout(() => sectionEls.current.get(section.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
     if (type === 'works') window.setTimeout(() => setSheet({ pick: section.id }), 420);
   };
@@ -463,13 +542,17 @@ export default function Portfolio() {
     setCreating(discipline);
     try {
       const list = ownWorks ?? await loadOwnWorks(owner.id);
-      const draft = makeDraft(discipline, owner as Profile, list, lang);
+      const plain = makeDraft(discipline, owner as Profile, list, lang);
+      const known = new Map(list.map((work) => [work.id, work]));
+      await shapesOf(plain, known);
+      const draft = withShapes(plain, known);
       const saved = await savePortfolio(draft, 'private');
       takeSaved(saved);
       setContent(saved.content);
       lastSaved.current = snapshot(saved.content, saved.visibility);
       setOwnWorks(list);
-      setEditing(true);
+      history.clear();
+      setWelcome(true);
       setStatus('ready');
       window.scrollTo({ top: 0 });
     } catch (error) {
@@ -480,67 +563,68 @@ export default function Portfolio() {
     }
   };
 
-  /** Switching modes keeps the part being read where it is on screen; the fields appear around it. */
+  const goTo = (param: 'vista' | 'libro', value: string | null, { replace = true } = {}) => {
+    const next = new URLSearchParams(search);
+    if (value === null) next.delete(param); else next.set(param, value);
+    const query = next.toString();
+    navigate({ search: query ? `?${query}` : '' }, { replace, preventScrollReset: true });
+  };
+
+  /** Between touching it and seeing it as others do, what is on screen stays where it is. */
   const mainRef = useRef<HTMLElement>(null);
   const modeAnchor = useRef<{ id: string; top: number } | null>(null);
-  const toggleEditing = async () => {
-    if (editing) await saveNow();
+  const seeAs = (visitor: boolean) => {
+    if (visitor) void saveNow();
+    setTouched(null);
+    setDock('home');
     const found = [...sectionEls.current.entries()]
       .map(([id, el]) => ({ id, rect: el.getBoundingClientRect() }))
       .sort((a, b) => a.rect.top - b.rect.top)
       .find(({ rect }) => rect.bottom > 80);
     modeAnchor.current = found && window.scrollY > 0 ? { id: found.id, top: found.rect.top } : null;
-    const next = !editing;
-    const apply = () => flushSync(() => setEditing(next));
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // The two modes cross-fade where the browser can; otherwise the page settles in softly.
-    const doc = document as Document & { startViewTransition?: (update: () => void) => unknown };
-    if (!still && typeof doc.startViewTransition === 'function') {
-      doc.startViewTransition(apply);
-      return;
-    }
-    apply();
-    if (!still) {
-      mainRef.current?.animate(
-        [{ opacity: 0.35, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
-        { duration: 420, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' },
-      );
-    }
+    goTo('vista', visitor ? 'visitante' : null);
   };
+  const openedBook = useRef(false);
+  const wasEditing = useRef(editing);
   useLayoutEffect(() => {
+    if (wasEditing.current === editing) return;
+    wasEditing.current = editing;
     const anchor = modeAnchor.current;
     modeAnchor.current = null;
+    if (printing) return;
     const element = anchor ? sectionEls.current.get(anchor.id) : undefined;
     if (anchor && element) window.scrollBy({ top: element.getBoundingClientRect().top - anchor.top });
-  }, [editing]);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    mainRef.current?.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' });
+  }, [editing, printing]);
 
-  const openPreview = () => {
-    void saveNow();
-    setEditing(false);
-    const next = new URLSearchParams(search);
-    next.set('vista', 'visitante');
-    navigate({ search: `?${next}` }, { replace: true });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  // On paper it is what others see, however it is printed: from the button or from the browser's menu.
+  useEffect(() => {
+    if (!ownerUi) return;
+    const paper = () => flushSync(() => setPrinting(true));
+    const screen = () => setPrinting(false);
+    window.addEventListener('beforeprint', paper);
+    window.addEventListener('afterprint', screen);
+    return () => { window.removeEventListener('beforeprint', paper); window.removeEventListener('afterprint', screen); };
+  }, [ownerUi]);
 
-  const leavePreview = () => {
-    const next = new URLSearchParams(search);
-    next.delete('vista');
-    const query = next.toString();
-    navigate({ search: query ? `?${query}` : '' }, { replace: true });
-  };
-
-  const print = () => {
-    const go = () => window.print();
-    if (editing) {
-      setEditing(false);
-      window.setTimeout(go, 450);
-    } else go();
+  const print = async () => {
+    flushSync(() => setPrinting(true));
+    // Every picture has to be there before the page goes to paper, also the ones further down.
+    const pictures = [...(mainRef.current?.querySelectorAll('img') ?? [])];
+    pictures.forEach((image) => { image.loading = 'eager'; });
+    await Promise.race([
+      Promise.all(pictures.map((image) => image.decode().catch(() => undefined))),
+      new Promise((resolve) => window.setTimeout(resolve, 8000)),
+    ]);
+    window.print();
+    // Browsers that do not say when they finish.
+    window.setTimeout(() => setPrinting(false), 1500);
   };
 
   // ---- What shows ------------------------------------------------------------------------
 
-  const view = asVisitor && content ? publicView(content, checked) : content;
+  const view = (asVisitor || printing) && content ? publicView(content, checked) : content;
   const heroWork = view?.info.heroWork ? works.get(view.info.heroWork) : undefined;
   const heroPicture = view?.info.heroImage ?? (heroWork ? workPicture(heroWork) : null);
   const heroStatus = view?.info.heroImage ? mediaStatus(view.info.heroImage) : 'ok';
@@ -617,17 +701,56 @@ export default function Portfolio() {
 
   if (!content) return null;
   const design = content.design;
+  const hungIn = (section: Section) => (section.type === 'works'
+    ? section.items.flatMap((item) => { const work = works.get(item.id); return work ? [{ item, work }] : []; })
+    : []);
+  const walls = shownSections.filter((section) => !section.hidden).map(hungIn).filter((hung) => hung.length > 0);
+  const canRead = walls.reduce((sum, hung) => sum + hung.length, 0) > 1;
+  const openBook = () => { openedBook.current = true; goTo('libro', '1', { replace: false }); };
+  // Opened here, closing goes back (as the phone's back button does); from a link, it just leaves the book.
+  const closeBook = () => {
+    if (openedBook.current) { openedBook.current = false; navigate(-1); } else goTo('libro', null);
+  };
+
+  const touchedSection = touched ? content.sections.find((section) => section.id === touched.section) : undefined;
+  const touchedAt = touchedSection ? content.sections.indexOf(touchedSection) : -1;
+  const touchedWall = touchedSection ? hungIn(touchedSection) : [];
+  const touchedWorkAt = touched && 'work' in touched ? touchedWall.findIndex((it) => it.item.id === touched.work) : -1;
+  const firstWall = content.sections.find((section) => section.type === 'works');
+  const pictures = content.sections.flatMap(hungIn).map((it) => workPicture(it.work)).filter((url): url is string => !!url);
+  const suggestions = editing ? suggestedParts(content, lang) : [];
+
+  const stepWork = (step: -1 | 1) => {
+    if (!touched || touchedWorkAt < 0) return;
+    const swap = touchedWall[touchedWorkAt + step];
+    if (!swap) return;
+    updateSection(touched.section, (section) => {
+      if (section.type !== 'works') return section;
+      const items = section.items.slice();
+      const a = items.findIndex((item) => item.id === touchedWall[touchedWorkAt].item.id);
+      const b = items.findIndex((item) => item.id === swap.item.id);
+      [items[a], items[b]] = [items[b], items[a]];
+      return { ...section, items };
+    });
+  };
 
   return (
-    <div className="pf-shell" data-style={design.style} data-tone={design.tone} data-accent={design.accent}>
-      <TopBar
-        es={es}
-        owner={owner}
-        visibility={ownerUi ? visibility : undefined}
-        onVisibility={ownerUi ? () => setSheet('share') : undefined}
-      />
+    <div className="pf-shell" data-style={design.style} data-tone={design.tone} data-accent={design.accent}
+      style={design.tone === 'obra' && design.color ? ({ '--pf-bg': design.color } as CSSProperties) : undefined}>
+      {design.tone === 'obra' && design.color && <style>{`@media print{@page{background:${design.color}}html:has(.pf-shell){background:${design.color} !important}}`}</style>}
+      <TopBar es={es} owner={owner}>
+        {editing && (
+          <>
+            <SaveDot es={es} state={saveState} />
+            <TopButton label={es ? 'Deshacer' : 'Undo'} disabled={!history.can.undo} onClick={() => travel('undo')}><Undo2 /></TopButton>
+            <TopButton label={es ? 'Rehacer' : 'Redo'} disabled={!history.can.redo} onClick={() => travel('redo')}><Redo2 /></TopButton>
+          </>
+        )}
+        {canRead && <TopButton label={es ? 'Ver como libro' : 'See as a book'} text={editing ? undefined : (es ? 'Ver como libro' : 'See as a book')} onClick={openBook}><BookOpen /></TopButton>}
+        {editing && <TopButton label={es ? 'Ver como lo ven los demás' : 'See it as others do'} onClick={() => seeAs(true)}><Eye /></TopButton>}
+      </TopBar>
 
-      <main ref={mainRef} className="pf-page pf-mode" data-editing={editing || undefined}>
+      <main ref={mainRef} className="pf-page" data-editing={editing || undefined}>
         <PortfolioHero
           es={es}
           editing={editing}
@@ -640,50 +763,46 @@ export default function Portfolio() {
           onChoosePicture={() => setSheet('cover')}
         />
 
-        {shownSections.map((section, index) => (
+        {editing && welcome && (
+          <p className="pf-welcome">{es ? 'Ya está montado. Toca una obra para cambiar su tamaño, mantenla pulsada para moverla y toca cualquier texto para escribir.' : 'It is all set up. Touch a work to change its size, hold it to move it, and touch any text to write.'}</p>
+        )}
+
+        {shownSections.map((section) => (
           <section
             key={section.id}
             ref={(element) => { if (element) sectionEls.current.set(section.id, element); else sectionEls.current.delete(section.id); }}
             className="pf-section"
             data-type={section.type}
-            data-print={keepsTogetherOnPaper(section, design.style) ? 'whole' : 'flow'}
-            data-cover={(!editing && index === 0 && section.type === 'about' && section.text.length <= 650) || undefined}
+            data-print={keepsTogetherOnPaper(section) ? 'whole' : 'flow'}
             data-hidden={(editing && section.hidden) || undefined}
             data-leaving={leaving.has(section.id) || undefined}
             data-fresh={fresh === section.id || undefined}
+            data-touched={(touchedSection === section && touchedWorkAt < 0) || undefined}
             aria-label={section.title}
           >
             {editing ? (
-              <div className="pf-section-head pf-section-head--edit">
-                <Field
-                  value={section.title}
-                  maxLength={80}
-                  autoFocus={fresh === section.id}
-                  label={es ? 'Título de la parte' : 'Part title'}
-                  placeholder={es ? 'Título' : 'Title'}
-                  className="pf-section-title"
-                  onChange={(title) => updateSection(section.id, (current) => ({ ...current, title }))}
-                />
-                <div className="pf-section-tools">
-                  <button type="button" className="pf-tool ios-press tap-area" disabled={index === 0} aria-label={es ? 'Subir' : 'Move up'} onClick={() => moveSection(section.id, -1)}><ChevronUp className="h-4 w-4" /></button>
-                  <button type="button" className="pf-tool ios-press tap-area" disabled={index === shownSections.length - 1} aria-label={es ? 'Bajar' : 'Move down'} onClick={() => moveSection(section.id, 1)}><ChevronDown className="h-4 w-4" /></button>
-                  <button
-                    type="button"
-                    className="pf-tool ios-press tap-area"
-                    aria-pressed={!!section.hidden}
-                    aria-label={section.hidden ? (es ? 'Mostrar' : 'Show') : (es ? 'Ocultar' : 'Hide')}
-                    title={section.hidden ? (es ? 'Oculta: los demás no la ven' : 'Hidden: others cannot see it') : (es ? 'Ocultar sin borrar' : 'Hide without deleting')}
-                    onClick={() => updateSection(section.id, (current) => ({ ...current, hidden: !current.hidden || undefined }))}
-                  >
-                    {section.hidden ? <EyeOff key="off" className="icon-pop h-4 w-4" /> : <Eye key="on" className="icon-pop h-4 w-4" />}
-                  </button>
-                  <button type="button" className="pf-tool ios-press tap-area" aria-label={es ? 'Quitar esta parte' : 'Remove this part'} onClick={() => removeSection(section.id)}><Trash2 className="h-4 w-4" /></button>
-                </div>
+              <div className="pf-section-head">
+                <h2 className="pf-section-title">
+                  <Field
+                    multiline
+                    oneLine
+                    value={section.title}
+                    maxLength={LIMITS.title}
+                    label={es ? 'Título de la parte' : 'Part title'}
+                    placeholder={es ? 'Sin título' : 'No title'}
+                    onChange={(title) => updateSection(section.id, (current) => ({ ...current, title }))}
+                  />
+                </h2>
+                {section.hidden && <span className="pf-hidden-note pf-fade-in">{es ? 'Oculta' : 'Hidden'}</span>}
+                <button type="button" className="pf-more ios-press tap-area" data-keep="" aria-pressed={touchedSection === section && touchedWorkAt < 0}
+                  aria-label={es ? `Mover, ocultar o quitar «${section.title}»` : `Move, hide or remove “${section.title}”`}
+                  onClick={() => setTouched((current) => (current?.section === section.id && !('work' in current) ? null : { section: section.id }))}>
+                  <Ellipsis className="h-5 w-5" />
+                </button>
               </div>
             ) : (
               section.title && <h2 className="pf-section-title">{section.title}</h2>
             )}
-            {editing && section.hidden && <p className="pf-hidden-note">{es ? 'Oculta: solo la ves tú.' : 'Hidden: only you can see it.'}</p>}
             <SectionBody
               es={es}
               editing={editing}
@@ -691,16 +810,24 @@ export default function Portfolio() {
               update={(next) => updateSection(section.id, next)}
               works={works}
               onPickWorks={() => setSheet({ pick: section.id })}
+              selected={touched && 'work' in touched && touched.section === section.id ? touched.work : null}
+              onSelect={(id) => { setDock('home'); setTouched(id ? { work: id, section: section.id } : null); }}
+              onItem={(id, patch, gesture) => updateItem(section.id, id, patch, gesture)}
               mediaStatus={mediaStatus}
               userId={user?.id ?? null}
             />
           </section>
         ))}
 
-        {editing && (
-          <button type="button" onClick={() => setSheet('add')} className="pf-add-section ios-press">
-            <Plus className="h-4 w-4" />{es ? 'Añadir una parte' : 'Add a part'}
-          </button>
+        {suggestions.length > 0 && (
+          <div className="pf-suggest">
+            <p>{es ? 'También puedes añadir' : 'You can also add'}</p>
+            <div>
+              {suggestions.map(({ type, title }) => (
+                <button key={`${type}:${title}`} type="button" className="pf-suggest-chip ios-press" onClick={() => addSection(type, title)}><Plus className="h-4 w-4" />{title}</button>
+              ))}
+            </div>
+          </div>
         )}
 
         <footer className="pf-footer">
@@ -709,7 +836,7 @@ export default function Portfolio() {
             <Link to={`/u/${owner.username}`} className="pf-footer-link">{es ? 'Perfil en MAKWIN' : 'Profile on MAKWIN'}</Link>
             {!ownerUi && (
               <Link to={myProfile ? `/p/${myProfile.username}` : '/registro'} className="pf-footer-link pf-footer-make">
-                {es ? 'Crea tu portfolio gratis' : 'Make your portfolio for free'}
+                {es ? 'Crea tu portfolio' : 'Make your portfolio'}
               </Link>
             )}
           </div>
@@ -721,42 +848,62 @@ export default function Portfolio() {
         </footer>
       </main>
 
-      {asVisitor && (
-        <div className="pf-dock">
-          <div className="pf-dock-bar glass-bar pf-visitor-bar">
-            <span className="pf-visitor-text"><Eye className="h-4 w-4 shrink-0" />{es ? 'Así lo ven los demás' : 'This is what others see'}</span>
-            <DockButton icon={<ArrowLeft className="h-4 w-4" />} label={es ? 'Volver' : 'Back'} onClick={leavePreview} strong />
+      {asVisitor && !asBook && (
+        <div className="pf-dock2">
+          <div className="pf-dock2-bar pf-visitor-bar">
+            <span><Eye className="h-4 w-4 shrink-0" />{es ? 'Así lo ven los demás' : 'This is what others see'}</span>
+            <button type="button" className="pf-panel-done ios-press" onClick={() => seeAs(false)}>{es ? 'Volver' : 'Back'}</button>
           </div>
         </div>
       )}
 
-      {ownerUi && (
-        <div className="pf-dock">
-          <div className="pf-dock-bar glass-bar">
-            <SaveDot es={es} state={saveState} />
-            <div key={editing ? 'edit' : 'view'} className="pf-dock-buttons">
-              {editing ? (
-                <>
-                  <DockButton icon={<Plus className="h-4 w-4" />} label={es ? 'Añadir' : 'Add'} onClick={() => setSheet('add')} />
-                  <DockButton icon={<Palette className="h-4 w-4" />} label={es ? 'Diseño' : 'Design'} onClick={() => setSheet('design')} />
-                  <DockButton icon={<Share2 className="h-4 w-4" />} label={es ? 'Compartir' : 'Share'} onClick={() => setSheet('share')} />
-                  <DockButton icon={<Check className="h-4 w-4" />} label={es ? 'Listo' : 'Done'} onClick={toggleEditing} strong />
-                </>
-              ) : (
-                <>
-                  <DockButton icon={<Pencil className="h-4 w-4" />} label={es ? 'Editar' : 'Edit'} onClick={toggleEditing} strong />
-                  <DockButton icon={<Palette className="h-4 w-4" />} label={es ? 'Diseño' : 'Design'} onClick={() => setSheet('design')} />
-                  <DockButton icon={<Share2 className="h-4 w-4" />} label={es ? 'Compartir' : 'Share'} onClick={() => setSheet('share')} />
-                </>
-              )}
-            </div>
-          </div>
-        </div>
+      {editing && (
+        <PortfolioDock
+          es={es}
+          mode={dock}
+          onMode={(next) => { setTouched(null); setDock(next); }}
+          visibility={visibility}
+          design={design}
+          onDesign={(next) => change((current) => ({ ...current, design: next }), null)}
+          onShare={() => setSheet('share')}
+          hasWall={!!firstWall}
+          onWorks={(apart) => {
+            setDock('home');
+            if (firstWall && !apart) setSheet({ pick: firstWall.id });
+            else addSection('works', apart ? (es ? 'Otra serie' : 'New series') : undefined);
+          }}
+          onAdd={(type) => addSection(type)}
+          onCover={() => { setDock('home'); setSheet('cover'); }}
+          pictures={pictures}
+          work={touchedWorkAt >= 0 ? { hung: touchedWall[touchedWorkAt], first: touchedWorkAt === 0, last: touchedWorkAt === touchedWall.length - 1 } : null}
+          onSize={(size) => touched && 'work' in touched && updateItem(touched.section, touched.work, { size })}
+          onStep={stepWork}
+          onName={() => {
+            if (!touched || !('work' in touched)) return;
+            const box = document.querySelector<HTMLTextAreaElement>(`[data-tile="${touched.work}"] textarea`);
+            box?.focus();
+            box?.select();
+          }}
+          onRemoveWork={() => {
+            if (!touched || !('work' in touched)) return;
+            const { section: sectionId, work } = touched;
+            setTouched(null);
+            const element = document.querySelector<HTMLElement>(`[data-tile="${work}"] .pf-tile-art`);
+            element?.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.8)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' });
+            window.setTimeout(() => updateSection(sectionId, (section) => (section.type === 'works' ? { ...section, items: section.items.filter((item) => item.id !== work) } : section)), 190);
+          }}
+          section={touchedSection && touchedWorkAt < 0 ? { section: touchedSection, first: touchedAt === 0, last: touchedAt === content.sections.length - 1 } : null}
+          onMoveSection={(step) => touched && moveSection(touched.section, step)}
+          onHideSection={() => touched && updateSection(touched.section, (section) => ({ ...section, hidden: !section.hidden || undefined }))}
+          onRemoveSection={() => touched && removeSection(touched.section)}
+          onDone={() => { setTouched(null); setDock('home'); }}
+        />
       )}
 
-      {sheet === 'design' && (
-        <DesignSheet es={es} design={design} onClose={() => setSheet(null)} onChange={(next) => change((current) => ({ ...current, design: next }))} />
+      {asBook && canRead && !printing && (
+        <Book es={es} name={content.info.name || name} info={(view ?? content).info} walls={walls} onClose={closeBook} />
       )}
+
       {sheet === 'share' && (
         <ShareSheet
           es={es}
@@ -764,7 +911,7 @@ export default function Portfolio() {
           link={link}
           onVisibility={chooseVisibility}
           onPrint={print}
-          onPreview={openPreview}
+          onPreview={() => seeAs(true)}
           onClose={() => setSheet(null)}
           onRenewKey={async () => { takeSaved(await renewShareKey()); }}
           onDelete={async () => {
@@ -774,21 +921,21 @@ export default function Portfolio() {
             if (user) forgetDraft(user.id);
             lastSaved.current = '';
             setSheet(null);
-            setEditing(false);
+            history.clear();
+            setTouched(null);
             setContent(null);
             setStatus('create');
             toast.success(es ? 'Portfolio borrado' : 'Portfolio deleted');
           }}
         />
       )}
-      {sheet === 'add' && <AddSectionSheet es={es} onAdd={addSection} onClose={() => setSheet(null)} />}
       {sheet === 'cover' && user && (
         <CoverSheet
           es={es}
           works={ownWorks ?? []}
           userId={user.id}
           current={{ work: content.info.heroWork, image: content.info.heroImage }}
-          onChoose={({ work, image }) => updateInfo({ heroWork: work, heroImage: image })}
+          onChoose={({ work, image }) => { updateInfo({ heroWork: work, heroImage: image }); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
           onClose={() => setSheet(null)}
         />
       )}
@@ -803,8 +950,9 @@ export default function Portfolio() {
           onClose={() => setSheet(null)}
           onDone={(ids) => updateSection(sheet.pick, (current) => {
             if (current.type !== 'works') return current;
-            const notes = new Map(current.items.map((item) => [item.id, item.note]));
-            return { ...current, items: ids.map((id) => ({ id, note: notes.get(id) ?? '' })) };
+            const had = new Map(current.items.map((item) => [item.id, item]));
+            const sizes = startingSizes(had.size ? 0 : ids.length);
+            return { ...current, items: ids.map((id, index) => had.get(id) ?? { id, note: '', size: sizes[index] }) };
           })}
         />
       )}
@@ -824,29 +972,54 @@ function disciplineHint(discipline: Discipline, es: boolean): string {
   return hints[discipline][es ? 0 : 1];
 }
 
-function TopBar({ es, owner, visibility, onVisibility }: { es: boolean; owner: PublicProfile | null; visibility?: PortfolioVisibility; onVisibility?: () => void }) {
-  const Icon = visibility === 'public' ? Globe : visibility === 'link' ? Link2 : Lock;
+/** Notes down the shape of each picture once it is known, so the wall is right from the first moment next time. */
+function withShapes(content: PortfolioContent, works: Map<string, PortfolioWork>): PortfolioContent {
+  let changed = false;
+  const sections = content.sections.map((section) => {
+    if (section.type !== 'works') return section;
+    let touched = false;
+    const items = section.items.map((item) => {
+      const work = works.get(item.id);
+      if (!work || !workPicture(work) || !shapeKnown(work, {})) return item;
+      const ratio = Math.round(ratioOf(work) * 1000) / 1000;
+      if (item.ratio === ratio || ratio < 0.1 || ratio > 10) return item;
+      touched = true;
+      return { ...item, ratio };
+    });
+    if (!touched) return section;
+    changed = true;
+    return { ...section, items };
+  });
+  return changed ? { ...content, sections } : content;
+}
+
+/** Asks every picture of a new portfolio for its shape, for two seconds at most. */
+async function shapesOf(content: PortfolioContent, works: Map<string, PortfolioWork>): Promise<void> {
+  const urls = content.sections.flatMap((section) => (section.type === 'works' ? section.items : []))
+    .map((item) => works.get(item.id)).map((work) => work && workPicture(work)).filter((url): url is string => !!url);
+  await Promise.race([
+    Promise.all(urls.map((url) => measureRatio(smallUrl(url), url))),
+    new Promise((resolve) => window.setTimeout(resolve, 2000)),
+  ]);
+}
+
+function TopBar({ es, owner, children }: { es: boolean; owner: PublicProfile | null; children?: ReactNode }) {
   return (
     <div className="pf-top">
       <Link to={owner ? `/u/${owner.username}` : '/galeria'} className="pf-top-back ios-press" aria-label={es ? 'Volver al perfil' : 'Back to the profile'}>
         <ArrowLeft className="h-4 w-4" />
         <span className="pf-top-mark">makwin</span>
       </Link>
-      {visibility && onVisibility && (
-        <button type="button" onClick={onVisibility} className="pf-top-chip ios-press" data-visibility={visibility}>
-          <Icon key={visibility} className="icon-pop h-3.5 w-3.5" />
-          {visibility === 'public' ? (es ? 'Público' : 'Public') : visibility === 'link' ? (es ? 'Con enlace' : 'With link') : (es ? 'Solo tú lo ves' : 'Only you')}
-        </button>
-      )}
+      {children && <div className="pf-top-tools" data-keep="">{children}</div>}
     </div>
   );
 }
 
-function DockButton({ icon, label, onClick, strong = false }: { icon: React.ReactNode; label: string; onClick: () => void; strong?: boolean }) {
+function TopButton({ label, text, disabled, onClick, children }: { label: string; text?: string; disabled?: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className={cn('pf-dock-button ios-press', strong && 'pf-dock-button--strong')}>
-      {icon}
-      <span>{label}</span>
+    <button type="button" className="pf-top-button ios-press" data-text={text ? '' : undefined} aria-label={label} title={text ? undefined : label} disabled={disabled} onClick={onClick}>
+      {children}
+      {text && <span>{text}</span>}
     </button>
   );
 }

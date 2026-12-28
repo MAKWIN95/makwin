@@ -7,11 +7,11 @@ export type PortfolioVisibility = (typeof VISIBILITIES)[number];
 export const DISCIPLINES = ['musica', 'visual', 'fotografia', 'escritura', 'audiovisual', 'otro'] as const;
 export type Discipline = (typeof DISCIPLINES)[number];
 
-export const STYLES = ['clasico', 'galeria', 'moderno'] as const;
+export const STYLES = ['clasico', 'galeria', 'moderno', 'sala', 'cartel'] as const;
 export type PortfolioStyle = (typeof STYLES)[number];
 
 /** Backgrounds: a closed set, so every portfolio keeps the same quiet identity. The PDF uses the same one. */
-export const TONES = ['claro', 'papel', 'piedra', 'oscuro', 'pizarra'] as const;
+export const TONES = ['claro', 'papel', 'piedra', 'oscuro', 'pizarra', 'blanco', 'obra'] as const;
 export type PortfolioTone = (typeof TONES)[number];
 
 export const ACCENTS = ['tinta', 'arcilla', 'oliva', 'oceano', 'vino', 'oro'] as const;
@@ -27,9 +27,13 @@ export interface PortfolioDesign {
   style: PortfolioStyle;
   tone: PortfolioTone;
   accent: PortfolioAccent;
+  /** Only with the background 'obra': the deep colour taken from one of their works, as #rrggbb. */
+  color?: string;
 }
 
 export interface PortfolioInfo {
+  /** Their name as it reads here, when it is not the one of their profile. */
+  name?: string;
   /** One line under the name: "Productor musical", "Pintora". */
   headline: string;
   location: string;
@@ -42,7 +46,19 @@ export interface PortfolioInfo {
   heroImage: string | null;
 }
 
-export interface WorkPick { id: string; note: string }
+/** Small, medium or large on the wall: a third, half or the whole row. */
+export const SIZES = ['s', 'm', 'l'] as const;
+export type WorkSize = (typeof SIZES)[number];
+
+export interface WorkPick {
+  id: string;
+  note: string;
+  /** How it reads in the portfolio, when it is not the title it has on MAKWIN. */
+  title?: string;
+  size?: WorkSize;
+  /** The shape of its picture (width / height), kept so the wall is right from the first moment. */
+  ratio?: number;
+}
 export interface Entry { id: string; year: string; title: string; detail: string; link: string }
 export interface PortfolioFile { id: string; url: string; kind: FileKind; name: string; note: string }
 export interface LinkItem { id: string; url: string; label: string }
@@ -130,6 +146,11 @@ function pick<T extends string>(value: unknown, allowed: readonly T[], fallback:
   return allowed.includes(value as T) ? (value as T) : fallback;
 }
 
+/** Kept only when there is something to keep, so nothing saved before changes its shape. */
+function optional<K extends string, V>(key: K, value: V | '' | null | undefined): { [P in K]?: V } {
+  return (value ? { [key]: value } : {}) as { [P in K]?: V };
+}
+
 function idOf(value: unknown, used: Set<string>): string {
   let id = ID.test(String(value ?? '')) ? String(value) : '';
   while (!id || used.has(id)) id = Math.random().toString(36).slice(2, 10);
@@ -180,6 +201,9 @@ export function cleanPortfolio(raw: unknown, { ownFile }: CleanOptions): Portfol
   const email = line(info.email, LIMITS.short);
   const heroImage = String(info.heroImage ?? '');
 
+  const tone = pick(design.tone, TONES, DEFAULT_DESIGN.tone);
+  const color = /^#[0-9a-f]{6}$/i.test(String(design.color ?? '')) ? String(design.color).toLowerCase() : null;
+
   const sectionIds = new Set<string>();
   let fileCount = 0;
   const sections = list<Section>(input.sections, LIMITS.sections, (section, used) => {
@@ -199,7 +223,14 @@ export function cleanPortfolio(raw: unknown, { ownFile }: CleanOptions): Portfol
             const id = String(item.id ?? '');
             if (!UUID.test(id) || ids.has(id)) return null;
             ids.add(id);
-            return { id, note: line(item.note, LIMITS.line) };
+            const ratio = Number(item.ratio);
+            return {
+              id,
+              note: line(item.note, LIMITS.line),
+              ...optional('title', line(item.title, LIMITS.short)),
+              ...optional('size', SIZES.includes(item.size as WorkSize) ? (item.size as WorkSize) : null),
+              ...optional('ratio', ratio >= 0.1 && ratio <= 10 ? Math.round(ratio * 1000) / 1000 : null),
+            };
           }),
         };
       case 'entries':
@@ -256,10 +287,13 @@ export function cleanPortfolio(raw: unknown, { ownFile }: CleanOptions): Portfol
     discipline: pick(input.discipline, DISCIPLINES, 'otro'),
     design: {
       style: pick(design.style, STYLES, DEFAULT_DESIGN.style),
-      tone: pick(design.tone, TONES, DEFAULT_DESIGN.tone),
+      // The colour of a work means nothing without the colour itself.
+      tone: tone === 'obra' && !color ? 'oscuro' : tone,
       accent: pick(design.accent, ACCENTS, DEFAULT_DESIGN.accent),
+      ...optional('color', tone === 'obra' ? color : null),
     },
     info: {
+      ...optional('name', line(info.name, LIMITS.title)),
       headline: line(info.headline, LIMITS.short),
       location: line(info.location, LIMITS.short),
       email: EMAIL.test(email) ? email : '',
@@ -303,11 +337,11 @@ export function publicView(content: PortfolioContent, checked: Iterable<string>)
 
 /** Every piece of text in it, for the word check. */
 export function textsOf(content: PortfolioContent): string[] {
-  const texts = [content.info.headline, content.info.location];
+  const texts = [content.info.name ?? '', content.info.headline, content.info.location];
   for (const section of content.sections) {
     texts.push(section.title);
     if (section.type === 'about' || section.type === 'text') texts.push(section.text);
-    if (section.type === 'works') texts.push(...section.items.map((item) => item.note));
+    if (section.type === 'works') texts.push(...section.items.flatMap((item) => [item.title ?? '', item.note]));
     if (section.type === 'entries') texts.push(...section.items.flatMap((item) => [item.year, item.title, item.detail]));
     if (section.type === 'files') texts.push(...section.items.flatMap((item) => [item.name, item.note]));
     if (section.type === 'links') texts.push(...section.items.map((item) => item.label));
