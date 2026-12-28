@@ -30,6 +30,7 @@ import { useI18n } from '@/lib/i18n';
 import { usePageTitle } from '@/lib/page-title';
 import { FirstWorkSealLine } from '@/components/FirstWorkSeal';
 import Inauguracion from '@/components/Inauguracion';
+import { rememberReturn } from '@/lib/return-to';
 import { esPrimeraObra } from '@shared/lanzamiento';
 
 const CHECK_POLL_MS = 2500;
@@ -118,7 +119,7 @@ export default function WorkDetail() {
   const navigate = useNavigate();
   const location = useLocation();
   const { id } = useParams<{ id: string }>();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { language: currentLang, t } = useI18n();
   const worksContext = useWorks();
   const { isFollowing, setFollowing } = useFollow();
@@ -570,6 +571,16 @@ export default function WorkDetail() {
             {!phone && work.status === 'published' && work.comment_count !== undefined && <div className="page-enter">{talk}</div>}
 
             {author && <MoreFromArtist author={author} artistId={work.user_id} workId={work.id} isMine={isMine} />}
+
+            {/* Many arrive here from a link someone sent them: one quiet line, only for those without an account. */}
+            {!authLoading && !user && (
+              <p className="page-enter border-t border-[hsl(var(--border))] pt-5 text-sm leading-relaxed text-[hsl(var(--muted-foreground))]">
+                {es ? '¿Tú también haces arte? ' : 'Do you make art too? '}
+                <Link to="/registro" state={{ returnTo: '/portfolio' }} onClick={() => rememberReturn('/portfolio')} className="tap-area text-[hsl(var(--foreground))] underline underline-offset-4 decoration-[hsl(var(--foreground)/0.3)]">
+                  {es ? 'Monta tu portfolio' : 'Make your portfolio'}
+                </Link>
+              </p>
+            )}
           </div>
         </div>
 

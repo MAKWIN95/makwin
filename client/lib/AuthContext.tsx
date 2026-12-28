@@ -2,7 +2,6 @@ import React, { createContext, useContext, useEffect, useState, useCallback, use
 import { track, cardOrigin } from '@/lib/analytics';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase, Profile, DEFAULT_USER_AVATAR } from './supabase';
-import { getPasswordPolicyError } from './passwordPolicy';
 import { captchaToken } from './captcha';
 import { isPlaceholderUsername, isReservedUsername, isValidUsername, isUsernameUniqueViolation, normalizeUsername } from '@shared/username';
 
@@ -24,7 +23,7 @@ interface AuthContextType {
   refreshProfile: () => Promise<void>;
   /** Shows a change everywhere at once, before the database has answered. */
   patchProfile: (updates: Partial<Profile>) => void;
-  completeGoogleSignUp: (username: string, password: string, displayName: string) => Promise<{ error: string | null }>;
+  completeGoogleSignUp: (username: string, displayName: string) => Promise<{ error: string | null }>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -358,35 +357,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { error } = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken: await captchaToken() } });
 
       if (error) {
-        // Si falla el login, verificamos si el email existe
-        if (error.message.includes('Invalid login credentials')) {
-          try {
-            const response = await fetch('/api/check-email-exists', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ email }),
-            });
-            // A refused check (too many tries, server trouble) says nothing about the account.
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const { exists } = await response.json();
-
-            if (!exists) {
-              return {
-                error: 'USER_NOT_FOUND'
-              };
-            }
-
-            return {
-              error: 'INVALID_PASSWORD'
-            };
-          } catch (err) {
-            // Si falla la verificación, devolvemos un mensaje genérico
-            return {
-              error: 'INVALID_CREDENTIALS'
-            };
-          }
-        }
-
+        // The same answer for everyone: it never tells which addresses have an account, and
+        // someone who joined with Google has no password, so «wrong password» would mislead them.
+        if (error.message.includes('Invalid login credentials')) return { error: 'INVALID_CREDENTIALS' };
         return { error: error.message };
       }
       track('inicio-sesion', { metodo: 'email' });
@@ -501,7 +474,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error: error?.message ?? null };
   };
 
-  const completeGoogleSignUp = async (username: string, password: string, displayName: string) => {
+  const completeGoogleSignUp = async (username: string, displayName: string) => {
     const effectiveUser = user ?? onboardingUser;
     if (!effectiveUser?.id) return { error: 'NO_SESSION' };
 
@@ -532,65 +505,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { error: 'USERNAME_TAKEN' };
       }
 
-      const passwordPolicyError = getPasswordPolicyError(password);
-      if (passwordPolicyError) {
-        return { error: passwordPolicyError };
-      }
-
-      // Prefer setting password via server-side admin endpoint to avoid triggering provider emails
-      // and to ensure a stable admin-side operation. Use the current client access token to validate identity.
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        const accessToken = session?.access_token || '';
-
-        if (!accessToken) {
-          throw new Error('No se pudo completar la configuración porque no hay un token de acceso para actualizar la contraseña. Inténtalo otra vez.');
-        }
-
-        const resp = await fetch('/api/admin-set-password', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify({ userId: effectiveUser.id, password }),
-        });
-
-        if (!resp.ok) {
-          const payload = await resp.json().catch(() => ({}));
-          const message = payload?.error || payload?.message || 'No se pudo completar la configuración de la contraseña.';
-          throw new Error(message);
-        }
-
-        // After updating password, Supabase may rotate/refresh the session. Wait briefly for the client
-        // session to reflect the current user so subsequent DB writes use a stable auth token.
-        const waitForSessionMatch = async (userId: string, timeoutMs = 5000) => {
-          const start = Date.now();
-          while (Date.now() - start < timeoutMs) {
-            try {
-              const { data: { session } } = await supabase.auth.getSession();
-              if (session && session.user && session.user.id === userId) return true;
-            } catch (e) {
-              // ignore and retry
-            }
-            // small delay
-            await new Promise((r) => setTimeout(r, 300));
-          }
-          return false;
-        };
-
-        try {
-          await waitForSessionMatch(effectiveUser.id, 5000);
-        } catch (e) {
-          // non-fatal - proceed anyway, we'll handle DB errors below
-          console.warn('[AuthContext] waitForSessionMatch error:', e);
-        }
-      } catch (err) {
-        console.warn('[AuthContext] Failed to set password:', err);
-        throw err;
-      }
-
-            const profilePayload = {
+      // No password is asked for: Google is their way in. Whoever wants one too makes it
+      // from the emailed link or in Settings.
+      const profilePayload = {
         id: effectiveUser.id,
         username: uname,
         display_name: safeDisplayName,

@@ -46,16 +46,16 @@ export const AUTH_EMAILS: Record<string, Record<EmailLanguage, AuthCopy>> = {
   },
   'reset-password': {
     es: {
-      subject: 'Restablece tu contraseña de MAKWIN',
-      title: 'Restablece tu contraseña',
+      subject: 'Crea tu contraseña nueva de MAKWIN',
+      title: 'Crea tu contraseña nueva',
       preheader: 'Crea una contraseña nueva para tu cuenta de MAKWIN.',
-      blocks: action('es', '{{ .ConfirmationURL }}', 'CREAR CONTRASEÑA NUEVA', 'Hemos recibido una solicitud para cambiar la contraseña de tu cuenta. El enlace caduca en una hora y solo se puede usar una vez.', 'Si no lo has pedido tú, ignora este mensaje: tu contraseña no cambiará.'),
+      blocks: action('es', '{{ .ConfirmationURL }}', 'CREAR CONTRASEÑA NUEVA', 'Hemos recibido una solicitud para crear o cambiar la contraseña de tu cuenta. El enlace caduca en una hora y solo se puede usar una vez.', 'Si no lo has pedido tú, ignora este mensaje: tu cuenta seguirá igual.'),
     },
     en: {
-      subject: 'Reset your MAKWIN password',
-      title: 'Reset your password',
+      subject: 'Create your new MAKWIN password',
+      title: 'Create your new password',
       preheader: 'Create a new password for your MAKWIN account.',
-      blocks: action('en', '{{ .ConfirmationURL }}', 'CREATE NEW PASSWORD', 'We received a request to change your account password. This link expires in one hour and can only be used once.', 'If you did not ask for this, ignore this message: your password will not change.'),
+      blocks: action('en', '{{ .ConfirmationURL }}', 'CREATE NEW PASSWORD', 'We received a request to create or change your account password. This link expires in one hour and can only be used once.', 'If you did not ask for this, ignore this message: your account stays as it is.'),
     },
   },
   'magic-link': {

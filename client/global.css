@@ -945,6 +945,18 @@ html.has-tabbar .work-actions--under { bottom: calc(82px + env(safe-area-inset-b
   overflow: hidden;
 }
 
+/* A link inside a sentence, in blue: only where the words themselves are what you tap. */
+.inline-link {
+  padding: 4px 0;
+  color: rgb(29 95 214);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: opacity 0.2s ease-out;
+}
+.dark .inline-link { color: rgb(125 178 255); }
+.inline-link:active { opacity: 0.6; }
+@media (hover: hover) { :is(.inline-link, span:hover > .inline-link):hover { opacity: 0.75; } }
+
 /* The photo's options: few groups, each with its name. */
 .photo-options {
   display: flex;

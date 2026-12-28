@@ -63,6 +63,32 @@ export async function makeNonce(): Promise<{ raw: string; hashed: string }> {
   return { raw, hashed };
 }
 
+let prepared: GoogleIdentity | null = null;
+
+function draw(google: GoogleIdentity, parent: HTMLElement, width: number, language: 'es' | 'en') {
+  parent.replaceChildren();
+  google.accounts.id.renderButton(parent, {
+    type: 'standard',
+    theme: 'outline',
+    size: 'large',
+    shape: 'pill',
+    text: 'continue_with',
+    logo_alignment: 'center',
+    width: Math.max(200, Math.min(400, Math.round(width))),
+    locale: language,
+  });
+}
+
+/**
+ * A second door to the button already on the page: same question, same one-use value and same
+ * answer. Preparing Google twice would leave the first button with a value that no longer fits.
+ */
+export function mountGoogleTwin(parent: HTMLElement, language: 'es' | 'en'): boolean {
+  if (!prepared) return false;
+  draw(prepared, parent, 400, language);
+  return true;
+}
+
 /**
  * Puts Google's own button inside `parent` and calls `onToken` with the signed token
  * once the person picks an account. Each call prepares a new one-use value.
@@ -85,15 +111,6 @@ export async function mountGoogleButton(
       if (response.credential) options.onToken(response.credential, nonce.raw);
     },
   });
-  parent.replaceChildren();
-  google.accounts.id.renderButton(parent, {
-    type: 'standard',
-    theme: 'outline',
-    size: 'large',
-    shape: 'pill',
-    text: 'continue_with',
-    logo_alignment: 'center',
-    width: Math.max(200, Math.min(400, Math.round(options.width))),
-    locale: options.language,
-  });
+  prepared = google;
+  draw(google, parent, options.width, options.language);
 }

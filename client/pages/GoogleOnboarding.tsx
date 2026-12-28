@@ -1,10 +1,8 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthContext';
 import { useI18n } from '@/lib/i18n';
-import { getPasswordPolicyError, getPasswordStrengthScore } from '@/lib/passwordPolicy';
 import { checkUsernameAvailability, type UsernameAvailability } from '@/lib/usernameAvailability';
 import { isValidUsername, normalizeUsername, USERNAME_MAX_LENGTH } from '@shared/username';
 import { getAuthErrorMessage } from '@/lib/authErrors';
@@ -60,10 +58,6 @@ export default function GoogleOnboardingPage() {
 
   const [username, setUsername] = useState<string>('');
   const [displayName, setDisplayName] = useState<string>(user?.user_metadata?.full_name || user?.user_metadata?.name || '');
-  const [password, setPassword] = useState<string>('');
-  const [confirm, setConfirm] = useState<string>('');
-  const [showPw, setShowPw] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [availability, setAvailability] = useState<UsernameAvailability>('idle');
@@ -130,7 +124,7 @@ export default function GoogleOnboardingPage() {
 
     const finalUsername = normalizeUsername(username);
 
-    if (!finalUsername || !displayName.trim() || !password.trim() || !confirm.trim()) {
+    if (!finalUsername || !displayName.trim()) {
       setError(es ? 'Todos los campos son obligatorios.' : 'All fields are required.');
       return;
     }
@@ -155,19 +149,8 @@ export default function GoogleOnboardingPage() {
       return;
     }
 
-    const passwordPolicyError = getPasswordPolicyError(password, language);
-    if (passwordPolicyError) {
-      setError(passwordPolicyError);
-      return;
-    }
-
-    if (password !== confirm) {
-      setError(es ? 'Las contraseñas no coinciden.' : "Passwords don't match.");
-      return;
-    }
-
     setLoading(true);
-    const res = await completeGoogleSignUp(finalUsername, password, displayName.trim());
+    const res = await completeGoogleSignUp(finalUsername, displayName.trim());
     setLoading(false);
 
     if (res.error) {
@@ -189,9 +172,6 @@ export default function GoogleOnboardingPage() {
     await signOut();
     navigate('/login', { replace: true });
   };
-
-  const score = getPasswordStrengthScore(password);
-  const strengthLabel = score <= 1 ? (es ? 'Débil' : 'Weak') : score === 2 ? (es ? 'Media' : 'Fair') : (es ? 'Fuerte' : 'Strong');
 
   return (
     <div className="relative min-h-screen bg-black flex items-center justify-center px-4 py-10">
@@ -235,38 +215,11 @@ export default function GoogleOnboardingPage() {
               <input aria-label={es ? 'Nombre a mostrar' : 'Display name'} autoComplete="name" maxLength={60} value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="w-full rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] px-3 py-2.5 text-sm outline-none transition focus:border-[hsl(var(--ring))]" placeholder={es ? 'Tu nombre' : 'Your name'} />
             </div>
 
-            <div>
-              <label className="mb-2 block text-sm font-medium text-[hsl(var(--foreground))]">{es ? 'Establece una contraseña' : 'Set a password'}</label>
-              <div className="relative">
-                <input aria-label={es ? 'Contraseña' : 'Password'} autoComplete="new-password" type={showPw ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] px-3 py-2.5 pr-10 text-sm outline-none transition focus:border-[hsl(var(--ring))]" placeholder={es ? '••••••••' : '••••••••'} />
-                <button type="button" aria-label={showPw ? (es ? 'Ocultar contraseña' : 'Hide password') : (es ? 'Mostrar contraseña' : 'Show password')} onClick={() => setShowPw(s => !s)} className="absolute inset-y-0 right-3 flex items-center text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]">
-                  {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-
-              <div className="mt-3 flex items-center gap-2">
-                <div className="h-2 flex-1 overflow-hidden rounded-full bg-[hsl(var(--muted))]">
-                  <div className={`h-full rounded-full transition-all ${score <= 1 ? 'bg-red-500' : score === 2 ? 'bg-yellow-400' : 'bg-emerald-400'}`} style={{ width: `${(score / 4) * 100}%` }} />
-                </div>
-                <span className="text-[10px] uppercase tracking-[0.12em] text-[hsl(var(--muted-foreground))]">{strengthLabel}</span>
-              </div>
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-medium text-[hsl(var(--foreground))]">{es ? 'Repite la contraseña' : 'Confirm password'}</label>
-              <div className="relative">
-                <input aria-label={es ? 'Repite la contraseña' : 'Confirm password'} autoComplete="new-password" type={showConfirm ? 'text' : 'password'} value={confirm} onChange={(e) => setConfirm(e.target.value)} className="w-full rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] px-3 py-2.5 pr-10 text-sm outline-none transition focus:border-[hsl(var(--ring))]" placeholder={es ? '••••••••' : '••••••••'} />
-                <button type="button" aria-label={showConfirm ? (es ? 'Ocultar confirmación' : 'Hide confirmation') : (es ? 'Mostrar confirmación' : 'Show confirmation')} onClick={() => setShowConfirm(s => !s)} className="absolute inset-y-0 right-3 flex items-center text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]">
-                  {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-            </div>
-
             {error && <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">{error}</div>}
 
             <button
               type="submit"
-              disabled={loading || availability !== 'available' || !username || !displayName.trim() || !password || !confirm || !!getPasswordPolicyError(password, language) || password !== confirm}
+              disabled={loading || availability !== 'available' || !username || !displayName.trim()}
               className="w-full rounded-xl bg-[hsl(var(--foreground))] px-4 py-3 text-sm font-medium text-[hsl(var(--background))] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading ? (es ? 'Guardando...' : 'Saving...') : (es ? 'Continuar' : 'Continue')}

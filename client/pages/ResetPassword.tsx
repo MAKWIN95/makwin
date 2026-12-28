@@ -150,10 +150,10 @@ export default function ResetPassword() {
       <div className="w-full max-w-md mx-auto px-4 py-16">
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-[hsl(var(--foreground))] mb-2">
-            {es ? 'Restablecer contraseña' : 'Reset password'}
+            {es ? 'Tu contraseña' : 'Your password'}
           </h1>
           <p className="text-[hsl(var(--muted-foreground))]">
-            {linkExpired ? (es ? 'El enlace ha caducado' : 'This link has expired') : (es ? 'Introduce tu nueva contraseña' : 'Enter your new password')}
+            {linkExpired ? (es ? 'El enlace ha caducado' : 'This link has expired') : (es ? 'Escribe la contraseña que quieres usar' : 'Write the password you want to use')}
           </p>
         </div>
 
@@ -226,7 +226,7 @@ export default function ResetPassword() {
               <div className="flex items-center gap-3 p-4 bg-green-500/10 border border-green-500/20 rounded-lg">
                 <CheckCircle2 className="w-5 h-5 text-green-500 shrink-0" />
                 <p className="text-sm text-green-500">
-                  {es ? '¡Contraseña actualizada! Redirigiendo...' : 'Password updated! Redirecting...'}
+                  {es ? '¡Contraseña guardada! Redirigiendo...' : 'Password saved! Redirecting...'}
                 </p>
               </div>
             )}
@@ -271,10 +271,10 @@ export default function ResetPassword() {
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  {es ? 'Restableciendo...' : 'Resetting...'}
+                  {es ? 'Guardando...' : 'Saving...'}
                 </>
               ) : (
-                es ? 'Restablecer contraseña' : 'Reset password'
+                es ? 'Guardar contraseña' : 'Save password'
               )}
             </Button>
           </form>

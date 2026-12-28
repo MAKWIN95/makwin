@@ -30,7 +30,7 @@ describe('account emails through our own hook', () => {
   it('writes the reset email in Spanish with a working link', () => {
     const [mail] = buildAuthEmails(recovery, SUPABASE, FROM);
     expect(mail.to).toBe('ana@example.com');
-    expect(mail.subject).toBe('Restablece tu contraseña de MAKWIN');
+    expect(mail.subject).toBe('Crea tu contraseña nueva de MAKWIN');
     const link = `${SUPABASE}/auth/v1/verify?token=abc%26def&type=recovery&redirect_to=https%3A%2F%2Fmakwin.art%2Freset%3Fx%3D1%26y%3D2`;
     expect(mail.text).toContain(link);
     expect(mail.html).toContain(link.replace(/&/g, '&amp;'));
@@ -39,7 +39,7 @@ describe('account emails through our own hook', () => {
 
   it('speaks English to someone who chose it', () => {
     const [mail] = buildAuthEmails({ ...recovery, user: { ...recovery.user, user_metadata: { language_preference: 'en' } } }, SUPABASE, FROM);
-    expect(mail.subject).toBe('Reset your MAKWIN password');
+    expect(mail.subject).toBe('Create your new MAKWIN password');
   });
 
   it('sends a secure email change to both addresses with the right tokens', () => {

@@ -433,7 +433,7 @@
 
     function errorText(b) {
       var raw = String((b && (b.error_code || '')) + ' ' + (b && (b.msg || b.error_description || b.message || b.error || ''))).toLowerCase();
-      if (raw.indexOf('invalid_credentials') !== -1 || raw.indexOf('invalid login') !== -1) return T('El correo o la contraseña no son correctos.');
+      if (raw.indexOf('invalid_credentials') !== -1 || raw.indexOf('invalid login') !== -1) return T('El correo o la contraseña no son correctos. Si creaste tu cuenta con Google, usa el botón de Google.');
       if (raw.indexOf('email_not_confirmed') !== -1 || raw.indexOf('not confirmed') !== -1) return T('Antes confirma tu correo: abre el enlace que te enviamos al crear la cuenta.');
       if (raw.indexOf('profiles_username') !== -1 || raw.indexOf('database error saving new user') !== -1) return T('Ese nombre de usuario ya está en uso.');
       if (raw.indexOf('already registered') !== -1 || raw.indexOf('already exists') !== -1 || raw.indexOf('user_already_exists') !== -1) return T('Este correo ya tiene una cuenta. Inicia sesión.');

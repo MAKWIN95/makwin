@@ -402,6 +402,9 @@ Cada versión sale entera de golpe (Vercel) y quien tiene la web abierta sigue c
 - **Obra a medias:** al ir a iniciar sesión desde «Subir», la obra espera en memoria (`waiting` en `UploadWork.tsx`) y no se cambia de versión mientras.
 - **Publicar dos veces lo mismo** en 15 minutos (se perdió la respuesta) devuelve la obra que ya existe.
 - **Ventanas:** usa `useDialog` (`client/hooks/use-dialog.ts`): foco dentro, Tab en círculo, Escape, y el foco vuelve a su sitio.
+- **Google sin contraseña** (desde v1.1.94): al completar la cuenta solo se piden usuario y nombre. `/api/admin-set-password` se queda para las páginas que siguieran abiertas con la versión anterior. Quien quiera contraseña la crea desde el correo o en Ajustes.
+- **Datos que no valen** (desde v1.1.94): `SignInFailed.tsx` da la misma respuesta a todos (no dice si el correo tiene cuenta), con enlace al botón de Google (`mountGoogleTwin`: un segundo botón sin volver a preparar Google) y otro para crear una contraseña por correo.
+- **Invitación en la obra** (desde v1.1.94): quien mira una obra sin cuenta ve al final «¿Tú también haces arte? Monta tu portfolio». Tras crear la cuenta llega a `/portfolio`.
 - **Dentro de TikTok o Instagram** Google no deja iniciar sesión: `client/lib/in-app-browser.ts` y la misma lista en `public/espera/espera.js`.
 
 ### Denuncias y revisión (desde v1.1.63)

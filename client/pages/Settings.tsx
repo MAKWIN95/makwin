@@ -20,6 +20,8 @@ export default function Settings() {
   const { user, signOut, resetPassword } = useAuth();
   const { language } = useI18n();
   const es = language === 'es';
+  // Whoever joined with Google may have no password at all.
+  const google = [user?.app_metadata?.provider, ...(user?.app_metadata?.providers ?? [])].includes('google');
   
   // Password change state
   const [newPassword, setNewPassword] = useState('');
@@ -202,8 +204,13 @@ export default function Settings() {
         {/* Change Password */}
         <div className="bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-lg p-6 mb-8">
           <h2 className="text-lg font-semibold text-[hsl(var(--foreground))] mb-4">
-            {es ? 'Cambiar contraseña' : 'Change password'}
+            {google ? (es ? 'Contraseña' : 'Password') : es ? 'Cambiar contraseña' : 'Change password'}
           </h2>
+          {google && (
+            <p className="-mt-2 mb-4 text-sm text-[hsl(var(--muted-foreground))]">
+              {es ? 'Entras con Google, así que no la necesitas. Si también quieres entrar con tu correo, créala o cámbiala aquí.' : 'You sign in with Google, so you do not need one. To sign in with your email too, create or change it here.'}
+            </p>
+          )}
 
           {/* Error/Success for password change - positioned right below title */}
           {passwordError && (
@@ -266,7 +273,7 @@ export default function Settings() {
                   {es ? 'Actualizando...' : 'Updating...'}
                 </>
               ) : (
-                es ? 'Cambiar contraseña' : 'Change password'
+                google ? (es ? 'Guardar contraseña' : 'Save password') : es ? 'Cambiar contraseña' : 'Change password'
               )}
             </Button>
           </form>

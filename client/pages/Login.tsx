@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { getAuthErrorMessage } from '@/lib/authErrors';
 import { safeReturn, takeReturn } from '@/lib/return-to';
 import GoogleSignInButton from '@/components/GoogleSignInButton';
+import SignInFailed from '@/components/SignInFailed';
 
 type Mode = 'login' | 'forgot';
 
@@ -32,6 +33,9 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [refused, setRefused] = useState(false);
+  // They came to make their first password, not to replace one they forgot.
+  const [making, setMaking] = useState(false);
   const [resetSent, setResetSent] = useState(false);
   const [needsConfirmation, setNeedsConfirmation] = useState(false);
   const [confirmationSent, setConfirmationSent] = useState(false);
@@ -48,6 +52,7 @@ export default function Login() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setRefused(false);
     setNeedsConfirmation(false);
     setConfirmationSent(false);
     setLoading(true);
@@ -55,18 +60,8 @@ export default function Login() {
     setLoading(false);
     if (error) {
       // Parse error codes and show user-friendly messages
-      if (error === 'USER_NOT_FOUND') {
-        setError(es
-          ? 'Este correo no está registrado. ¿Quieres crear una cuenta?'
-          : 'This email is not registered. Would you like to create an account?');
-      } else if (error === 'INVALID_PASSWORD') {
-        setError(es
-          ? 'Contraseña incorrecta.'
-          : 'Incorrect password.');
-      } else if (error === 'INVALID_CREDENTIALS') {
-        setError(es
-          ? 'Email o contraseña incorrectos.'
-          : 'Incorrect email or password.');
+      if (error === 'INVALID_CREDENTIALS') {
+        setRefused(true);
       } else if (error.includes('Email not confirmed') || error.includes('not confirmed')) {
         setError(es
           ? 'Verifica tu correo electrónico. No hemos confirmado tu cuenta aún.'
@@ -78,6 +73,13 @@ export default function Login() {
     } else {
       goBack();
     }
+  };
+
+  const askForLink = (first: boolean) => {
+    setMaking(first);
+    setMode('forgot');
+    setError('');
+    setRefused(false);
   };
 
   const handleReset = async (e: React.FormEvent) => {
@@ -160,7 +162,7 @@ export default function Login() {
         <div className="glass-panel p-8">
 
           {mode === 'login' && (
-            <>
+            <div key="login" className="page-enter">
               <h1 className="text-xl font-light mb-6 text-[hsl(var(--foreground))]">
                 {es ? 'Iniciar sesión' : 'Sign in'}
               </h1>
@@ -201,6 +203,7 @@ export default function Login() {
                   className="w-full px-4 py-3 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--input))] text-sm text-[hsl(var(--foreground))] placeholder:text-[hsl(var(--muted-foreground))] focus:outline-none focus:ring-2 focus:ring-[hsl(var(--ring))] transition-all"
                 />
 
+                <SignInFailed open={refused} es={es} onGoogle={handleGoogle} onMakePassword={() => askForLink(true)} />
                 {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
                 {needsConfirmation && !confirmationSent && (
                   <button type="button" onClick={handleResendConfirmation} disabled={loading} className="tap-area text-sm text-[hsl(var(--foreground))] underline underline-offset-2 disabled:opacity-50">
@@ -223,7 +226,7 @@ export default function Login() {
               </form>
 
               <button
-                onClick={() => { setMode('forgot'); setError(''); }}
+                onClick={() => askForLink(false)}
                 className="w-full text-center text-xs phone:text-sm phone:min-h-11 phone:mt-2 text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] mt-4 transition-colors"
               >
                 {es ? '¿Olvidaste tu contraseña?' : 'Forgot your password?'}
@@ -235,11 +238,11 @@ export default function Login() {
                   {es ? 'Registrarse' : 'Sign up'}
                 </Link>
               </p>
-            </>
+            </div>
           )}
 
           {mode === 'forgot' && (
-            <>
+            <div key="forgot" className="page-enter">
               <button
                 onClick={() => { setMode('login'); setError(''); setResetSent(false); }}
                 className="text-xs text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] mb-5 flex items-center gap-1 transition-colors"
@@ -248,12 +251,12 @@ export default function Login() {
               </button>
 
               <h1 className="text-xl font-light mb-2 text-[hsl(var(--foreground))]">
-                {es ? 'Recuperar contraseña' : 'Reset password'}
+                {making ? (es ? 'Crear contraseña' : 'Create a password') : es ? 'Recuperar contraseña' : 'Reset password'}
               </h1>
               <p className="text-sm text-[hsl(var(--muted-foreground))] mb-6">
-                {es
-                  ? 'Te enviaremos un enlace para restablecer tu contraseña.'
-                  : "We'll send you a link to reset your password."}
+                {making
+                  ? (es ? 'Escribe tu correo y te mandamos un enlace para crearla.' : 'Write your email and we will send you a link to create it.')
+                  : (es ? 'Te enviaremos un enlace para restablecer tu contraseña.' : "We'll send you a link to reset your password.")}
               </p>
 
               {resetSent ? (
@@ -261,8 +264,8 @@ export default function Login() {
                   <div className="text-3xl mb-3">📬</div>
                   <p className="text-sm text-[hsl(var(--foreground))]">
                     {es
-                      ? 'Revisa tu bandeja de entrada.'
-                      : 'Check your inbox.'}
+                      ? 'Si ese correo tiene cuenta en MAKWIN, te llegará el enlace en unos minutos. Mira también en el correo no deseado.'
+                      : 'If that address has a MAKWIN account, the link will arrive in a few minutes. Check your spam folder too.'}
                   </p>
                 </div>
               ) : (
@@ -287,7 +290,7 @@ export default function Login() {
                   </button>
                 </form>
               )}
-            </>
+            </div>
           )}
         </div>
       </div>
