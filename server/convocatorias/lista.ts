@@ -61,7 +61,7 @@ export const CONVOCATORIAS: Convocatoria[] = [
   {
     nombre: 'Premio Kreadoras', organiza: 'Kreadoras y Fundación Nadine', artes: ['pintura', 'ilustracion', 'fotografia'],
     que: 'Una obra física (pintura, dibujo, collage, ilustración, foto analógica) o de arte digital.', cierra: '2027-01-10', hora: '23:59', premio: '650 € y 150 € en material por categoría, y exposición en Madrid', coste: 'Sin coste, pero las finalistas pagan embalaje, transporte y marco',
-    fuera: true, quien: 'Mujeres artistas mayores de 18, de cualquier país', cedes: 'Todas las que se presentan, ganen o no, dejan usar las imágenes de su obra dos años para difundir el premio. Si se vende en la exposición, se quedan el 10 %.',
+    fuera: true, quien: 'Mujeres artistas mayores de 18, de cualquier país', cedes: 'Todas las que se presentan, ganen o no, dejan usar las imágenes de su obra dos años para difundir el premio. Si se vende en la exposición colectiva, las bases dicen que se quedan el 10 %. Además, cada sala aplica su propia comisión: te la dicen si quedas finalista, para que la aceptes o no.',
     ia: 'Prohibida en obra física; en digital hay que decirlo', bases: 'https://premiokreadoras.com/bases/', comprobada: '2026-12-25',
   },
   {
