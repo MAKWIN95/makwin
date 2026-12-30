@@ -15,8 +15,15 @@ const GUARDAR_SECONDS = MESES * 31 * 86400;
 /** Per address in ten minutes, and per day in all: an attack must never fill the Redis the mail queue lives in. */
 const MAX_POR_VISITA = 300;
 const MAX_POR_DIA = 30000;
-/** How long the owner's home stays out of the count since his app last said «I am at home». */
-const CASA_SECONDS = 30 * 86400;
+/**
+ * A browser that asked not to be counted (/?nocontar=1: the team's own). A mark in the device, not in the
+ * network, so it works on any wifi and the rest of the house counts. The longest a browser allows, and
+ * renewed at each visit; a cookie because Safari forgets what scripts store after a week without coming.
+ */
+const NO_CONTAR = 'makwin_no_contar';
+const noContar = (si: boolean) => new Response(null, { status: 204, headers: {
+  'Cache-Control': 'no-store', 'Set-Cookie': `${NO_CONTAR}=${si ? 1 : ''}; Path=/; Max-Age=${si ? 400 * 86400 : 0}; HttpOnly; Secure; SameSite=Lax`, ...(si ? { 'X-No-Contar': '1' } : {}),
+} });
 const HOSTS = ['www.makwin.art', 'makwin.art', 'makwin.vercel.app'];
 const ROBOTS = /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|python|curl|wget|monitor|scan/i;
 
@@ -67,9 +74,8 @@ async function redis(env: Env, command: string[]): Promise<unknown> {
   return out.result;
 }
 
-// One trip and one command for each visit: is it the owner's home?, limit, write, keep.
-const APUNTAR = `if redis.call('EXISTS',KEYS[3])==1 then return 2 end
-local n=redis.call('INCR',KEYS[1])
+// One trip and one command for each visit: limit, write, keep.
+const APUNTAR = `local n=redis.call('INCR',KEYS[1])
 if n==1 then redis.call('EXPIRE',KEYS[1],600) end
 if n>tonumber(ARGV[2]) or redis.call('LLEN',KEYS[2])>=tonumber(ARGV[3]) then return 0 end
 if redis.call('RPUSH',KEYS[2],ARGV[1])==1 then redis.call('EXPIRE',KEYS[2],ARGV[4]) end
@@ -79,8 +85,6 @@ async function firma(env: Env, text: string, n: number): Promise<string> {
   const key = await crypto.subtle.importKey('raw', enc.encode(env.GATE_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return hex(await crypto.subtle.sign('HMAC', key, enc.encode(text))).slice(0, n);
 }
-/** The owner's home, signed like everything else: the address itself is never kept. */
-const casaDe = async (env: Env, address: string) => `visitas:casa:${await firma(env, `casa|${address}`, 32)}`;
 
 const listaDe = (dia: string) => `visitas:${dia}`;
 const vacio = (status = 204) => new Response(null, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -95,6 +99,8 @@ async function apunta(req: Request, env: Env, address: string, now: number): Pro
     const raw = await req.text();
     if (raw.length > 2000) return vacio();
     const b = JSON.parse(raw) as Record<string, unknown>;
+    if (b.nocontar === 1 || b.nocontar === 0) return noContar(b.nocontar === 1);
+    if (new RegExp(`(^|; *)${NO_CONTAR}=1`).test(req.headers.get('cookie') || '')) return noContar(true);
     const accion = typeof b.e === 'string' && /^[a-z0-9-]{1,40}$/.test(b.e) ? b.e : '';
     const segundos = typeof b.s === 'number' && b.s > 0 ? Math.min(3600, Math.round(b.s)) : 0;
     const dia = diaMadrid(new Date(now));
@@ -105,9 +111,7 @@ async function apunta(req: Request, env: Env, address: string, now: number): Pro
       h('x-vercel-ip-country').slice(0, 2), h('x-vercel-ip-city'), near('x-vercel-ip-latitude'), near('x-vercel-ip-longitude'), ...aparato(ua),
     ];
     const freno = `rl:visitas:${await firma(env, `freno:${dia}|${address}`, 16)}:${Math.floor(now / 600000)}`;
-    const hecho = await redis(env, ['EVAL', APUNTAR, '3', freno, listaDe(dia), await casaDe(env, address), JSON.stringify(linea), String(MAX_POR_VISITA), String(MAX_POR_DIA), String(GUARDAR_SECONDS)]);
-    // /contador.js then leaves this browser out for a while, also away from home.
-    if (hecho === 2) return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store', 'X-No-Contar': '1' } });
+    await redis(env, ['EVAL', APUNTAR, '2', freno, listaDe(dia), JSON.stringify(linea), String(MAX_POR_VISITA), String(MAX_POR_DIA), String(GUARDAR_SECONDS)]);
   } catch { /* a lost count is better than a broken page */ }
   return vacio();
 }
@@ -162,10 +166,6 @@ export async function visitasEn(req: Request, env: Env, address: string, supa: S
   if (!url.pathname.startsWith(`${VISITAS_PATH}/`)) return null;
   if (req.method !== 'GET' || !(await esElDueno(req, hash))) return json(404, { error: 'No hay nada aquí.' });
   try {
-    // His app says «this is my home» (?casa=1): what is opened from here is him, not a visitor.
-    if (url.pathname === `${VISITAS_PATH}/totales` && url.searchParams.get('casa') === '1' && env.GATE_SECRET && address !== 'desconocida') {
-      await redis(env, ['SET', await casaDe(env, address), '1', 'EX', String(CASA_SECONDS)]);
-    }
     if (url.pathname === `${VISITAS_PATH}/totales`) return json(200, await totales(env, supa));
     if (url.pathname === `${VISITAS_PATH}/datos`) {
       const dia = url.searchParams.get('dia') || diaMadrid(new Date(now));

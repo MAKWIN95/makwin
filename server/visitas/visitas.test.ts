@@ -25,7 +25,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 const post = (body: unknown, headers: Record<string, string> = {}) =>
   new Request(`${site}/__v`, { method: 'POST', body: JSON.stringify(body), headers: { origin: site, 'user-agent': IPHONE, 'x-vercel-ip-country': 'ES', 'x-vercel-ip-city': 'Sant%20Boi', 'x-vercel-ip-latitude': '41.3436', 'x-vercel-ip-longitude': '2.0366', ...headers } });
 const count = (body: unknown, headers = {}, ip = '1.2.3.4', now = NOW) => visitasEn(post(body, headers), env, ip, null, now);
-const line = (i = 0) => JSON.parse(sent[i][6]) as unknown[];
+const line = (i = 0) => JSON.parse(sent[i][5]) as unknown[];
 
 describe('lo que se apunta', () => {
   it('una visita: página, origen, ciudad y aparato, en el día de Madrid', async () => {
@@ -96,36 +96,29 @@ describe('solo el dueño lee', () => {
   });
 });
 
-describe('la casa del dueño no cuenta', () => {
-  const totales = (query: string, key: string, ip: string) => visitasEn(new Request(`${site}/__v/totales${query}`, { headers: { authorization: `Bearer ${key}` } }), env, ip, null, NOW, HASH);
-  const marcas = () => sent.filter((c) => c[0] === 'SET');
-
-  it('solo su app puede decir cuál es, y no se guarda la dirección', async () => {
-    await totales('?casa=1', 'b'.repeat(64), '9.9.9.9');
-    await totales('', KEY, '9.9.9.9');
-    expect(marcas()).toHaveLength(0);
-    await totales('?casa=1', KEY, '9.9.9.9');
-    expect(marcas()).toHaveLength(1);
-    expect(marcas()[0].slice(2)).toEqual(['1', 'EX', String(30 * 86400)]);
-    expect(JSON.stringify(sent)).not.toContain('9.9.9.9');
-    const casa = marcas()[0][1];
-    sent = [];
-    await count({ p: '/' }, {}, '9.9.9.9'); await count({ p: '/' }, {}, '8.8.8.8');
-    expect(sent[0][5]).toBe(casa);
-    expect(sent[1][5]).not.toBe(casa);
+describe('los aparatos del equipo no cuentan', () => {
+  it('la marca va en el navegador, dura lo máximo y se renueva', async () => {
+    const res = (await count({ nocontar: 1 }))!;
+    expect(res.headers.get('set-cookie')).toBe('makwin_no_contar=1; Path=/; Max-Age=34560000; HttpOnly; Secure; SameSite=Lax');
+    const otra = (await count({ p: '/' }, { cookie: 'theme=x; makwin_no_contar=1' }, '7.7.7.7'))!;
+    expect(otra.headers.get('x-no-contar')).toBe('1');
+    expect(otra.headers.get('set-cookie')).toContain('Max-Age=34560000');
+    expect(sent).toHaveLength(0);
   });
 
-  it('avisa al navegador solo cuando la visita viene de casa', async () => {
-    expect((await count({ p: '/' }))!.headers.get('x-no-contar')).toBeNull();
-    answer = 2;
-    expect((await count({ p: '/' }))!.headers.get('x-no-contar')).toBe('1');
+  it('otra persona en el mismo wifi sí cuenta, y nadie recibe la marca sin pedirla', async () => {
+    await count({ nocontar: 1 });
+    const res = (await count({ p: '/' }))!;
+    expect(sent).toHaveLength(1);
+    expect(res.headers.get('set-cookie')).toBeNull();
+    expect((await count({ nocontar: 0 }))!.headers.get('set-cookie')).toContain('Max-Age=0');
   });
 });
 
 describe('el contador en el navegador', () => {
   const code = readFileSync('public/contador.js', 'utf8');
   /** Opens a page with what this browser remembers; says what it sent and what it remembers afterwards. */
-  async function abre(memoria: Record<string, string>, casa = false, search = '') {
+  async function abre(memoria: Record<string, string>, recordada = false, search = '') {
     const enviado: string[] = [], mem = { ...memoria };
     const localStorage = { getItem: (k: string) => mem[k] ?? null, setItem: (k: string, v: string) => { mem[k] = v; }, removeItem: (k: string) => { delete mem[k]; } };
     const window: Record<string, any> = {};
@@ -134,11 +127,11 @@ describe('el contador en el navegador', () => {
       window, localStorage, URL, setTimeout, alert: nada, addEventListener: nada, history: { pushState: nada, replaceState: nada, state: null },
       location: { hostname: 'www.makwin.art', pathname: '/', href: `${site}/${search}` }, document: { hidden: false, referrer: '', addEventListener: nada },
       navigator: { sendBeacon: (_: string, t: string) => enviado.push(t) },
-      fetch: async (_: string, o: { body: string }) => { enviado.push(o.body); return new Response(null, { status: 204, headers: casa ? { 'X-No-Contar': '1' } : {} }); },
+      fetch: async (_: string, o: { body: string }) => { enviado.push(o.body); return new Response(null, { status: 204, headers: recordada ? { 'X-No-Contar': '1' } : {} }); },
     });
     await new Promise((r) => setTimeout(r, 5));
     window.makwinCola.push(['compartir']);
-    return { n: enviado.length, mem };
+    return { n: enviado.filter((t) => !t.includes('nocontar')).length, pide: enviado.filter((t) => t.includes('nocontar')), mem };
   }
 
   it('cuenta a la gente y deja fuera al equipo', async () => {
@@ -148,11 +141,20 @@ describe('el contador en el navegador', () => {
     expect((await abre({ 'makwin:admin-hint': 'x' }, false, '?nocontar=0')).n).toBe(2);
   });
 
-  it('lo que se abre en casa queda fuera un mes, también en la calle', async () => {
+  it('la marca se pide, se renueva y se quita', async () => {
+    const uno = await abre({}, false, '?nocontar=1');
+    expect([uno.n, uno.pide, uno.mem['makwin-no-contar']]).toEqual([0, ['{"nocontar":1}'], '1']);
+    expect((await abre(uno.mem)).pide).toEqual(['{"nocontar":1}']);
+    const cero = await abre(uno.mem, false, '?nocontar=0');
+    expect([cero.n, cero.pide]).toEqual([2, ['{"nocontar":0}']]);
+    expect((await abre({})).pide).toEqual([]);
+  });
+
+  it('si el navegador la olvida, el servidor se la recuerda; la del 30 de diciembre se queda fija', async () => {
     const { n, mem } = await abre({}, true);
     expect(n).toBe(1);
-    expect((await abre(mem)).n).toBe(0);
-    expect((await abre({ 'makwin-no-contar': String(Date.now() - 1) })).n).toBe(2);
+    expect(mem['makwin-no-contar']).toBe('1');
+    expect((await abre({ 'makwin-no-contar': '1801229000000' })).mem['makwin-no-contar']).toBe('1');
   });
 });
 

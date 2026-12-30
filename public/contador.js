@@ -1,4 +1,4 @@
-// MAKWIN's own visit counter: no cookies, nothing about who visits. It sends the page (never what
+// MAKWIN's own visit counter: no cookies for visitors, nothing about who visits. It sends the page (never what
 // follows ? or #), the site someone came from, and how long the page was in view.
 // Other scripts count an action with: (window.makwinCola = window.makwinCola || []).push([name, data])
 (function () {
@@ -18,26 +18,26 @@
     }
   } catch (e) { /* private mode */ }
   var fuera = HOSTS.indexOf(location.hostname) === -1 || navigator.webdriver;
-  // NO is '1' (out), '0' (count me, whoever I am) or the moment until which it is out, given at the owner's home.
-  // Whoever has managed the site from this browser is the team too.
+  // NO is '1' (out) or '0' (count me, whoever I am). For a few hours on 30 Dec 2026 it was a date: that is out too.
+  // Whoever has managed the site from this browser is the team as well.
+  function marca() { try { localStorage.setItem(NO, '1'); localStorage.setItem('umami.disabled', '1'); } catch (e) { /* private mode */ } }
+  var pide = null;
   try {
-    if (localStorage.getItem('makwin:admin-hint') && localStorage.getItem(NO) !== '0') { localStorage.setItem(NO, '1'); localStorage.setItem('umami.disabled', '1'); }
-    var marca = localStorage.getItem(NO);
-    fuera = fuera || marca === '1' || Number(marca) > Date.now();
+    var m = localStorage.getItem(NO);
+    if (Number(m) > 0 || (localStorage.getItem('makwin:admin-hint') && m !== '0')) { marca(); pide = 1; } else if (n === '0') pide = 0;
   } catch (e) { /* private mode: it counts */ }
+  // The server keeps the mark too (and renews it), for when the browser forgets this one.
+  if (pide !== null && !fuera) fetch('/__v', { method: 'POST', body: JSON.stringify({ nocontar: pide }), keepalive: true }).catch(function () {});
+  fuera = fuera || pide === 1;
 
-  function enCasa(res) {
-    if (res.headers.get('X-No-Contar') !== '1') return;
-    fuera = true;
-    try { if (localStorage.getItem(NO) !== '0') localStorage.setItem(NO, String(Date.now() + 30 * 864e5)); } catch (e) { /* private mode */ }
-  }
+  function escuchada(res) { if (res.headers.get('X-No-Contar') === '1' && pide !== 0) { fuera = true; marca(); } }
 
   function manda(o, escucha) {
     if (fuera) return;
     try {
       o.p = o.p || location.pathname;
       var t = JSON.stringify(o);
-      if (escucha) fetch('/__v', { method: 'POST', body: t, keepalive: true }).then(enCasa).catch(function () {});
+      if (escucha) fetch('/__v', { method: 'POST', body: t, keepalive: true }).then(escuchada).catch(function () {});
       else if (!(navigator.sendBeacon && navigator.sendBeacon('/__v', t))) fetch('/__v', { method: 'POST', body: t, keepalive: true }).catch(function () {});
     } catch (e) { /* never break the page */ }
   }
