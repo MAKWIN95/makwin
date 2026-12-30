@@ -11,20 +11,34 @@
     var u = new URL(location.href), n = u.searchParams.get('nocontar');
     if (n !== null) {
       [NO, 'umami.disabled'].forEach(function (k) { if (n === '1') localStorage.setItem(k, '1'); else localStorage.removeItem(k); });
+      if (n !== '1') localStorage.setItem(NO, '0');
       u.searchParams.delete('nocontar');
       history.replaceState(history.state, '', u.pathname + u.search + u.hash);
       alert(n === '1' ? 'Hecho: este navegador ya no cuenta en las estadísticas.' : 'Hecho: este navegador vuelve a contar.');
     }
   } catch (e) { /* private mode */ }
   var fuera = HOSTS.indexOf(location.hostname) === -1 || navigator.webdriver;
-  try { fuera = fuera || localStorage.getItem(NO) === '1'; } catch (e) { /* private mode: it counts */ }
+  // NO is '1' (out), '0' (count me, whoever I am) or the moment until which it is out, given at the owner's home.
+  // Whoever has managed the site from this browser is the team too.
+  try {
+    if (localStorage.getItem('makwin:admin-hint') && localStorage.getItem(NO) !== '0') { localStorage.setItem(NO, '1'); localStorage.setItem('umami.disabled', '1'); }
+    var marca = localStorage.getItem(NO);
+    fuera = fuera || marca === '1' || Number(marca) > Date.now();
+  } catch (e) { /* private mode: it counts */ }
 
-  function manda(o) {
+  function enCasa(res) {
+    if (res.headers.get('X-No-Contar') !== '1') return;
+    fuera = true;
+    try { if (localStorage.getItem(NO) !== '0') localStorage.setItem(NO, String(Date.now() + 30 * 864e5)); } catch (e) { /* private mode */ }
+  }
+
+  function manda(o, escucha) {
     if (fuera) return;
     try {
       o.p = o.p || location.pathname;
       var t = JSON.stringify(o);
-      if (!(navigator.sendBeacon && navigator.sendBeacon('/__v', t))) fetch('/__v', { method: 'POST', body: t, keepalive: true }).catch(function () {});
+      if (escucha) fetch('/__v', { method: 'POST', body: t, keepalive: true }).then(enCasa).catch(function () {});
+      else if (!(navigator.sendBeacon && navigator.sendBeacon('/__v', t))) fetch('/__v', { method: 'POST', body: t, keepalive: true }).catch(function () {});
     } catch (e) { /* never break the page */ }
   }
 
@@ -42,7 +56,7 @@
     pagina = location.pathname;
     visto = 0;
     desde = document.hidden ? 0 : Date.now();
-    manda(antes ? {} : { r: document.referrer });
+    manda(antes ? {} : { r: document.referrer }, !antes);
   }
   // The site changes page without loading again.
   ['pushState', 'replaceState'].forEach(function (k) {

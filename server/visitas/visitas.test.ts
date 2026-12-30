@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import middleware from '../../middleware';
 import { aparato, limpiaOrigen, limpiaRuta, visitasEn } from './visitas';
@@ -23,7 +25,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 const post = (body: unknown, headers: Record<string, string> = {}) =>
   new Request(`${site}/__v`, { method: 'POST', body: JSON.stringify(body), headers: { origin: site, 'user-agent': IPHONE, 'x-vercel-ip-country': 'ES', 'x-vercel-ip-city': 'Sant%20Boi', 'x-vercel-ip-latitude': '41.3436', 'x-vercel-ip-longitude': '2.0366', ...headers } });
 const count = (body: unknown, headers = {}, ip = '1.2.3.4', now = NOW) => visitasEn(post(body, headers), env, ip, null, now);
-const line = (i = 0) => JSON.parse(sent[i][5]) as unknown[];
+const line = (i = 0) => JSON.parse(sent[i][6]) as unknown[];
 
 describe('lo que se apunta', () => {
   it('una visita: página, origen, ciudad y aparato, en el día de Madrid', async () => {
@@ -91,6 +93,66 @@ describe('solo el dueño lee', () => {
     expect(await res!.json()).toEqual({ dia: '2026-12-26', desde: 7, visitas: [[1, 'a']] });
     expect(sent[0]).toEqual(['LRANGE', 'visitas:2026-12-26', '7', '-1']);
     expect((await read('/__v/datos?dia=../x', KEY))!.status).toBe(400);
+  });
+});
+
+describe('la casa del dueño no cuenta', () => {
+  const totales = (query: string, key: string, ip: string) => visitasEn(new Request(`${site}/__v/totales${query}`, { headers: { authorization: `Bearer ${key}` } }), env, ip, null, NOW, HASH);
+  const marcas = () => sent.filter((c) => c[0] === 'SET');
+
+  it('solo su app puede decir cuál es, y no se guarda la dirección', async () => {
+    await totales('?casa=1', 'b'.repeat(64), '9.9.9.9');
+    await totales('', KEY, '9.9.9.9');
+    expect(marcas()).toHaveLength(0);
+    await totales('?casa=1', KEY, '9.9.9.9');
+    expect(marcas()).toHaveLength(1);
+    expect(marcas()[0].slice(2)).toEqual(['1', 'EX', String(30 * 86400)]);
+    expect(JSON.stringify(sent)).not.toContain('9.9.9.9');
+    const casa = marcas()[0][1];
+    sent = [];
+    await count({ p: '/' }, {}, '9.9.9.9'); await count({ p: '/' }, {}, '8.8.8.8');
+    expect(sent[0][5]).toBe(casa);
+    expect(sent[1][5]).not.toBe(casa);
+  });
+
+  it('avisa al navegador solo cuando la visita viene de casa', async () => {
+    expect((await count({ p: '/' }))!.headers.get('x-no-contar')).toBeNull();
+    answer = 2;
+    expect((await count({ p: '/' }))!.headers.get('x-no-contar')).toBe('1');
+  });
+});
+
+describe('el contador en el navegador', () => {
+  const code = readFileSync('public/contador.js', 'utf8');
+  /** Opens a page with what this browser remembers; says what it sent and what it remembers afterwards. */
+  async function abre(memoria: Record<string, string>, casa = false, search = '') {
+    const enviado: string[] = [], mem = { ...memoria };
+    const localStorage = { getItem: (k: string) => mem[k] ?? null, setItem: (k: string, v: string) => { mem[k] = v; }, removeItem: (k: string) => { delete mem[k]; } };
+    const window: Record<string, any> = {};
+    const nada = () => {};
+    runInNewContext(code, {
+      window, localStorage, URL, setTimeout, alert: nada, addEventListener: nada, history: { pushState: nada, replaceState: nada, state: null },
+      location: { hostname: 'www.makwin.art', pathname: '/', href: `${site}/${search}` }, document: { hidden: false, referrer: '', addEventListener: nada },
+      navigator: { sendBeacon: (_: string, t: string) => enviado.push(t) },
+      fetch: async (_: string, o: { body: string }) => { enviado.push(o.body); return new Response(null, { status: 204, headers: casa ? { 'X-No-Contar': '1' } : {} }); },
+    });
+    await new Promise((r) => setTimeout(r, 5));
+    window.makwinCola.push(['compartir']);
+    return { n: enviado.length, mem };
+  }
+
+  it('cuenta a la gente y deja fuera al equipo', async () => {
+    expect((await abre({})).n).toBe(2);
+    expect((await abre({ 'makwin-no-contar': '1' })).n).toBe(0);
+    expect((await abre({ 'makwin:admin-hint': 'x' })).n).toBe(0);
+    expect((await abre({ 'makwin:admin-hint': 'x' }, false, '?nocontar=0')).n).toBe(2);
+  });
+
+  it('lo que se abre en casa queda fuera un mes, también en la calle', async () => {
+    const { n, mem } = await abre({}, true);
+    expect(n).toBe(1);
+    expect((await abre(mem)).n).toBe(0);
+    expect((await abre({ 'makwin-no-contar': String(Date.now() - 1) })).n).toBe(2);
   });
 });
 
