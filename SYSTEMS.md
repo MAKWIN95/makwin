@@ -411,6 +411,9 @@ Cada versión sale entera de golpe (Vercel) y quien tiene la web abierta sigue c
 - **Página rota:** `SomethingBroke` rodea las páginas; la barra sigue viva. Si lo que falta es un trozo de una versión anterior, recarga una sola vez.
 - **Entrar y volver:** `client/lib/return-to.ts` recuerda una hora la página de la que venías. `AuthModal` vuelve a la página actual si no se le dice otra.
 - **Obra a medias:** al ir a iniciar sesión desde «Subir», la obra espera en memoria (`waiting` en `UploadWork.tsx`) y no se cambia de versión mientras.
+  - Desde v1.2.1 espera también al salir de cualquier otra forma (atrás del móvil, otro enlace), solo para la misma cuenta y mientras no se cierre la pestaña; un aviso lo dice. En el móvil «Detalles» tiene su propia entrada en el historial (`pasoObra`), así que atrás vuelve a la foto.
+  - Salir mientras se envía no la corta: se publica y un aviso ofrece «Verla». Si falla, queda esperando con lo que ya había subido, sin copias dobles.
+- **Editar perfil (v1.2.1):** solo se guardan los campos cambiados (`client/lib/only-changed.ts`), para no pisar lo hecho en otro aparato. Tope en la web: biografía 500, nombre 60. En la base de datos no hay tope todavía.
 - **Publicar dos veces lo mismo** en 15 minutos (se perdió la respuesta) devuelve la obra que ya existe.
 - **Ventanas:** usa `useDialog` (`client/hooks/use-dialog.ts`): foco dentro, Tab en círculo, Escape, y el foco vuelve a su sitio.
 - **Google sin contraseña** (desde v1.1.94): al completar la cuenta solo se piden usuario y nombre. `/api/admin-set-password` se queda para las páginas que siguieran abiertas con la versión anterior. Quien quiera contraseña la crea desde el correo o en Ajustes.

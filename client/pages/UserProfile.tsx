@@ -7,7 +7,8 @@ import { useFollow } from '@/lib/FollowContext';
 import { useI18n } from '@/lib/i18n';
 import { usePageTitle } from '@/lib/page-title';
 import { getAuthErrorMessage } from '@/lib/authErrors';
-import { isValidUsername, normalizeUsername } from '@shared/username';
+import { isValidUsername, normalizeUsername, USERNAME_MAX_LENGTH } from '@shared/username';
+import { onlyChanged } from '@/lib/only-changed';
 import { toast } from 'sonner';
 import { useStarsBackground } from '@/hooks/use-stars-background';
 import Header from '@/components/Header';
@@ -21,6 +22,7 @@ import WorkChips, { type WorksChoice } from '@/components/WorkChips';
 import ProfileGlow, { type ProfileGlowHandle } from '@/components/ProfileGlow';
 import CanvasStage, { stagePicture, worksForStage } from '@/components/CanvasStage';
 import GlassSheet from '@/components/GlassSheet';
+import Reveal from '@/components/Reveal';
 import { useBareTop } from '@/components/AppHead';
 import { useTheme } from '@/hooks/use-theme';
 import { shareLink } from '@/lib/shareWork';
@@ -44,6 +46,8 @@ const KINDS: [string, TranslationKey][] = [
 const GRID_COLUMNS: MasonryColumns = { base: 2, sm: 3, lg: 4, xl: 5, '2xl': 6 };
 // Only the 512 px square cut from it is uploaded, so a big phone photo is fine.
 const MAX_AVATAR_MB = 20;
+const BIO_MAX = 500;
+const NAME_MAX = 60;
 
 // Links typed by people must only ever open as web pages.
 const safeExternalUrl = (value?: string | null): string | null => {
@@ -87,6 +91,8 @@ export default function UserProfile() {
   const [editing, setEditing] = useState(false);
   const editingRef = useRef(false);
   editingRef.current = editing;
+  // What the form had when it opened: only what was changed in it is saved.
+  const startedFrom = useRef<typeof editForm | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [bioOpen, setBioOpen] = useState(false);
   const { isDark, toggleTheme } = useTheme();
@@ -183,7 +189,7 @@ export default function UserProfile() {
   const showSnapshot = (snap: ProfileSnapshot) => {
     setProfile(snap.profile);
     // Never under the fingers of whoever is writing in it.
-    if (!editingRef.current) setEditForm({
+    if (!editingRef.current) setEditForm(startedFrom.current = {
       username: snap.profile.username ?? '',
       display_name: snap.profile.display_name ?? '',
       bio: snap.profile.bio ?? '',
@@ -304,7 +310,7 @@ export default function UserProfile() {
     const oldUsername = profile?.username;
     const newUsername = newUsernameValue;
 
-    const { error } = await updateProfile({ ...editForm, username: newUsername, display_name: editForm.display_name.trim() });
+    const { error } = await updateProfile(onlyChanged(startedFrom.current, { ...editForm, username: newUsername, display_name: editForm.display_name.trim() }));
     setSaving(false);
     if (error) { setEditError(getAuthErrorMessage(error, language)); return; }
     await refreshProfile();
@@ -589,16 +595,19 @@ export default function UserProfile() {
               <div className="flex items-center border border-[hsl(var(--border))] rounded-lg overflow-hidden bg-[hsl(var(--input))]">
                 <span className="px-3 py-2 text-sm text-[hsl(var(--muted-foreground))] font-medium">@</span>
                 <input value={editForm.username} onChange={e => setEditForm(p => ({ ...p, username: e.target.value.toLowerCase() }))}
-                  placeholder={es ? 'tu_usuario' : 'your_username'}
+                  placeholder={es ? 'tu_usuario' : 'your_username'} maxLength={USERNAME_MAX_LENGTH}
                   className="flex-1 px-0 py-2 bg-transparent text-sm border-0 focus:outline-none" />
               </div>
             </div>
             <input value={editForm.display_name} onChange={e => setEditForm(p => ({ ...p, display_name: e.target.value }))}
-              placeholder={es ? 'Nombre visible' : 'Display name'}
+              placeholder={es ? 'Nombre visible' : 'Display name'} maxLength={NAME_MAX}
               className="w-full px-3 py-2 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] text-sm" />
             <textarea value={editForm.bio} onChange={e => setEditForm(p => ({ ...p, bio: e.target.value }))}
-              placeholder={es ? 'Bio (opcional)' : 'Bio (optional)'} rows={3}
+              placeholder={es ? 'Bio (opcional)' : 'Bio (optional)'} rows={3} maxLength={BIO_MAX}
               className="w-full px-3 py-2 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] text-sm resize-none" />
+            <Reveal open={editForm.bio.length > BIO_MAX * 0.8}>
+              <p className="text-right text-xs tabular-nums text-[hsl(var(--muted-foreground))]">{editForm.bio.length}/{BIO_MAX}</p>
+            </Reveal>
             <input value={editForm.website} onChange={e => setEditForm(p => ({ ...p, website: e.target.value }))}
               placeholder={es ? 'Tu web (https://...)' : 'Your website (https://...)'} type="url"
               className="w-full px-3 py-2 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--input))] text-sm" />

@@ -123,7 +123,11 @@ export default function Settings() {
     }
   };
 
+  const deleting = useRef(false);
+  const stopDeleting = () => { deleting.current = false; setDeleteLoading(false); };
   const handleDeleteAccount = async () => {
+    if (deleting.current) return;
+    deleting.current = true;
     setDeleteLoading(true);
 
     try {
@@ -132,7 +136,7 @@ export default function Settings() {
       
       if (sessionError || !session?.access_token) {
         toast.error(es ? 'Tu sesión ha caducado. Inicia sesión de nuevo.' : 'Your session has expired. Please sign in again.');
-        setDeleteLoading(false);
+        stopDeleting();
         return;
       }
 
@@ -148,7 +152,7 @@ export default function Settings() {
       if (!deleteResponse.ok) {
         console.error('[Settings] Account deletion failed:', deleteResponse.status);
         toast.error(es ? 'No se pudo eliminar la cuenta.' : 'Could not delete the account.');
-        setDeleteLoading(false);
+        stopDeleting();
         return;
       }
 
@@ -175,7 +179,7 @@ export default function Settings() {
     } catch (err: any) {
       console.error('[Settings] Error deleting account:', err);
       toast.error(es ? 'No se pudo eliminar la cuenta. Inténtalo más tarde.' : 'Could not delete the account. Please try again later.');
-      setDeleteLoading(false);
+      stopDeleting();
     }
   };
 

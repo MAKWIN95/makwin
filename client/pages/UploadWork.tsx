@@ -55,12 +55,20 @@ type Kind = 'photos' | 'video' | 'audio' | 'poem';
 type Step = 'edit' | 'details';
 type Progress = { step: 'preparing' | 'uploading'; done: number; total: number } | { step: 'publishing' } | null;
 
-/** The work someone was preparing when they went to sign in: it waits here, in memory, for them to come back. */
+/** The work someone was preparing when they left this page (to sign in, or with the phone's back button): it waits here, in memory, for them to come back. */
 interface Draft {
+  /** Whose it is; nobody's yet when a guest prepared it. */
+  owner: string | null;
+  /** What already went up, so that publishing again never makes a second copy. */
+  sent: Map<string, string>;
   kind: Kind; photos: UploadMedia[]; frame: FrameStyle; edits: Record<string, PhotoEdit>; media: UploadMedia | null; cover: UploadMedia | null;
   workType: string; title: string; description: string; lyrics: string; tags: string[]; isForSale: boolean; price: string; poemFontId: string;
 }
 let waiting: Draft | null = null;
+const KEPT_MS = 20 * 60 * 1000;
+const letGo = (draft: Draft) => [...draft.photos, draft.media, draft.cover].forEach((item) => item && URL.revokeObjectURL(item.url));
+// On a phone «details» has its own place in the browser's history, so that «back» goes to the work and not out of it.
+const onDetailsEntry = () => window.history.state?.pasoObra === 'datos';
 
 const newMedia = (file: File): UploadMedia => ({ id: crypto.randomUUID(), file, url: URL.createObjectURL(file) });
 const extensionOf = (file: File) => file.name.split('.').pop();
@@ -88,7 +96,7 @@ export default function UploadWork() {
   const navigate = useNavigate();
   const es = language === 'es';
 
-  const [draft] = useState(() => waiting);
+  const [draft] = useState(() => (waiting && (!waiting.owner || waiting.owner === user?.id) ? waiting : null));
   const [kind, setKind] = useState<Kind | null>(draft?.kind ?? null);
   const [photos, setPhotos] = useState<UploadMedia[]>(draft?.photos ?? []);
   const [selected, setSelected] = useState(0);
@@ -109,7 +117,7 @@ export default function UploadWork() {
   const [poemFontId, setPoemFontId] = useState(draft?.poemFontId ?? DEFAULT_POEM_FONT);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [showRules, setShowRules] = useState(false);
-  const [step, setStep] = useState<Step>('edit');
+  const [step, setStep] = useState<Step>(() => (draft && onDetailsEntry() ? 'details' : 'edit'));
   const [stepMotion, setStepMotion] = useState<'forward' | 'back' | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [askAccount, setAskAccount] = useState(false);
@@ -121,7 +129,7 @@ export default function UploadWork() {
   const startVideoInput = useRef<HTMLInputElement>(null);
   const titleInput = useRef<HTMLInputElement>(null);
   // A failed publish can be retried without sending the same files again.
-  const uploaded = useRef(new Map<string, string>());
+  const uploaded = useRef(draft?.sent ?? new Map<string, string>());
   const previews = useRef(new Set<string>());
 
   const track = (item: UploadMedia) => {
@@ -129,19 +137,37 @@ export default function UploadWork() {
     return item;
   };
 
-  // Going to sign in from here keeps the work in memory; leaving any other way lets it go.
+  // Leaving this page, whichever way, keeps the work in memory until they come back.
   const now = useRef<Draft | null>(null);
-  now.current = kind ? { kind, photos, frame, edits, media, cover, workType, title, description, lyrics, tags: normalizeHashtags([...tags, tagDraft]), isForSale, price, poemFontId } : null;
+  now.current = kind ? { owner: user?.id ?? null, sent: uploaded.current, kind, photos, frame, edits, media, cover, workType, title, description, lyrics, tags: normalizeHashtags([...tags, tagDraft]), isForSale, price, poemFontId } : null;
+  const words = useRef({ kept: '', failed: '' });
+  words.current = {
+    kept: es ? 'Tu obra te espera en «Subir obra», tal como la has dejado.' : 'Your work is waiting in “Upload work”, just as you left it.',
+    failed: es ? 'Tu obra no se ha podido subir, pero no se ha perdido: te espera en «Subir obra».' : 'Your work could not be uploaded, but it is not lost: it is waiting in “Upload work”.',
+  };
   const signingIn = useRef(false);
+  // While it is being sent the page can be left: it is published all the same, without dragging anybody back.
+  const publishing = useRef(false);
+  const published = useRef(false);
+  const gone = useRef(false);
   useLayoutEffect(() => {
+    gone.current = false;
+    if (waiting && !draft) letGo(waiting);
     // Back from signing in: its pictures belong to this page again.
     if (draft) [...draft.photos, draft.media, draft.cover].forEach((item) => item && previews.current.add(item.url));
     waiting = null;
     holdUpdates(0);
     const urls = previews.current;
     return () => {
-      if (signingIn.current && now.current) waiting = now.current;
-      else urls.forEach((url) => URL.revokeObjectURL(url));
+      gone.current = true;
+      if (publishing.current) return;
+      if (!now.current || published.current) {
+        urls.forEach((url) => URL.revokeObjectURL(url));
+        return;
+      }
+      waiting = now.current;
+      holdUpdates(KEPT_MS);
+      if (!signingIn.current) toast(words.current.kept, { position: 'top-center' });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -159,8 +185,25 @@ export default function UploadWork() {
     if (kind) window.scrollTo({ top: 0 });
   }, [kind]);
 
-  /** Phone only: the current step slides out and the next one slides in from its side. */
+  // The phone's back (and forward) buttons move between the work and its details.
+  useEffect(() => {
+    const moved = () => {
+      if (!kind || publishing.current || window.location.pathname !== '/subir-obra') return;
+      slideTo(onDetailsEntry() ? 'details' : 'edit');
+    };
+    window.addEventListener('popstate', moved);
+    return () => window.removeEventListener('popstate', moved);
+  });
+
   const goStep = (next: Step) => {
+    if (next === step || leaving) return;
+    if (next === 'edit' && onDetailsEntry()) { window.history.back(); return; }
+    if (next === 'details' && !onDetailsEntry()) window.history.pushState({ ...window.history.state, pasoObra: 'datos' }, '');
+    slideTo(next);
+  };
+
+  /** Phone only: the current step slides out and the next one slides in from its side. */
+  const slideTo = (next: Step) => {
     if (next === step || leaving) return;
     setLeaving(true);
     window.setTimeout(() => {
@@ -380,6 +423,15 @@ export default function UploadWork() {
     return result;
   };
 
+  /** It could not be sent and they are already somewhere else: it waits for them, unless another one does. */
+  const keepForLater = () => {
+    if (!now.current) return;
+    if (waiting) letGo(now.current);
+    else waiting = now.current;
+    holdUpdates(KEPT_MS);
+    notify(words.current.failed);
+  };
+
   const publish = async () => {
     if (guest) {
       setAskAccount(true);
@@ -397,7 +449,8 @@ export default function UploadWork() {
       }, phone && fieldStep !== step ? 260 : 0);
       return;
     }
-    if (!user) return;
+    if (!user || publishing.current) return;
+    publishing.current = true;
 
     // Hashtags are written in the description and shown apart, as tags. A poem keeps its own
     // tags line, since its description is the poem itself.
@@ -411,6 +464,8 @@ export default function UploadWork() {
       finalPhotos = await paintPhotos();
     } catch (err) {
       console.error('[UploadWork] Could not paint a photo:', err);
+      publishing.current = false;
+      if (gone.current) { keepForLater(); return; }
       setProgress(null);
       notify(es ? 'Una de las fotos se nos ha resistido. Quítala y vuelve a añadirla.' : 'One of the photos would not open. Remove it and add it again.');
       return;
@@ -458,10 +513,20 @@ export default function UploadWork() {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       countEvent('obra-publicada', { tipo: workType, venta: sellable && isForSale ? 'sí' : 'no' });
       const { id } = await response.json();
+      publishing.current = false;
+      published.current = true;
+      const see = (replace: boolean) => navigate(`/work/${id}`, { replace, state: { estreno: true } });
+      if (gone.current) {
+        previews.current.forEach((url) => URL.revokeObjectURL(url));
+        toast.success(es ? `«${title.trim()}» ya está subida.` : `“${title.trim()}” is uploaded.`, { position: 'top-center', action: { label: es ? 'Verla' : 'See it', onClick: () => see(false) } });
+        return;
+      }
       // Its opening night waits there, for when the check has passed.
-      navigate(`/work/${id}`, { state: { estreno: true } });
+      see(onDetailsEntry());
     } catch (err: any) {
       console.error('[UploadWork] Could not publish:', err);
+      publishing.current = false;
+      if (gone.current) { keepForLater(); return; }
       setProgress(null);
       if (err instanceof UploadRefused) {
         notify(err.reason === 'session'
@@ -910,7 +975,7 @@ export default function UploadWork() {
         title={es ? 'Inicia sesión para publicar' : 'Sign in to publish'}
         description={es ? 'Si inicias sesión ahora, tu obra te espera tal como está. Si creas la cuenta con tu correo, tendrás que volver a prepararla.' : 'If you sign in now, your work waits for you just as it is. If you make an account with your email, you will have to prepare it again.'}
         returnTo="/subir-obra"
-        onLeave={() => { signingIn.current = true; holdUpdates(20 * 60 * 1000); }}
+        onLeave={() => { signingIn.current = true; holdUpdates(KEPT_MS); }}
       />
       {showRules && <WhatToUploadSheet onClose={closeRules} />}
       <Footer />
